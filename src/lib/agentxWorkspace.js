@@ -17,7 +17,7 @@ export async function saveAgentTask(uid, task) {
     objective: String(task.objective || '').slice(0, 4000),
     mode: ['fast', 'balanced', 'deep'].includes(task.mode) ? task.mode : 'balanced',
     status: task.status || 'awaiting_approval',
-    plan: Array.isArray(task.plan?.tasks) ? task.plan.tasks.slice(0, 6) : [],
+    plan: task.plan && typeof task.plan === 'object' ? task.plan : { title: task.title, objective: task.objective, successCriteria: [], risks: [], tasks: Array.isArray(task.plan) ? task.plan.slice(0, 6) : [] },
     outputs: task.outputs && typeof task.outputs === 'object' ? task.outputs : {},
     agentStatuses: task.agentStatuses && typeof task.agentStatuses === 'object' ? task.agentStatuses : {},
     approved: Boolean(task.approved),
