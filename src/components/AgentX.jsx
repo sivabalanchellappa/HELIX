@@ -269,9 +269,9 @@ export default function AgentX({ user, getAuthToken, notify }) {
       <aside className="agentx-history glass-surface">
         <div className="agentx-panel-heading"><div><span className="agentx-kicker">WORKSPACE</span><h3>Task history</h3></div><span className="agentx-count">{tasks.length}</span></div>
         {loadingHistory ? <div className="agentx-empty-small"><Loader2 className="spin" size={18}/> Syncing tasks…</div> : tasks.length === 0 ? <div className="agentx-empty-small">Your planned workflows will appear here.</div> :
-          <div className="agentx-history-list">{tasks.map(task => <button key={task.id} className={'agentx-history-item ' + (task.id === activeId ? 'selected' : '')} onClick={() => selectTask(task)}>
+          <div className="agentx-history-list">{tasks.map(task => <div role="button" tabIndex={0} key={task.id} className={'agentx-history-item ' + (task.id === activeId ? 'selected' : '')} onClick={() => selectTask(task)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') selectTask(task); }}>
             <span className="agentx-history-icon"><Workflow size={16}/></span><span className="agentx-history-text"><b>{task.title}</b><small>{timeLabel(task.updatedAt)}</small><em className={'status-' + task.status}>{String(task.status || '').replaceAll('_', ' ')}</em></span><button className="agentx-delete" title="Delete task" aria-label={'Delete ' + task.title} onClick={event => removeTask(task, event)}><Trash2 size={13}/></button>
-          </button>)}</div>}
+          </div>)}</div>}
         <div className="agentx-history-foot"><span><span className="agentx-pulse"/> YOUR PRIVATE TASK SPACE</span></div>
       </aside>
 
