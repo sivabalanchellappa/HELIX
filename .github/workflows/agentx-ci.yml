@@ -1,0 +1,27 @@
+name: HITLER AI source validation
+
+on:
+  push:
+    branches:
+      - feature/agentx-multi-agent-workspace
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  web-and-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Check backend and serverless syntax
+        run: npm run check
+      - name: Build web application
+        run: npm run build
