@@ -152,7 +152,8 @@ export default function AgentX({ user, getAuthToken, notify }) {
           task: current.plan.tasks.find(item => item.agent === stage.agent) || stage,
           plan: current.plan,
           priorOutputs: current.outputs || {},
-          mode: current.mode
+          mode: current.mode,
+          approved: current.approved === true
         }, getAuthToken);
         current = {
           ...current,
