@@ -132,6 +132,7 @@ import com.tcprivatelimited.hitlerai.firebase.signOutUser
 import com.tcprivatelimited.hitlerai.plugins.MobilePluginCommand
 import com.tcprivatelimited.hitlerai.plugins.MobilePluginController
 import com.tcprivatelimited.hitlerai.ui.screens.AdBlockerBrowserDialog
+import com.tcprivatelimited.hitlerai.ui.screens.AgentXScreen
 import com.tcprivatelimited.hitlerai.ui.screens.AgentsScreen
 import com.tcprivatelimited.hitlerai.ui.screens.AppUpdateDialog
 import com.tcprivatelimited.hitlerai.ui.screens.ChatWorkspaceScreen
@@ -878,6 +879,8 @@ fun WorkspaceShell(
                                     },
                                     onSaveAgentApiConfig = { config -> vm.saveAgentApiConfig(config) }
                                 )
+
+                                WorkspaceDestination.AGENTX -> AgentXScreen(currentUserId = currentUserId)
 
                                 WorkspaceDestination.AGENTS -> AgentsScreen(
                                     onWorkWithSpecialist = { specialist ->
@@ -1635,6 +1638,15 @@ private fun MinimalDrawerContent(
                         badge = "5",
                         selected = activeDestination == WorkspaceDestination.COUNCIL,
                         onClick = { onSelectDestination(WorkspaceDestination.COUNCIL) }
+                    )
+                }
+                item {
+                    DrawerFlatItem(
+                        label = "AGENTX",
+                        icon = Icons.Outlined.Psychology,
+                        badge = "NEW",
+                        selected = activeDestination == WorkspaceDestination.AGENTX,
+                        onClick = { onSelectDestination(WorkspaceDestination.AGENTX) }
                     )
                 }
                 item {
