@@ -45,3 +45,90 @@ export async function council(prompt,mode='deep') {
   ]);
   return {turns,synthesis};
 }
+const AGENTX_STAGES = [
+  { id: 'research', agent: 'Researcher', title: 'Research and evidence', description: 'Collect relevant information from the user brief and available context. Separate known facts, assumptions, and open questions.', dependsOn: [] },
+  { id: 'analysis', agent: 'Analyst', title: 'Analysis and options', description: 'Analyze the research, compare options, identify constraints, risks, trade-offs, and a reasoned recommendation.', dependsOn: ['research'] },
+  { id: 'development', agent: 'Developer', title: 'Solution design', description: 'Turn the agreed analysis into a practical technical or operational solution, implementation outline, and illustrative code when relevant.', dependsOn: ['research', 'analysis'] },
+  { id: 'documentation', agent: 'Documentation', title: 'Final deliverable', description: 'Consolidate the work into a clear, structured deliverable with steps, assumptions, and references to supplied material.', dependsOn: ['research', 'analysis', 'development'] }
+];
+
+function parseModelJson(raw) {
+  const text = String(raw || '').trim();
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end <= start) throw new Error('The planning model did not return valid structured data.');
+  return JSON.parse(text.slice(start, end + 1));
+}
+
+function cleanText(value, fallback, max = 1200) {
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : fallback;
+}
+
+export async function planAgentX({ prompt, mode = 'deep' }) {
+  const objective = String(prompt || '').trim().slice(0, 4000);
+  if (!objective) throw Object.assign(new Error('A task objective is required.'), { status: 400 });
+  const system = [
+    'You are the Planner agent inside HITLER AI AGENTX, a supervised multi-agent task orchestration system.',
+    'Create a concise, executable plan for a human-approved workflow. Return JSON only with keys: title, successCriteria (array), risks (array), tasks (array).',
+    'Each task must have agent, title, description. Use exactly these specialist stages in this sequence: Researcher, Analyst, Developer, Documentation.',
+    'Do not claim external web research, tool access, code execution, file changes, deployments, or other side effects. Research can use only provided context and model knowledge.',
+    'Keep descriptions concrete and focused on deliverables. Do not expose hidden reasoning; provide concise plans and verifiable criteria.'
+  ].join(' ');
+  const raw = await generate(system, [{ role: 'user', content: 'Objective:\n' + objective + '\n\nMode: ' + mode + '\n\nCreate the four-stage plan.' }]);
+  let parsed;
+  try { parsed = parseModelJson(raw); } catch { parsed = {}; }
+  const planned = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+  const tasks = AGENTX_STAGES.map(stage => {
+    const match = planned.find(item => item && String(item.agent || '').toLowerCase() === stage.agent.toLowerCase());
+    return { ...stage, title: cleanText(match?.title, stage.title, 100), description: cleanText(match?.description, stage.description, 900) };
+  });
+  return {
+    title: cleanText(parsed.title, objective.length > 54 ? objective.slice(0, 51) + '…' : objective, 120),
+    objective,
+    successCriteria: Array.isArray(parsed.successCriteria) ? parsed.successCriteria.filter(v => typeof v === 'string').slice(0, 6).map(v => v.slice(0, 240)) : ['Address the stated objective.', 'Separate verified information from assumptions.', 'Produce a coherent deliverable and identify remaining risks.'],
+    risks: Array.isArray(parsed.risks) ? parsed.risks.filter(v => typeof v === 'string').slice(0, 6).map(v => v.slice(0, 240)) : ['Model-generated information may be incomplete or outdated.', 'External actions and live research are not performed by this workflow.'],
+    tasks
+  };
+}
+
+const agentInstructions = {
+  Researcher: 'Gather and organize relevant context from the user brief and prior supplied outputs. Clearly label established facts, assumptions, unknowns, and questions. Do not fabricate sources, citations, current facts, or imply that you browsed the web.',
+  Analyst: 'Evaluate the evidence and alternatives. State criteria, compare options, identify dependencies, risks and trade-offs, then give a reasoned recommendation. Distinguish inference from fact.',
+  Developer: 'Produce a practical solution design, implementation plan, architecture, or code artifacts where appropriate. Review for correctness and security. Never execute code, access systems, deploy, or claim to have changed files.',
+  Documentation: 'Prepare the final structured deliverable from the objective, plan, and preceding outputs. Include scope, key findings, actionable steps, assumptions, and unresolved items. Do not invent sources or outcomes.'
+};
+
+export async function runAgentXAgent({ agent, objective, task, plan, priorOutputs = {}, mode = 'balanced' }) {
+  if (!agentInstructions[agent]) throw Object.assign(new Error('Unknown AGENTX specialist.'), { status: 400 });
+  const system = [
+    'You are the ' + agent + ' specialist working inside HITLER AI AGENTX.',
+    agentInstructions[agent],
+    'Return a useful, self-contained deliverable, not private chain-of-thought. Be specific, transparent about uncertainty, and do not pretend to complete external actions.',
+    modes[mode] || modes.balanced
+  ].join(' ');
+  const context = { objective: String(objective || '').slice(0, 4000), assignedTask: task || {}, approvedPlan: plan || {}, previousAgentDeliverables: priorOutputs || {} };
+  return generate(system, [{ role: 'user', content: JSON.stringify(context).slice(0, 18000) }]);
+}
+
+export async function reviewAgentX({ objective, plan, outputs, mode = 'deep' }) {
+  const system = [
+    'You are the Supervisor agent inside HITLER AI AGENTX.',
+    'Audit the completed workflow against the objective, plan success criteria, accuracy, consistency, completeness, and safety.',
+    'Return JSON only with keys: score (integer 0-100), decision ("approved" or "revise"), summary (string), issues (array of strings), revisionTargets (array containing only Researcher, Analyst, Developer, Documentation).',
+    'Approve only when the deliverable materially satisfies the objective and has no critical gaps. Never treat unverified claims as facts. Identify any missing live research or source validation.',
+    'Do not reveal private chain-of-thought; provide concise quality findings. External actions are not performed.'
+  ].join(' ');
+  let parsed;
+  try {
+    const raw = await generate(system, [{ role: 'user', content: JSON.stringify({ objective, plan, outputs, mode }).slice(0, 22000) }]);
+    parsed = parseModelJson(raw);
+  } catch {
+    return { score: 0, decision: 'revise', summary: 'The Supervisor could not complete a reliable structured quality review. Review the deliverables and retry.', issues: ['Supervisor review returned invalid or unavailable structured output.'], revisionTargets: ['Documentation'] };
+  }
+  const score = Math.max(0, Math.min(100, Math.round(Number(parsed.score) || 0)));
+  const issues = Array.isArray(parsed.issues) ? parsed.issues.filter(v => typeof v === 'string').slice(0, 8).map(v => v.slice(0, 300)) : [];
+  const allowed = new Set(['Researcher', 'Analyst', 'Developer', 'Documentation']);
+  const revisionTargets = Array.isArray(parsed.revisionTargets) ? parsed.revisionTargets.filter(v => allowed.has(v)) : [];
+  const decision = parsed.decision === 'approved' && score >= 80 ? 'approved' : 'revise';
+  return { score, decision, summary: cleanText(parsed.summary, 'Supervisor review completed.', 1200), issues, revisionTargets: decision === 'revise' ? (revisionTargets.length ? revisionTargets : ['Documentation']) : [] };
+}
