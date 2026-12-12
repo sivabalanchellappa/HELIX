@@ -73,6 +73,7 @@ class AgentXRepository(
             .put("plan", plan)
             .put("priorOutputs", JSONObject(priorOutputs))
             .put("mode", mode)
+            .put("approved", true)
         return post("/api/agentx/agent", payload).optString("output")
     }
 
