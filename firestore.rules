@@ -226,7 +226,8 @@ service cloud.firestore {
                  data.objective is string && data.objective.size() >= 1 && data.objective.size() <= 4000 &&
                  data.mode in ['fast', 'balanced', 'deep'] &&
                  data.status in ['awaiting_approval', 'running', 'paused', 'review_required', 'completed', 'failed', 'cancelled'] &&
-                 data.plan is list && data.plan.size() <= 6 &&
+                 data.plan is map && data.plan.keys().hasOnly(['title', 'objective', 'successCriteria', 'risks', 'tasks']) &&
+                 data.plan.tasks is list && data.plan.tasks.size() <= 6 &&
                  data.outputs is map && data.outputs.keys().hasOnly(['Researcher', 'Analyst', 'Developer', 'Documentation']) &&
                  data.agentStatuses is map &&
                  data.approved is bool &&
