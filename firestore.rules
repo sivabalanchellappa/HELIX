@@ -231,7 +231,7 @@ service cloud.firestore {
                  data.agentStatuses is map &&
                  data.approved is bool &&
                  data.activeAgent is string && data.activeAgent.size() <= 40 &&
-                 data.review == null || data.review is map;
+                 (data.review == null || data.review is map);
         }
 
         allow list: if isOwner(userId);
