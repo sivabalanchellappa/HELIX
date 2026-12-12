@@ -120,7 +120,7 @@ fun AgentXScreen(currentUserId: String) {
             "objective" to objective.take(4000),
             "mode" to mode,
             "status" to status,
-            "plan" to tasksFromPlan(currentPlan),
+            "plan" to mapOfJson(currentPlan),
             "outputs" to savedOutputs,
             "agentStatuses" to savedStatuses,
             "approved" to approved,
@@ -159,13 +159,18 @@ fun AgentXScreen(currentUserId: String) {
             statuses = (latest.get("agentStatuses") as? Map<*, *>)?.mapNotNull { (key, value) ->
                 if (key is String && value is String) key to value else null
             }?.toMap() ?: statuses
-            val taskRows = latest.get("plan") as? List<*> ?: emptyList<Any>()
-            val taskArray = JSONArray()
-            taskRows.forEach { row -> if (row is Map<*, *>) taskArray.put(JSONObject(row)) }
-            plan = JSONObject()
-                .put("title", latest.getString("title").orEmpty())
-                .put("objective", objective)
-                .put("tasks", taskArray)
+            val savedPlan = latest.get("plan")
+            plan = if (savedPlan is Map<*, *>) {
+                JSONObject(savedPlan)
+            } else {
+                val taskRows = savedPlan as? List<*> ?: emptyList<Any>()
+                val taskArray = JSONArray()
+                taskRows.forEach { row -> if (row is Map<*, *>) taskArray.put(JSONObject(row)) }
+                JSONObject()
+                    .put("title", latest.getString("title").orEmpty())
+                    .put("objective", objective)
+                    .put("tasks", taskArray)
+            }
             val savedReview = latest.get("review") as? Map<*, *>
             if (savedReview != null) review = JSONObject(savedReview)
             restored = true
