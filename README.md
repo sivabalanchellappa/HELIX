@@ -171,6 +171,29 @@ If installing Kotlin and Flutter Android apps side by side, register a separate 
 - Firestore rules are default-deny except explicitly scoped user-owned documents. Do not loosen rules to bypass permission errors.
 - Cloud Run and Vercel API endpoints verify Firebase ID tokens with Firebase Admin before accepting chat and council requests. Add request rate limits, quotas and abuse monitoring before a public launch.
 
+## AGENTX — supervised multi-agent execution
+
+AGENTX extends the existing HITLER AI workspace; it does not replace the product name, Five-AI Council, specialist personas, Firebase project, or deployment hostname.
+
+The web workspace adds a stateful workflow with:
+1. **Planner / Head** — decomposes a user objective into a four-stage plan and success criteria.
+2. **Researcher** — organizes information supplied in the task context and clearly labels assumptions and unknowns.
+3. **Analyst** — evaluates evidence, options, dependencies, risks and trade-offs.
+4. **Developer** — designs an implementation and may generate code artifacts, but does not execute code or deploy.
+5. **Documentation** — assembles the work into a structured deliverable.
+6. **Supervisor** — scores completeness and quality, then approves or routes work for revision.
+
+The plan must be explicitly approved by the user before the specialists run. Workflows can be paused and resumed between agent stages; each result and status is saved to **users/{uid}/agentTasks/{taskId}** in the named Firestore database. The Vercel and Express APIs verify Firebase ID tokens for the AGENTX endpoints.
+
+**Current execution boundary:** AGENTX currently coordinates model-generated planning and content. It does not browse live websites, execute generated code, access a desktop, send communications, make purchases, deploy services, or modify external systems. Research output must distinguish model knowledge and supplied context from externally verified facts. Add approved connectors and sandbox execution only as separately permissioned capabilities.
+
+API endpoints:
+- **POST /api/agentx/plan**
+- **POST /api/agentx/agent**
+- **POST /api/agentx/review**
+
+See **docs/AGENTX_ARCHITECTURE.md** for architecture, workflow states, data model and safety boundaries.
+
 ## API
 
 - `GET /api/health`
