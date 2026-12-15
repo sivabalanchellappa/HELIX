@@ -1,0 +1,315 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, ArrowDown, ArrowRight, Bot, Check, CheckCircle2, Circle, ClipboardCheck, Clock3, FileText, FlaskConical, GitBranch, Loader2, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Trash2, Workflow, XCircle } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { deleteAgentTask, loadAgentTasks, saveAgentTask } from '../lib/agentxWorkspace';
+
+const STAGES = [
+  { id: 'research', agent: 'Researcher', title: 'Research & evidence', icon: FlaskConical, color: '#7dd3fc' },
+  { id: 'analysis', agent: 'Analyst', title: 'Analysis & strategy', icon: Activity, color: '#c4b5fd' },
+  { id: 'development', agent: 'Developer', title: 'Solution design', icon: GitBranch, color: '#86efac' },
+  { id: 'documentation', agent: 'Documentation', title: 'Final deliverable', icon: FileText, color: '#fda4af' }
+];
+const EMPTY_STATUSES = { Planner: 'queued', Researcher: 'queued', Analyst: 'queued', Developer: 'queued', Documentation: 'queued', Supervisor: 'queued' };
+const localKey = uid => 'hitler-ai-agentx-' + (uid || 'guest');
+
+async function callAgentX(path, payload, getAuthToken) {
+  const token = await getAuthToken?.();
+  if (!token) throw new Error('Your sign-in session is unavailable. Sign in again and retry.');
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'AGENTX request failed (' + response.status + ').');
+  return data;
+}
+
+function timeLabel(value) {
+  if (!value) return 'Just now';
+  try { return new Date(value).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  catch { return 'Recent'; }
+}
+
+export default function AgentX({ user, getAuthToken, notify }) {
+  const [objective, setObjective] = useState('');
+  const [mode, setMode] = useState('deep');
+  const [tasks, setTasks] = useState([]);
+  const [activeId, setActiveId] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [tab, setTab] = useState('plan');
+  const [localError, setLocalError] = useState('');
+  const pauseRequested = useRef(false);
+  const activeTask = useMemo(() => tasks.find(task => task.id === activeId) || null, [tasks, activeId]);
+
+  const persist = useCallback(async nextTask => {
+    setTasks(current => [nextTask, ...current.filter(task => task.id !== nextTask.id)].slice(0, 30));
+    try { localStorage.setItem(localKey(user?.uid), JSON.stringify([nextTask, ...tasks.filter(task => task.id !== nextTask.id)].slice(0, 30))); } catch {}
+    if (user?.uid) {
+      try { await saveAgentTask(user.uid, nextTask); }
+      catch (error) { notify?.('Cloud sync issue: ' + error.message); }
+    }
+  }, [tasks, user?.uid, notify]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingHistory(true);
+    const local = (() => { try { return JSON.parse(localStorage.getItem(localKey(user?.uid)) || '[]'); } catch { return []; } })();
+    setTasks(local);
+    if (local[0]?.id) setActiveId(local[0].id);
+    (async () => {
+      if (user?.uid) {
+        try {
+          const cloud = await loadAgentTasks(user.uid);
+          if (!cancelled && cloud.length) {
+            const merged = new Map(local.map(task => [task.id, task]));
+            cloud.forEach(task => merged.set(task.id, { ...merged.get(task.id), ...task, id: task.id }));
+            const sorted = [...merged.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 30);
+            setTasks(sorted);
+            setActiveId(current => current || sorted[0]?.id || null);
+          }
+        } catch (error) {
+          if (!cancelled) setLocalError('Cloud task history could not be loaded: ' + error.message);
+        }
+      }
+      if (!cancelled) setLoadingHistory(false);
+    })();
+    return () => { cancelled = true; };
+  }, [user?.uid]);
+
+  const updateTask = useCallback(async (id, patch) => {
+    const current = tasks.find(task => task.id === id);
+    if (!current) return null;
+    const next = { ...current, ...patch, updatedAt: Date.now() };
+    await persist(next);
+    return next;
+  }, [tasks, persist]);
+
+  const createPlan = async () => {
+    if (!objective.trim() || creating || running) return;
+    setCreating(true);
+    setLocalError('');
+    try {
+      const response = await callAgentX('/api/agentx/plan', { prompt: objective.trim(), mode }, getAuthToken);
+      const now = Date.now();
+      const plan = response.plan;
+      const task = {
+        id: globalThis.crypto?.randomUUID?.() || ('task-' + now),
+        title: plan.title || objective.trim().slice(0, 60),
+        objective: objective.trim(),
+        mode,
+        status: 'awaiting_approval',
+        plan,
+        outputs: {},
+        agentStatuses: { ...EMPTY_STATUSES, Planner: 'complete' },
+        approved: false,
+        activeAgent: 'Planner',
+        review: null,
+        error: '',
+        createdAt: now,
+        updatedAt: now,
+        completedAt: null
+      };
+      await persist(task);
+      setActiveId(task.id);
+      setTab('plan');
+      setObjective('');
+    } catch (error) {
+      setLocalError(error.message);
+    } finally { setCreating(false); }
+  };
+
+  const runWorkflow = async suppliedTask => {
+    let current = suppliedTask || activeTask;
+    if (!current || running) return;
+    if (!current.approved) {
+      setLocalError('Review and approve the plan before starting execution.');
+      return;
+    }
+    pauseRequested.current = false;
+    setRunning(true);
+    setLocalError('');
+    try {
+      current = { ...current, status: 'running', error: '', activeAgent: current.activeAgent || 'Researcher', updatedAt: Date.now() };
+      await persist(current);
+      for (const stage of STAGES) {
+        if (current.outputs?.[stage.agent]) continue;
+        if (pauseRequested.current) break;
+        current = {
+          ...current,
+          activeAgent: stage.agent,
+          agentStatuses: { ...current.agentStatuses, [stage.agent]: 'running' },
+          status: 'running',
+          updatedAt: Date.now()
+        };
+        await persist(current);
+        const result = await callAgentX('/api/agentx/agent', {
+          agent: stage.agent,
+          objective: current.objective,
+          task: current.plan.tasks.find(item => item.agent === stage.agent) || stage,
+          plan: current.plan,
+          priorOutputs: current.outputs || {},
+          mode: current.mode,
+          approved: current.approved === true
+        }, getAuthToken);
+        current = {
+          ...current,
+          outputs: { ...current.outputs, [stage.agent]: result.output },
+          agentStatuses: { ...current.agentStatuses, [stage.agent]: 'complete' },
+          activeAgent: stage.agent,
+          updatedAt: Date.now(),
+          error: ''
+        };
+        await persist(current);
+        if (pauseRequested.current) break;
+      }
+      if (pauseRequested.current) {
+        current = { ...current, status: 'paused', updatedAt: Date.now() };
+        await persist(current);
+        setTab('activity');
+        return;
+      }
+      current = { ...current, activeAgent: 'Supervisor', agentStatuses: { ...current.agentStatuses, Supervisor: 'running' }, updatedAt: Date.now() };
+      await persist(current);
+      const reviewResponse = await callAgentX('/api/agentx/review', {
+        objective: current.objective,
+        plan: current.plan,
+        outputs: current.outputs,
+        mode: current.mode
+      }, getAuthToken);
+      const review = reviewResponse.review;
+      current = {
+        ...current,
+        review,
+        status: review.decision === 'approved' ? 'completed' : 'review_required',
+        agentStatuses: { ...current.agentStatuses, Supervisor: review.decision === 'approved' ? 'complete' : 'needs_revision' },
+        activeAgent: 'Supervisor',
+        completedAt: review.decision === 'approved' ? Date.now() : null,
+        updatedAt: Date.now(),
+        error: ''
+      };
+      await persist(current);
+      setTab('results');
+    } catch (error) {
+      current = { ...current, status: 'paused', error: error.message, activeAgent: current.activeAgent, updatedAt: Date.now() };
+      await persist(current);
+      setLocalError(error.message);
+    } finally { setRunning(false); }
+  };
+
+  const pause = async () => {
+    pauseRequested.current = true;
+    if (!running && activeTask) await updateTask(activeTask.id, { status: 'paused' });
+  };
+
+  const approveAndRun = async () => {
+    if (!activeTask) return;
+    const approved = { ...activeTask, approved: true, status: 'running', updatedAt: Date.now() };
+    await persist(approved);
+    await runWorkflow(approved);
+  };
+
+  const reviseAndRun = async () => {
+    if (!activeTask) return;
+    const targets = activeTask.review?.revisionTargets?.length ? activeTask.review.revisionTargets : STAGES.map(stage => stage.agent);
+    const outputs = { ...(activeTask.outputs || {}) };
+    const statuses = { ...activeTask.agentStatuses };
+    targets.forEach(agent => { delete outputs[agent]; statuses[agent] = 'queued'; });
+    statuses.Supervisor = 'queued';
+    const revised = { ...activeTask, outputs, agentStatuses: statuses, review: null, status: 'running', error: '', completedAt: null, updatedAt: Date.now() };
+    await persist(revised);
+    await runWorkflow(revised);
+  };
+
+  const selectTask = task => { setActiveId(task.id); setTab(task.status === 'completed' || task.status === 'review_required' ? 'results' : 'plan'); setLocalError(''); };
+  const removeTask = async (task, event) => {
+    event?.stopPropagation();
+    setTasks(current => current.filter(item => item.id !== task.id));
+    if (activeId === task.id) setActiveId(tasks.find(item => item.id !== task.id)?.id || null);
+    try { localStorage.setItem(localKey(user?.uid), JSON.stringify(tasks.filter(item => item.id !== task.id))); } catch {}
+    if (user?.uid) {
+      try { await deleteAgentTask(user.uid, task.id); } catch (error) { notify?.('Task removed locally; cloud delete failed: ' + error.message); }
+    }
+  };
+
+  const progress = activeTask ? STAGES.filter(stage => activeTask.outputs?.[stage.agent]).length : 0;
+  const isBusy = running || creating;
+
+  return <section className="agentx-shell">
+    <div className="agentx-hero">
+      <div className="agentx-hero-copy">
+        <div className="agentx-eyebrow"><span className="agentx-pulse" /> HITLER AI / AUTONOMOUS WORKFLOWS</div>
+        <h1>AGENT<span>X</span></h1>
+        <p>Collaborative planning. Specialist execution. Supervisor-verified delivery.</p>
+        <div className="agentx-hero-meta"><span><Workflow size={14}/> MULTI-AGENT ORCHESTRATION</span><span><ShieldCheck size={14}/> HUMAN-SUPERVISED</span><span><Activity size={14}/> STATEFUL TASKS</span></div>
+      </div>
+      <div className="agentx-orbit" aria-hidden="true"><div className="agentx-orbit-ring one"/><div className="agentx-orbit-ring two"/><div className="agentx-orbit-core"><Bot size={36}/></div><i/><b/><em/></div>
+      <div className="agentx-hero-index">EXECUTION ENGINE <strong>01 / 06</strong></div>
+    </div>
+
+    <div className="agentx-intro-row">
+      <div><span className="agentx-kicker">NEW MISSION</span><h2>What should the team accomplish?</h2><p>Describe the outcome. AGENTX will draft a plan for your approval before any specialist work begins.</p></div>
+      <div className="agentx-security-note"><ShieldCheck size={17}/><span>Approval gate enabled<br/><b>No external actions run automatically</b></span></div>
+    </div>
+
+    <div className="agentx-create glass-surface">
+      <label htmlFor="agentx-objective">TASK OBJECTIVE</label>
+      <textarea id="agentx-objective" rows="3" maxLength="4000" value={objective} onChange={event => setObjective(event.target.value)} placeholder="Example: Research a multi-agent architecture, compare suitable frameworks, design the implementation and prepare a final technical report..." />
+      <div className="agentx-create-footer">
+        <div className="agentx-mode"><span>REASONING DEPTH</span><select aria-label="Reasoning depth" value={mode} onChange={event => setMode(event.target.value)}><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="deep">Deep analysis</option></select><small>{objective.length}/4000</small></div>
+        <button className="agentx-primary" disabled={!objective.trim() || isBusy} onClick={createPlan}>{creating ? <Loader2 className="spin" size={16}/> : <Sparkles size={16}/>} Generate execution plan <ArrowRight size={15}/></button>
+      </div>
+    </div>
+
+    {localError && <div className="agentx-alert"><XCircle size={17}/><span>{localError}</span><button onClick={() => setLocalError('')} aria-label="Dismiss error"><X size={15}/></button></div>}
+
+    <div className="agentx-workspace-grid">
+      <aside className="agentx-history glass-surface">
+        <div className="agentx-panel-heading"><div><span className="agentx-kicker">WORKSPACE</span><h3>Task history</h3></div><span className="agentx-count">{tasks.length}</span></div>
+        {loadingHistory ? <div className="agentx-empty-small"><Loader2 className="spin" size={18}/> Syncing tasks…</div> : tasks.length === 0 ? <div className="agentx-empty-small">Your planned workflows will appear here.</div> :
+          <div className="agentx-history-list">{tasks.map(task => <div role="button" tabIndex={0} key={task.id} className={'agentx-history-item ' + (task.id === activeId ? 'selected' : '')} onClick={() => selectTask(task)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') selectTask(task); }}>
+            <span className="agentx-history-icon"><Workflow size={16}/></span><span className="agentx-history-text"><b>{task.title}</b><small>{timeLabel(task.updatedAt)}</small><em className={'status-' + task.status}>{String(task.status || '').replaceAll('_', ' ')}</em></span><button className="agentx-delete" title="Delete task" aria-label={'Delete ' + task.title} onClick={event => removeTask(task, event)}><Trash2 size={13}/></button>
+          </div>)}</div>}
+        <div className="agentx-history-foot"><span><span className="agentx-pulse"/> YOUR PRIVATE TASK SPACE</span></div>
+      </aside>
+
+      <div className="agentx-main-panel">
+        {!activeTask ? <div className="agentx-empty glass-surface"><div className="agentx-empty-icon"><Workflow size={30}/></div><h3>Ready when you are.</h3><p>Generate your first plan to see the Planner, four specialist agents and Supervisor work together.</p><div className="agentx-empty-steps"><span>01 / PLAN</span><ArrowRight size={13}/><span>02 / APPROVE</span><ArrowRight size={13}/><span>03 / EXECUTE</span><ArrowRight size={13}/><span>04 / REVIEW</span></div></div> :
+          <>
+            <div className="agentx-active-head glass-surface"><div><span className="agentx-kicker">ACTIVE WORKFLOW / {activeTask.mode?.toUpperCase()}</span><h2>{activeTask.title}</h2><p>{activeTask.objective}</p></div><span className={'agentx-status status-' + activeTask.status}>{String(activeTask.status || '').replaceAll('_', ' ')}</span></div>
+            <div className="agentx-tabs"><button className={tab === 'plan' ? 'active' : ''} onClick={() => setTab('plan')}>Execution plan</button><button className={tab === 'activity' ? 'active' : ''} onClick={() => setTab('activity')}>Agent monitor</button><button className={tab === 'results' ? 'active' : ''} onClick={() => setTab('results')}>Deliverables</button></div>
+            {tab === 'plan' && <div className="agentx-plan-panel glass-surface">
+              <div className="agentx-panel-heading"><div><span className="agentx-kicker">PLANNER / HEAD</span><h3>Proposed execution strategy</h3></div><span className="agentx-plan-badge"><ClipboardCheck size={14}/> HUMAN APPROVAL REQUIRED</span></div>
+              <p className="agentx-plan-objective">{activeTask.plan?.objective || activeTask.objective}</p>
+              <div className="agentx-criteria"><div><b>Success criteria</b>{(activeTask.plan?.successCriteria || []).map((item,index)=><span key={index}><Check size={13}/>{item}</span>)}</div><div><b>Risks & limitations</b>{(activeTask.plan?.risks || []).map((item,index)=><span key={index}><ShieldCheck size={13}/>{item}</span>)}</div></div>
+              <div className="agentx-timeline">{STAGES.map((stage,index)=>{const task=activeTask.plan?.tasks?.find(item=>item.agent===stage.agent);const Icon=stage.icon;return <div className="agentx-stage" key={stage.agent}><div className="agentx-stage-top"><span className="agentx-stage-number">0{index+1}</span><span className="agentx-stage-icon" style={{'--stage':stage.color}}><Icon size={17}/></span><div><b>{task?.title || stage.title}</b><small>{stage.agent}</small></div><span className={'agentx-stage-status status-' + (activeTask.agentStatuses?.[stage.agent] || 'queued')}>{activeTask.agentStatuses?.[stage.agent] || 'queued'}</span></div><p>{task?.description || stage.title}</p></div>})}</div>
+              <div className="agentx-approval-row">{activeTask.approved ? <span className="agentx-approved"><CheckCircle2 size={16}/> Plan approved</span> : <span className="agentx-awaiting"><Clock3 size={16}/> Awaiting your approval</span>}
+                {!activeTask.approved && <button className="agentx-primary" disabled={isBusy} onClick={approveAndRun}><CheckCircle2 size={16}/> Approve plan & execute <ArrowRight size={15}/></button>}
+                {activeTask.approved && activeTask.status !== 'completed' && activeTask.status !== 'review_required' && <button className="agentx-primary" disabled={isBusy} onClick={() => runWorkflow(activeTask)}><Play size={15}/> {activeTask.status === 'paused' ? 'Resume workflow' : 'Continue workflow'}</button>}
+              </div>
+            </div>}
+            {tab === 'activity' && <div className="agentx-monitor glass-surface">
+              <div className="agentx-panel-heading"><div><span className="agentx-kicker">LIVE ORCHESTRATION</span><h3>Agent activity monitor</h3></div><span className="agentx-progress-label">{progress}/4 stages complete</span></div>
+              <div className="agentx-progress"><span style={{width: (progress / 4 * 100) + '%'}}/></div>
+              <div className="agentx-monitor-list"><div className="agentx-monitor-row"><span className="agentx-monitor-avatar">P</span><div><b>Planner / Head</b><small>Task decomposition and dependency mapping</small></div><span className="status-complete">complete</span></div>
+                {STAGES.map(stage=>{const Icon=stage.icon;const status=activeTask.agentStatuses?.[stage.agent] || 'queued';return <div className="agentx-monitor-row" key={stage.agent}><span className="agentx-monitor-avatar" style={{'--stage':stage.color}}><Icon size={16}/></span><div><b>{stage.agent}</b><small>{stage.title}</small></div><span className={'status-' + status}>{status.replaceAll('_',' ')}</span></div>})}
+                <div className="agentx-monitor-row"><span className="agentx-monitor-avatar supervisor"><ShieldCheck size={16}/></span><div><b>Supervisor</b><small>Quality validation and revision routing</small></div><span className={'status-' + (activeTask.agentStatuses?.Supervisor || 'queued')}>{activeTask.agentStatuses?.Supervisor || 'queued'}</span></div></div>
+              {running ? <button className="agentx-secondary" onClick={pause}><Pause size={15}/> Pause after current agent</button> : activeTask.approved && activeTask.status !== 'completed' && <button className="agentx-primary" onClick={() => runWorkflow(activeTask)}><Play size={15}/> Resume execution</button>}
+            </div>}
+            {tab === 'results' && <div className="agentx-results">
+              {activeTask.review && <div className="agentx-review glass-surface"><div className="agentx-review-score"><span>SUPERVISOR SCORE</span><strong>{activeTask.review.score}<small>/100</small></strong></div><div className="agentx-review-copy"><span className="agentx-kicker">QUALITY GATE / SUPERVISOR</span><h3>{activeTask.review.decision === 'approved' ? 'Deliverable approved' : 'Revision recommended'}</h3><p>{activeTask.review.summary}</p>{activeTask.review.issues?.length > 0 && <ul>{activeTask.review.issues.map((issue,index)=><li key={index}>{issue}</li>)}</ul>}</div></div>}
+              {STAGES.filter(stage => activeTask.outputs?.[stage.agent]).map(stage=><article className="agentx-output glass-surface" key={stage.agent}><header><span className="agentx-output-agent" style={{'--stage':stage.color}}><Bot size={15}/>{stage.agent}</span><button className="agentx-copy" onClick={() => { navigator.clipboard?.writeText(activeTask.outputs[stage.agent]); notify?.('Copied ' + stage.agent + ' deliverable.'); }}>Copy output</button></header><div className="agentx-markdown"><ReactMarkdown remarkPlugins={[remarkGfm]}>{activeTask.outputs[stage.agent]}</ReactMarkdown></div></article>)}
+              {!activeTask.review && <div className="agentx-empty-small">The Supervisor review appears when all four specialist stages finish.</div>}
+              {activeTask.status === 'review_required' && <button className="agentx-primary" disabled={isBusy} onClick={reviseAndRun}><RefreshCw size={15}/> Revise flagged work & review again</button>}
+              {activeTask.status === 'completed' && <div className="agentx-complete-note"><CheckCircle2 size={16}/> Supervisor approved this workflow. Review the deliverables above before using them.</div>}
+            </div>}
+          </>
+        }
+      </div>
+    </div>
+    <div className="agentx-disclaimer"><ShieldCheck size={15}/><span>Human-supervised execution: AGENTX generates plans and content only. It does not browse live websites, run generated code, access your desktop, deploy services, send messages, spend money or modify external systems. Verify important claims and review every deliverable.</span></div>
+  </section>;
+}

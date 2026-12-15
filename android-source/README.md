@@ -13,3 +13,10 @@ A native Android (Kotlin + Jetpack Compose) rewrite of the Hitler AI V4 workspac
 - **Library**: Cloud-synced collection of saved AI replies and council syntheses.
 - **Voice Assistant**: Opt-in native Android `SpeechRecognizer` dictation and wake-word detection for specialist names with `TextToSpeech` acknowledgement.
 - **Google Sign-In & Adaptive UI**: Jetpack Credential Manager authentication, dark/light Material 3 theme toggle, and adaptive navigation drawer for phones and tablets.
+
+
+## AGENTX — supervised workflows
+
+The native Android workspace includes an AGENTX destination that connects to the same authenticated orchestration API as the HITLER AI web workspace. It uses the signed-in Firebase user's ID token and the existing production API hostname, `https://hitler-ai.vercel.app` . Planner creates a reviewable plan; the user must approve it before Researcher, Analyst, Developer and Documentation stages run. The Supervisor then reviews the outputs. Task state is saved to the user's `users/{uid}/agentTasks/{taskId}` Firestore path.
+
+The AGENTX endpoints are part of the matching web feature branch. The production Android client can call them after the web/API change is merged and deployed to the existing domain.

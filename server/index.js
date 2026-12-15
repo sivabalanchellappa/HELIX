@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
-import { chat, council } from './src/ai.js';
+import { chat, council, planAgentX, runAgentXAgent, reviewAgentX } from './src/ai.js';
 import { initializeApp, applicationDefault, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 if (!getApps().length) initializeApp({ credential: applicationDefault(), projectId: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744' });
@@ -28,6 +28,30 @@ app.post('/api/council', requireFirebaseUser, async (req,res) => {
     if (!prompt.trim()) return res.status(400).json({error:'A prompt is required.'});
     res.json(await council(prompt,mode));
   } catch(e) { console.error(e); res.status(e.status || 500).json({error:e.message || 'Council request failed.'}); }
+});
+app.post('/api/agentx/plan', requireFirebaseUser, async (req,res) => {
+  try {
+    const { prompt = '', mode = 'deep' } = req.body || {};
+    if (!String(prompt).trim()) return res.status(400).json({ error: 'A task objective is required.' });
+    const plan = await planAgentX({ prompt, mode });
+    res.json({ plan });
+  } catch (error) { console.error(error); res.status(error.status || 500).json({ error: error.message || 'AGENTX planning failed.' }); }
+});
+app.post('/api/agentx/agent', requireFirebaseUser, async (req,res) => {
+  try {
+    const { agent, objective, task, plan, priorOutputs = {}, mode = 'balanced' } = req.body || {};
+    if (!String(objective || '').trim() || !task) return res.status(400).json({ error: 'The approved objective and assigned task are required.' });
+    const output = await runAgentXAgent({ agent, objective, task, plan, priorOutputs, mode });
+    res.json({ agent, output });
+  } catch (error) { console.error(error); res.status(error.status || 500).json({ error: error.message || 'AGENTX specialist failed.' }); }
+});
+app.post('/api/agentx/review', requireFirebaseUser, async (req,res) => {
+  try {
+    const { objective = '', plan, outputs, mode = 'deep' } = req.body || {};
+    if (!String(objective).trim() || !plan || !outputs) return res.status(400).json({ error: 'The completed task and deliverables are required for review.' });
+    const review = await reviewAgentX({ objective, plan, outputs, mode });
+    res.json({ review });
+  } catch (error) { console.error(error); res.status(error.status || 500).json({ error: error.message || 'AGENTX review failed.' }); }
 });
 app.use(express.static(path.resolve(__dirname, '../dist')));
 app.get('*', (_req, res) => res.sendFile(path.resolve(__dirname, '../dist/index.html')));

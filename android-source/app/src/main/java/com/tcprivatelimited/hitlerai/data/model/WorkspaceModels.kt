@@ -655,6 +655,7 @@ enum class WorkspaceDestination(val label: String, val routeTag: String) {
     CHAT("AI Workspace", "chat"),
     VOICE_ASSISTANT("Voice Assistant", "voice_assistant"),
     COUNCIL("AI Council", "council"),
+    AGENTX("AGENTX", "agentx"),
     PROJECTS("Projects", "projects"),
     PLUGINS("Plugins", "plugins"),
     AGENTS("My AI Team", "agents"),

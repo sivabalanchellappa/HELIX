@@ -217,6 +217,46 @@ service cloud.firestore {
 
         allow delete: if isOwner(userId) && isValidId(projectId);
       }
+
+      // AGENTX task plans, specialist outputs and Supervisor reviews
+      match /agentTasks/{taskId} {
+        function validAgentTask(data) {
+          return data.userId is string && data.userId == userId &&
+                 data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+                 data.objective is string && data.objective.size() >= 1 && data.objective.size() <= 4000 &&
+                 data.mode in ['fast', 'balanced', 'deep'] &&
+                 data.status in ['awaiting_approval', 'running', 'paused', 'review_required', 'completed', 'failed', 'cancelled'] &&
+                 data.plan is map && data.plan.keys().hasOnly(['title', 'objective', 'successCriteria', 'risks', 'tasks']) &&
+                 data.plan.tasks is list && data.plan.tasks.size() <= 6 &&
+                 data.outputs is map && data.outputs.keys().hasOnly(['Researcher', 'Analyst', 'Developer', 'Documentation']) &&
+                 data.agentStatuses is map &&
+                 data.approved is bool &&
+                 data.activeAgent is string && data.activeAgent.size() <= 40 &&
+                 (data.review == null || data.review is map);
+        }
+
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(taskId);
+
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+          validAgentTask(incoming()) &&
+          incoming().keys().hasAll(['userId', 'title', 'objective', 'mode', 'status', 'plan', 'outputs', 'agentStatuses', 'approved', 'activeAgent', 'review', 'error', 'createdAt', 'updatedAt', 'completedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'objective', 'mode', 'status', 'plan', 'outputs', 'agentStatuses', 'approved', 'activeAgent', 'review', 'error', 'createdAt', 'updatedAt', 'completedAt']) &&
+          incoming().error is string && incoming().error.size() <= 1000 &&
+          incoming().createdAt is number && incoming().updatedAt is number &&
+          (incoming().completedAt == null || incoming().completedAt is number);
+
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          validAgentTask(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is number &&
+          incoming().error is string && incoming().error.size() <= 1000 &&
+          (incoming().completedAt == null || incoming().completedAt is number) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'objective', 'mode', 'status', 'plan', 'outputs', 'agentStatuses', 'approved', 'activeAgent', 'review', 'error', 'updatedAt', 'completedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
     }
   }
 }
