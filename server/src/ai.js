@@ -24,9 +24,9 @@ function providerChain(system, messages, providerOverride) {
     if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY && !!process.env.ANTHROPIC_MODEL;
     return !!process.env.GEMINI_API_KEY;
   });
-  const preferred = /\\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\\b/.test(prompt)
+  const preferred = /\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\\b/.test(prompt)
     ? ['ollama','openai','anthropic','gemini']
-    : /\\b(legal|contract|policy|finance|financial|research|long-form|analysis|source|citation)\\b/.test(prompt)
+    : /\b(legal|contract|policy|finance|financial|research|long-form|analysis|source|citation)\\b/.test(prompt)
       ? ['anthropic','openai','ollama','gemini']
       : ['gemini','ollama','openai','anthropic'];
   return [...preferred.filter(p => available.includes(p))];
@@ -69,7 +69,7 @@ async function generateOpenAI(system, messages) {
   return answer;
 }
 async function generateOllama(system, messages) {
-  const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\\/+$/, '');
+  const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\/+$/, '');
   const model = process.env.OLLAMA_MODEL;
   if (!model) throw Object.assign(new Error('Ollama requires OLLAMA_MODEL. Install Ollama and pull a model, or configure a hosted OpenAI-compatible endpoint.'), { status: 503 });
   const headers = { 'Content-Type': 'application/json' };
