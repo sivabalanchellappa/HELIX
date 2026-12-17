@@ -3,7 +3,8 @@ import {Activity,AudioLines,Bookmark,Bot,BrainCircuit,ChevronDown,ChevronLeft,Ch
 import ReactMarkdown from 'react-markdown';import remarkGfm from 'remark-gfm';
 import {auth,firebaseEnabled,googleSignIn,googleSignOut,emailSignIn,emailSignUp,resetPassword,getAuthToken} from './lib/firebase';import {onAuthStateChanged} from 'firebase/auth';
 import {loadCloudConversations,saveCloudConversation,deleteCloudConversation} from './lib/cloudWorkspace';
-import AgentX from './components/AgentX';\nimport SkydiveControl from './components/SkydiveControl';
+import AgentX from './components/AgentX';
+import SkydiveControl from './components/SkydiveControl';
 const AGENTS=[['Vision','Analysis & foresight','#f1bd68','V'],['Ultron','Strategy & optimization','#ff777d','U'],['Jarvis','Personal assistant','#66d9bf','J'],['Friday','Execution & creative studio','#b6a2ff','F'],['Edith','Research & intelligence','#69baff','E']];
 const NAV=[['Workspace',[['Overview',LayoutDashboard],['New chat',SquarePen],['AI Council',BrainCircuit],['My AI Team',Users]]],['Execution',[['AGENTX',Workflow]]],['Organize',[['Projects',FolderKanban],['Library',Bookmark],['Work Studio',Layers3],['Discover',Compass]]],['Intelligence',[['Plugins',Grid2X2],['Connectors',Globe],['Remote Desktop',Terminal],['Global Shield',Shield],['Capability Engines',Zap],['Skydive Control',AudioLines]]],['System',[['Settings',Settings]]]];
 const quick=[['Deep code','Architecture, debugging & production code','Code2'],['Research brief','Evidence, sources & key takeaways','Globe'],['Create a plan','Turn a goal into clear next steps','WandSparkles'],['Write something','Draft, refine or brainstorm','FileText']];
