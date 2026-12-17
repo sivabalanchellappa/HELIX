@@ -45,7 +45,12 @@ enum class DeviceControlAction {
     SKYDIVE_NOTIFICATIONS,
     SKYDIVE_QUICK_SETTINGS,
     SKYDIVE_SCROLL_UP,
-    SKYDIVE_SCROLL_DOWN
+    SKYDIVE_SCROLL_DOWN,
+    SKYDIVE_TAP_CENTER,
+    SKYDIVE_SWIPE_UP,
+    SKYDIVE_SWIPE_DOWN,
+    SKYDIVE_SWIPE_LEFT,
+    SKYDIVE_SWIPE_RIGHT
 }
 
 data class MobilePluginCommand(
@@ -298,6 +303,11 @@ object MobilePluginController {
             lower.contains("quick settings") || lower == "show control center" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_QUICK_SETTINGS)
             lower == "scroll up" || lower == "page up" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SCROLL_UP)
             lower == "scroll down" || lower == "page down" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SCROLL_DOWN)
+            lower in setOf("tap center", "tap screen center", "click center") -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_TAP_CENTER)
+            lower == "swipe up" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SWIPE_UP)
+            lower == "swipe down" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SWIPE_DOWN)
+            lower == "swipe left" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SWIPE_LEFT)
+            lower == "swipe right" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SWIPE_RIGHT)
         }
         // Phone Call / Dialer (zero-permission ACTION_DIAL)
         if (lower.startsWith("call ") || lower.startsWith("dial ") ||
@@ -533,6 +543,11 @@ object MobilePluginController {
             DeviceControlAction.SKYDIVE_QUICK_SETTINGS -> runSkydiveAction("quick_settings", "Opening quick settings.")
             DeviceControlAction.SKYDIVE_SCROLL_UP -> runSkydiveAction("scroll_up", "Scrolling up.")
             DeviceControlAction.SKYDIVE_SCROLL_DOWN -> runSkydiveAction("scroll_down", "Scrolling down.")
+            DeviceControlAction.SKYDIVE_TAP_CENTER -> runSkydiveAction("tap_center", "Tapping the center of the screen.")
+            DeviceControlAction.SKYDIVE_SWIPE_UP -> runSkydiveAction("swipe_up", "Swiping up.")
+            DeviceControlAction.SKYDIVE_SWIPE_DOWN -> runSkydiveAction("swipe_down", "Swiping down.")
+            DeviceControlAction.SKYDIVE_SWIPE_LEFT -> runSkydiveAction("swipe_left", "Swiping left.")
+            DeviceControlAction.SKYDIVE_SWIPE_RIGHT -> runSkydiveAction("swipe_right", "Swiping right.")
         }
     }
 
