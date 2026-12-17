@@ -11,28 +11,100 @@ const modes = {
   balanced: 'Balance completeness with clarity. Use headings and examples where useful.',
   deep: 'Reason rigorously, surface assumptions and edge cases, and provide a thorough actionable result.'
 };
-async function generate(system,messages) {
+function lastPrompt(messages) {
+  return String(messages?.[messages.length - 1]?.content || '').toLowerCase();
+}
+function providerChain(system, messages) {
+  const requested = (process.env.AI_PROVIDER || 'auto').toLowerCase();
+  if (requested !== 'auto') return [requested];
+  const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
+  const available = ['openai','anthropic','gemini'].filter(p => {
+    if (p === 'openai') return !!process.env.OPENAI_API_KEY;
+    if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY;
+    return !!process.env.GEMINI_API_KEY;
+  });
+  const preferred = /\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\b/.test(prompt)
+    ? ['openai','anthropic','gemini']
+    : /\b(legal|contract|policy|finance|financial|research|long-form|analysis)\b/.test(prompt)
+      ? ['anthropic','openai','gemini']
+      : ['gemini','openai','anthropic'];
+  return [...preferred.filter(p => available.includes(p))];
+}
+function extractGeminiText(data) {
+  return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+}
+async function generateGemini(system, messages) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw Object.assign(new Error('Gemini is not configured. Add GEMINI_API_KEY in your deployment environment.'), { status: 503 });
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0, 12000) }] }));
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.7, maxOutputTokens: 4096 } })
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`Gemini returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `Gemini API request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = extractGeminiText(data);
+  if (!answer) throw Object.assign(new Error('Gemini returned no text content.'), { status: 502 });
+  return answer;
+}
+async function generateOpenAI(system, messages) {
+  const key = process.env.OPENAI_API_KEY;
+  const model = process.env.OPENAI_MODEL;
+  if (!key || !model) throw Object.assign(new Error('OpenAI routing requires OPENAI_API_KEY and OPENAI_MODEL.'), { status: 503 });
+  const input = messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: [{ type: 'input_text', text: String(m.content || '').slice(0, 12000) }] }));
+  const response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/responses', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, instructions: system, input, max_output_tokens: 4096 })
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`OpenAI returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `OpenAI API request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = data.output_text || data.output?.flatMap(item => item.content || []).map(part => part.text || '').join('') || '';
+  if (!answer) throw Object.assign(new Error('OpenAI returned no text content.'), { status: 502 });
+  return answer;
+}
+async function generateAnthropic(system, messages) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  const model = process.env.ANTHROPIC_MODEL;
+  if (!key || !model) throw Object.assign(new Error('Anthropic routing requires ANTHROPIC_API_KEY and ANTHROPIC_MODEL.'), { status: 503 });
+  const input = messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }));
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model, system, messages: input, max_tokens: 4096 })
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`Anthropic returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `Anthropic API request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = data.content?.filter(part => part.type === 'text').map(part => part.text).join('') || '';
+  if (!answer) throw Object.assign(new Error('Anthropic returned no text content.'), { status: 502 });
+  return answer;
+}
+async function generate(system, messages) {
   if (process.env.AI_PROVIDER === 'vertex') {
     const { VertexAI } = await import('@google-cloud/vertexai');
     const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
     const model = vertex.getGenerativeModel({ model: process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
-    const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0,12000) }] }));
+    const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0, 12000) }] }));
     const result = await model.generateContent({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 4096 } });
     return result.response.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'No response was returned.';
   }
-  const key=process.env.GEMINI_API_KEY;
-  if(!key) throw Object.assign(new Error('Gemini is not configured. Add GEMINI_API_KEY in your deployment environment.'),{status:503});
-  const model=process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const contents=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:String(m.content || '').slice(0,12000)}]}));
-  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.7,maxOutputTokens:4096}})
-  });
-  const raw=await response.text();
-  let data={};
-  try { data=raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`Gemini returned an invalid or empty response (HTTP ${response.status}). Verify GEMINI_API_KEY and model access.`),{status:502}); }
-  if(!response.ok) throw Object.assign(new Error(data.error?.message || `Gemini API request failed (HTTP ${response.status}).`),{status:response.status});
-  return data.candidates?.[0]?.content?.parts?.map(p=>p.text || '').join('') || 'No response was returned.';
+  const chain = providerChain(system, messages);
+  if (!chain.length) throw Object.assign(new Error('No AI provider is configured. Add GEMINI_API_KEY, or configure OPENAI_API_KEY + OPENAI_MODEL / ANTHROPIC_API_KEY + ANTHROPIC_MODEL.'), { status: 503 });
+  const providers = { gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
+  const failures = [];
+  for (const provider of chain) {
+    try { return await providers[provider](system, messages); }
+    catch (error) {
+      failures.push(`${provider}: ${error.message}`);
+      if ((process.env.AI_PROVIDER || 'auto') !== 'auto' || error.status === 401 || error.status === 403) break;
+    }
+  }
+  throw Object.assign(new Error(`All configured AI providers failed. ${failures.join(' | ')}`), { status: 502 });
 }
 export async function chat({messages,agent='Head',mode='balanced',prompt}) {
   const history=Array.isArray(messages)?messages.slice(-16):[];
