@@ -2,7 +2,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const run = promisify(execFile);
 
-const KEY_CODES = Object.freeze({
+let screenCache = null;\nlet screenCacheAt = 0;\nconst KEY_CODES = Object.freeze({
   ENTER: 0x0D, ESC: 0x1B, TAB: 0x09, SPACE: 0x20, BACKSPACE: 0x08,
   UP: 0x26, DOWN: 0x28, LEFT: 0x25, RIGHT: 0x27,
   CTRL: 0x11, ALT: 0x12, SHIFT: 0x10, WIN: 0x5B,
@@ -28,7 +28,7 @@ async function powershell(script) {
   return run('powershell.exe', ['-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-Command', ps + script], { windowsHide: true, timeout: 5000, maxBuffer: 1024 * 1024 });
 }
 function num(n,min,max){if(typeof n!=='number'||!Number.isFinite(n))throw new Error('Invalid numeric input');return Math.max(min,Math.min(max,n));}
-async function screen(){const {stdout}=await powershell('[pscustomobject]@{width=[SkydiveNative]::GetSystemMetrics(0);height=[SkydiveNative]::GetSystemMetrics(1)} | ConvertTo-Json -Compress');return JSON.parse(stdout.trim());}
+async function screen(){if(screenCache&&Date.now()-screenCacheAt<5000)return screenCache;const {stdout}=await powershell('[pscustomobject]@{width=[SkydiveNative]::GetSystemMetrics(0);height=[SkydiveNative]::GetSystemMetrics(1)} | ConvertTo-Json -Compress');screenCache=JSON.parse(stdout.trim());screenCacheAt=Date.now();return screenCache;}
 async function move(x,y){const s=await screen();const px=Math.round(num(x,0,1)*(s.width-1)),py=Math.round(num(y,0,1)*(s.height-1));await powershell(`[SkydiveNative]::SetCursorPos(${px},${py}) | Out-Null`);return {ok:true,x:px,y:py};}
 async function click(button='left',count=1){const flags={left:[2,4],right:[8,16],middle:[32,64]};if(!flags[button])throw new Error('Unsupported mouse button');const n=Math.max(1,Math.min(2,Math.round(num(count,1,2))));for(let i=0;i<n;i++)await powershell(`[SkydiveNative]::mouse_event(${flags[button][0]},0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 35; [SkydiveNative]::mouse_event(${flags[button][1]},0,0,0,[UIntPtr]::Zero)`);return {ok:true};}
 async function mouse(down){await powershell(`[SkydiveNative]::mouse_event(${down?2:4},0,0,0,[UIntPtr]::Zero)`);return {ok:true};}
