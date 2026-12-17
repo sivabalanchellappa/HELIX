@@ -74,12 +74,21 @@ Replace the source filename with the exact downloaded filename. Do not paste the
 
 ## 4. Start the HITLER AI API on the phone
 
-In a second Termux session:
+Install the Node dependencies once and then start all three services in one managed tmux session:
 
 ```bash
 cd ~/HITLER-AI
 npm install
-bash scripts/mobile-ai/start-api.sh
+bash scripts/mobile-ai/start-all.sh
+```
+
+The launcher starts the model, waits for its health check, starts the authenticated Node API, waits for its health check, and then opens the remote quick tunnel. Switch tmux windows with Ctrl+B followed by 0 (model), 1 (API), or 2 (tunnel). The HTTPS quick-tunnel URL appears in the tunnel window and is also written to `~/logs/tunnel.log`.
+
+To stop all services safely, open another Termux session and run:
+
+```bash
+cd ~/HITLER-AI
+bash scripts/mobile-ai/stop-all.sh
 ```
 
 The API uses the local llama.cpp OpenAI-compatible endpoint at `http://127.0.0.1:8080/v1`. The Node API is on `http://127.0.0.1:8787`.
