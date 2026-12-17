@@ -13,7 +13,7 @@ const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') || true }));
 app.use(express.json({ limit: '1mb' }));
-app.get('/api/health', (_req,res) => res.json({ ok:true, service:'hitler-ai-api', model:process.env.GEMINI_MODEL || 'gemini-2.5-flash' }));
+app.get('/api/health', (_req,res) => res.json({ ok:true, service:'hitler-ai-mobile-api', provider:process.env.AI_PROVIDER || 'auto', model:process.env.OLLAMA_MODEL || process.env.OPENROUTER_MODEL || process.env.GEMINI_MODEL || 'unconfigured' }));
 app.post('/api/chat', requireFirebaseUser, async (req,res) => {
   try {
     const { messages=[], agent='Head', mode='balanced', prompt='' } = req.body || {};
