@@ -3,7 +3,7 @@ set -euo pipefail
 
 pkg update -y
 pkg upgrade -y
-pkg install -y git cmake clang make libandroid-spawn curl wget nodejs-lts cloudflared tmux
+pkg install -y git cmake clang make libandroid-spawn curl wget nodejs-lts cloudflared tmux termux-api
 
 mkdir -p "$HOME/src" "$HOME/models" "$HOME/logs" "$HOME/.config/hitler-ai"
 if [ ! -d "$HOME/src/llama.cpp/.git" ]; then
