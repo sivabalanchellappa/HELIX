@@ -39,7 +39,7 @@
     "electron-builder": "^26.0.12"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "main": "desktop/main.cjs",
   "build": {
