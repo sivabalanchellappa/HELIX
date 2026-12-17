@@ -33,6 +33,11 @@ class SkydiveAccessibilityService : AccessibilityService() {
             "quick_settings" -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
             "lock_screen" -> if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) else false
             "tap", "swipe" -> dispatchTouch(action, x, y, endX, endY)
+            "tap_center" -> dispatchTouch("tap", .5f, .5f, .5f, .5f)
+            "swipe_up" -> dispatchTouch("swipe", .5f, .82f, .5f, .18f)
+            "swipe_down" -> dispatchTouch("swipe", .5f, .18f, .5f, .82f)
+            "swipe_left" -> dispatchTouch("swipe", .82f, .5f, .18f, .5f)
+            "swipe_right" -> dispatchTouch("swipe", .18f, .5f, .82f, .5f)
             "scroll_up" -> rootInActiveWindow?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) ?: false
             "scroll_down" -> rootInActiveWindow?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) ?: false
             else -> false
