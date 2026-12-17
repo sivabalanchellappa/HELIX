@@ -93,12 +93,12 @@ async function generateOllama(system, messages) {
   if (!model) throw Object.assign(new Error('Ollama requires OLLAMA_MODEL. Install Ollama and pull a model, or configure a hosted OpenAI-compatible endpoint.'), { status: 503 });
   const headers = { 'Content-Type': 'application/json' };
   if (process.env.OLLAMA_API_KEY) headers.Authorization = `Bearer ${process.env.OLLAMA_API_KEY}`;
-  const input = [{ role: 'system', content: system }, ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }))];
+  const input = [{ role: 'system', content: String(system || '').slice(0, 3500) }, ...messages.slice(-5).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(-1600) }))];
   let response;
   try {
     response = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST', headers, signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 90000)),
-      body: JSON.stringify({ model, messages: input, temperature: 0.4, max_tokens: 4096, stream: false })
+      body: JSON.stringify({ model, messages: input, temperature: 0.4, max_tokens: Number(process.env.OLLAMA_MAX_TOKENS || 1024), stream: false })
     });
   } catch (error) {
     throw Object.assign(new Error(`Ollama endpoint unavailable at ${baseUrl}. Local Ollama works only when the API server runs on the same machine; Vercel cannot access your PC's localhost. ${error.message}`), { status: 503 });
