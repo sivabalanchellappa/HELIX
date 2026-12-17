@@ -7,7 +7,7 @@ const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/han
 const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webkitSpeechRecognition):null;
 
 export default function SkydiveControl({getAuthToken,notify=()=>{}}){
- const videoRef=useRef(null),overlayRef=useRef(null),boardRef=useRef(null),streamRef=useRef(null),landmarkerRef=useRef(null),rafRef=useRef(0),lastClickRef=useRef(0),lastPointRef=useRef(null),recognitionRef=useRef(null),drawingRef=useRef(false),desktopMouseRef=useRef(false),lastDesktopMoveRef=useRef(0),desktopControlRef=useRef(false);
+ const videoRef=useRef(null),overlayRef=useRef(null),boardRef=useRef(null),streamRef=useRef(null),landmarkerRef=useRef(null),rafRef=useRef(0),lastClickRef=useRef(0),lastPointRef=useRef(null),recognitionRef=useRef(null),drawingRef=useRef(false),desktopMouseRef=useRef(false),lastDesktopMoveRef=useRef(0),desktopControlRef=useRef(false),desktopMoveBusyRef=useRef(false);
  const [camera,setCamera]=useState(false),[loading,setLoading]=useState(false),[cameraError,setCameraError]=useState(''),[tracking,setTracking]=useState(false),[gesture,setGesture]=useState('Show your hand to the camera'),[drawing,setDrawing]=useState(false),[voice,setVoice]=useState(false),[speaking,setSpeaking]=useState(false),[transcript,setTranscript]=useState(''),[reply,setReply]=useState(''),[busy,setBusy]=useState(false),[muted,setMuted]=useState(false),[mode,setMode]=useState('pointer'),[desktopControl,setDesktopControl]=useState(false);
  useEffect(()=>{drawingRef.current=drawing},[drawing]);
  useEffect(()=>{desktopControlRef.current=desktopControl},[desktopControl]);
@@ -24,7 +24,7 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
    setGesture(pinch?'Pinch · click / draw':drawingRef.current?'Index finger · drawing':'Index finger · pointer');
    const native=window.hitlerDesktop;
    if(desktopControlRef.current&&native?.available){
-     if(Date.now()-lastDesktopMoveRef.current>75){lastDesktopMoveRef.current=Date.now();native.movePointer(x,y).catch(()=>{})}
+     if(Date.now()-lastDesktopMoveRef.current>120&&!desktopMoveBusyRef.current){lastDesktopMoveRef.current=Date.now();desktopMoveBusyRef.current=true;native.movePointer(x,y).catch(()=>{}).finally(()=>{desktopMoveBusyRef.current=false})}
      if(drawingRef.current){
        if(pinch&&!desktopMouseRef.current){desktopMouseRef.current=true;native.mouseDown().catch(()=>{})}
        if(!pinch&&desktopMouseRef.current){desktopMouseRef.current=false;native.mouseUp().catch(()=>{})}
