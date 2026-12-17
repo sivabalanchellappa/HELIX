@@ -34,5 +34,6 @@ async function click(button='left',count=1){const flags={left:[2,4],right:[8,16]
 async function mouse(down){await powershell(`[SkydiveNative]::mouse_event(${down?2:4},0,0,0,[UIntPtr]::Zero)`);return {ok:true};}
 async function scroll(delta){const d=Math.round(num(delta,-1200,1200));await powershell(`[SkydiveNative]::mouse_event(2048,0,0,${d},[UIntPtr]::Zero)`);return {ok:true};}
 async function key(key){const k=String(key||'').toUpperCase();const code=KEY_CODES[k]||(/^[A-Z0-9]$/.test(k)?k.charCodeAt(0):null);if(!code)throw new Error('Key is not on the allowed list');await powershell(`[SkydiveNative]::keybd_event(${code},0,0,[UIntPtr]::Zero); [SkydiveNative]::keybd_event(${code},0,2,[UIntPtr]::Zero)`);return {ok:true};}
-async function closeWindow(){await powershell('[SkydiveNative]::PostMessage([SkydiveNative]::GetForegroundWindow(),0x0010,[IntPtr]::Zero,[IntPtr]::Zero) | Out-Null');return {ok:true};}
-module.exports={screen,move,click,mouse,scroll,key,closeWindow};
+async function foregroundWindow(){const {stdout}=await powershell('[SkydiveNative]::GetForegroundWindow().ToInt64().ToString(\'X\')');return stdout.trim();}
+async function closeWindow(handle){const value=String(handle||'');if(!/^[0-9A-Fa-f]{1,16}$/.test(value))throw new Error('Invalid foreground window handle');await powershell(`[SkydiveNative]::PostMessage([IntPtr]::new([Convert]::ToInt64('${value}',16)),0x0010,[IntPtr]::Zero,[IntPtr]::Zero) | Out-Null`);return {ok:true};}
+module.exports={screen,move,click,mouse,scroll,key,foregroundWindow,closeWindow};
