@@ -11,6 +11,7 @@ import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
+import com.tcprivatelimited.hitlerai.accessibility.SkydiveAccessibilityService
 import com.tcprivatelimited.hitlerai.data.model.MobilePluginId
 import java.net.URLEncoder
 import java.util.Locale
@@ -37,7 +38,14 @@ enum class DeviceControlAction {
     OPEN_DEVICE_SETTINGS,
     OPEN_CALCULATOR,
     OPEN_CALENDAR,
-    OPEN_CLOCK
+    OPEN_CLOCK,
+    SKYDIVE_HOME,
+    SKYDIVE_BACK,
+    SKYDIVE_RECENTS,
+    SKYDIVE_NOTIFICATIONS,
+    SKYDIVE_QUICK_SETTINGS,
+    SKYDIVE_SCROLL_UP,
+    SKYDIVE_SCROLL_DOWN
 }
 
 data class MobilePluginCommand(
@@ -281,6 +289,16 @@ object MobilePluginController {
     }
 
     private fun parseDeviceControlCommand(text: String, lower: String): MobilePluginCommand? {
+        // Skydive global navigation. Requires the user-enabled accessibility service.
+        when {
+            lower in setOf("go home", "home screen", "show home screen") -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_HOME)
+            lower in setOf("go back", "press back", "back") -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_BACK)
+            lower.contains("recent apps") || lower == "show recents" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_RECENTS)
+            lower.contains("open notifications") || lower == "show notifications" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_NOTIFICATIONS)
+            lower.contains("quick settings") || lower == "show control center" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_QUICK_SETTINGS)
+            lower == "scroll up" || lower == "page up" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SCROLL_UP)
+            lower == "scroll down" || lower == "page down" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SCROLL_DOWN)
+        }
         // Phone Call / Dialer (zero-permission ACTION_DIAL)
         if (lower.startsWith("call ") || lower.startsWith("dial ") ||
             lower.contains("make a phone call") || lower.contains("make phone call") ||
@@ -508,7 +526,20 @@ object MobilePluginController {
             DeviceControlAction.OPEN_CALCULATOR -> launchCategoryApp(context, Intent.CATEGORY_APP_CALCULATOR, "Calculator")
             DeviceControlAction.OPEN_CALENDAR -> launchCategoryApp(context, Intent.CATEGORY_APP_CALENDAR, "Calendar")
             DeviceControlAction.OPEN_CLOCK -> launchSystemAction(context, AlarmClock.ACTION_SHOW_ALARMS, "Clock")
+            DeviceControlAction.SKYDIVE_HOME -> runSkydiveAction("home", "Going to your home screen.")
+            DeviceControlAction.SKYDIVE_BACK -> runSkydiveAction("back", "Going back.")
+            DeviceControlAction.SKYDIVE_RECENTS -> runSkydiveAction("recents", "Showing recent apps.")
+            DeviceControlAction.SKYDIVE_NOTIFICATIONS -> runSkydiveAction("notifications", "Opening notifications.")
+            DeviceControlAction.SKYDIVE_QUICK_SETTINGS -> runSkydiveAction("quick_settings", "Opening quick settings.")
+            DeviceControlAction.SKYDIVE_SCROLL_UP -> runSkydiveAction("scroll_up", "Scrolling up.")
+            DeviceControlAction.SKYDIVE_SCROLL_DOWN -> runSkydiveAction("scroll_down", "Scrolling down.")
         }
+    }
+
+    private fun runSkydiveAction(action: String, confirmation: String): PluginExecutionResult {
+        val ok = SkydiveAccessibilityService.execute(action)
+        return if (ok) PluginExecutionResult(true, confirmation, confirmation)
+        else PluginExecutionResult(false, "Enable HITLER AI Skydive in Android Settings → Accessibility first.", "Please enable Skydive device control in Android Accessibility settings first, Boss.")
     }
 
     private fun launchDialer(context: Context, target: String?): PluginExecutionResult {
