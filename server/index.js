@@ -10,7 +10,7 @@ if (!getApps().length) initializeApp({ credential: applicationDefault(), project
 const userRequestWindows = new Map();
 const requireFirebaseUser = async (req,res,next) => {
   try {
-    const token=(req.headers.authorization||'').replace(/^Bearer\\s+/i,'');
+    const token=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
     if(!token) return res.status(401).json({error:'Sign in is required.'});
     req.firebaseUser=await getAuth().verifyIdToken(token);
     const now=Date.now();
