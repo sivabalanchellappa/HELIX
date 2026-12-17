@@ -54,7 +54,7 @@ async function generateOpenAI(system, messages) {
   const key = process.env.OPENAI_API_KEY;
   const model = process.env.OPENAI_MODEL;
   if (!key || !model) throw Object.assign(new Error('OpenAI routing requires OPENAI_API_KEY and OPENAI_MODEL.'), { status: 503 });
-  const input = messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: [{ type: 'input_text', text: String(m.content || '').slice(0, 12000) }] }));
+  const input = messages.map(m => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${String(m.content || '').slice(0, 12000)}`).join('\n\n');
   const response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/responses', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model, instructions: system, input, max_output_tokens: 4096 })
@@ -101,7 +101,7 @@ async function generate(system, messages) {
     try { return await providers[provider](system, messages); }
     catch (error) {
       failures.push(`${provider}: ${error.message}`);
-      if ((process.env.AI_PROVIDER || 'auto') !== 'auto' || error.status === 401 || error.status === 403) break;
+      if ((process.env.AI_PROVIDER || 'auto') !== 'auto') break;
     }
   }
   throw Object.assign(new Error(`All configured AI providers failed. ${failures.join(' | ')}`), { status: 502 });
