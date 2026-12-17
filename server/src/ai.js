@@ -28,8 +28,10 @@ async function generate(system,messages) {
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.7,maxOutputTokens:4096}})
   });
-  const data=await response.json();
-  if(!response.ok) throw Object.assign(new Error(data.error?.message || 'Gemini API request failed.'),{status:response.status});
+  const raw=await response.text();
+  let data={};
+  try { data=raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`Gemini returned an invalid or empty response (HTTP ${response.status}). Verify GEMINI_API_KEY and model access.`),{status:502}); }
+  if(!response.ok) throw Object.assign(new Error(data.error?.message || `Gemini API request failed (HTTP ${response.status}).`),{status:response.status});
   return data.candidates?.[0]?.content?.parts?.map(p=>p.text || '').join('') || 'No response was returned.';
 }
 export async function chat({messages,agent='Head',mode='balanced',prompt}) {
