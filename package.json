@@ -9,7 +9,7 @@
     "build": "vite build",
     "start": "node server/index.js",
     "preview": "vite preview --host 0.0.0.0",
-    "check": "node --check server/index.js && node --check server/src/ai.js && node --check api/index.js && node --check 'api/[...path].js'",
+    "check": "node --check server/index.js && node --check server/src/ai.js && node --check api/index.js && node --check 'api/[...path].js' && node --check desktop/main.cjs && node --check desktop/preload.cjs && node --check desktop/native-control.cjs",
     "desktop:dir": "npm run build && electron-builder --dir",
     "desktop:mac": "npm run build && electron-builder --mac dmg zip",
     "desktop:win": "npm run build && electron-builder --win nsis",
