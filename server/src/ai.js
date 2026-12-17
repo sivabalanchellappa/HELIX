@@ -19,8 +19,8 @@ function providerChain(system, messages, providerOverride) {
   if (requested !== 'auto') return [requested];
   const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
   const available = ['openai','anthropic','gemini'].filter(p => {
-    if (p === 'openai') return !!process.env.OPENAI_API_KEY;
-    if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY;
+    if (p === 'openai') return !!process.env.OPENAI_API_KEY && !!process.env.OPENAI_MODEL;
+    if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY && !!process.env.ANTHROPIC_MODEL;
     return !!process.env.GEMINI_API_KEY;
   });
   const preferred = /\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\b/.test(prompt)
