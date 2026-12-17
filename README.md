@@ -219,3 +219,8 @@ npm run desktop:linux  # .AppImage (Linux)
 ```
 
 Output: `release/`. See `DESKTOP_APPS.md` for signing, cross-build and staging details. Installers are build configurations, not prebuilt binaries; macOS signing/notarization and Windows code signing require the respective publisher credentials.
+
+
+## Android phone-hosted AI server
+
+The feature branch includes a Termux setup for running Qwen3.5 4B locally on an Android phone, with the existing Express API and a Cloudflare Tunnel for authenticated remote access. See [docs/MOBILE_HOSTED_SERVER.md](docs/MOBILE_HOSTED_SERVER.md) for the exact setup, Firebase Admin credential handling, remote tunnel configuration, and Vercel frontend connection steps. This is an optional mobile-hosted deployment; it does not change the production branch.
