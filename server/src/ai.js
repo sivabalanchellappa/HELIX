@@ -14,8 +14,8 @@ const modes = {
 function lastPrompt(messages) {
   return String(messages?.[messages.length - 1]?.content || '').toLowerCase();
 }
-function providerChain(system, messages) {
-  const requested = (process.env.AI_PROVIDER || 'auto').toLowerCase();
+function providerChain(system, messages, providerOverride) {
+  const requested = (providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
   if (requested !== 'auto') return [requested];
   const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
   const available = ['openai','anthropic','gemini'].filter(p => {
@@ -84,8 +84,8 @@ async function generateAnthropic(system, messages) {
   if (!answer) throw Object.assign(new Error('Anthropic returned no text content.'), { status: 502 });
   return answer;
 }
-async function generate(system, messages) {
-  if (process.env.AI_PROVIDER === 'vertex') {
+async function generate(system, messages, providerOverride) {
+  if (!providerOverride && process.env.AI_PROVIDER === 'vertex') {
     const { VertexAI } = await import('@google-cloud/vertexai');
     const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
     const model = vertex.getGenerativeModel({ model: process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
@@ -93,7 +93,7 @@ async function generate(system, messages) {
     const result = await model.generateContent({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 4096 } });
     return result.response.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'No response was returned.';
   }
-  const chain = providerChain(system, messages);
+  const chain = providerChain(system, messages, providerOverride);
   if (!chain.length) throw Object.assign(new Error('No AI provider is configured. Add GEMINI_API_KEY, or configure OPENAI_API_KEY + OPENAI_MODEL / ANTHROPIC_API_KEY + ANTHROPIC_MODEL.'), { status: 503 });
   const providers = { gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
   const failures = [];
@@ -101,7 +101,7 @@ async function generate(system, messages) {
     try { return await providers[provider](system, messages); }
     catch (error) {
       failures.push(`${provider}: ${error.message}`);
-      if ((process.env.AI_PROVIDER || 'auto') !== 'auto') break;
+      if (providerOverride || (process.env.AI_PROVIDER || 'auto') !== 'auto') break;
     }
   }
   throw Object.assign(new Error(`All configured AI providers failed. ${failures.join(' | ')}`), { status: 502 });
@@ -113,7 +113,16 @@ export async function chat({messages,agent='Head',mode='balanced',prompt}) {
 }
 export async function council(prompt,mode='deep') {
   const names=['Vision','Ultron','Jarvis','Friday','Edith'];
-  const turns=await Promise.all(names.map(async name=>({name,answer:await generate(`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`,[{role:'user',content:prompt}])})));
+  const providerPool=providerChain('multi-agent council', [{role:'user',content:prompt}]);
+  const turns=await Promise.all(names.map(async (name,index)=>{
+    const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`;
+    const input=[{role:'user',content:prompt}];
+    const preferred=providerPool.length?providerPool[index % providerPool.length]:undefined;
+    let answer;
+    try { answer=await generate(system,input,preferred); }
+    catch { answer=await generate(system,input); }
+    return {name,provider:preferred || (process.env.AI_PROVIDER || 'auto'),answer};
+  }));
   const synthesis=await generate(`${personas.Head}\nSynthesize the five specialist perspectives into a single executive answer. Identify consensus, disagreements, risks, and a prioritized action plan.`,[
     {role:'user',content:`User request: ${prompt}\n\nSpecialist perspectives:\n${turns.map(t=>`## ${t.name}\n${t.answer}`).join('\n\n')}`}
   ]);
