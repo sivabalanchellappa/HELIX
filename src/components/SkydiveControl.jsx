@@ -7,11 +7,11 @@ const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/han
 const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webkitSpeechRecognition):null;
 
 export default function SkydiveControl({getAuthToken,notify=()=>{}}){
- const videoRef=useRef(null),overlayRef=useRef(null),boardRef=useRef(null),streamRef=useRef(null),landmarkerRef=useRef(null),rafRef=useRef(0),lastClickRef=useRef(0),lastPointRef=useRef(null),recognitionRef=useRef(null),drawingRef=useRef(false);
- const [camera,setCamera]=useState(false),[loading,setLoading]=useState(false),[cameraError,setCameraError]=useState(''),[tracking,setTracking]=useState(false),[gesture,setGesture]=useState('Show your hand to the camera'),[drawing,setDrawing]=useState(false),[voice,setVoice]=useState(false),[speaking,setSpeaking]=useState(false),[transcript,setTranscript]=useState(''),[reply,setReply]=useState(''),[busy,setBusy]=useState(false),[muted,setMuted]=useState(false),[mode,setMode]=useState('pointer');
+ const videoRef=useRef(null),overlayRef=useRef(null),boardRef=useRef(null),streamRef=useRef(null),landmarkerRef=useRef(null),rafRef=useRef(0),lastClickRef=useRef(0),lastPointRef=useRef(null),recognitionRef=useRef(null),drawingRef=useRef(false),desktopMouseRef=useRef(false),lastDesktopMoveRef=useRef(0);
+ const [camera,setCamera]=useState(false),[loading,setLoading]=useState(false),[cameraError,setCameraError]=useState(''),[tracking,setTracking]=useState(false),[gesture,setGesture]=useState('Show your hand to the camera'),[drawing,setDrawing]=useState(false),[voice,setVoice]=useState(false),[speaking,setSpeaking]=useState(false),[transcript,setTranscript]=useState(''),[reply,setReply]=useState(''),[busy,setBusy]=useState(false),[muted,setMuted]=useState(false),[mode,setMode]=useState('pointer'),[desktopControl,setDesktopControl]=useState(false);
  useEffect(()=>{drawingRef.current=drawing},[drawing]);
  useEffect(()=>{if(camera&&videoRef.current&&streamRef.current){videoRef.current.srcObject=streamRef.current;videoRef.current.play().catch(()=>{})}},[camera]);
- const stopCamera=useCallback(()=>{cancelAnimationFrame(rafRef.current);streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;setCamera(false);setTracking(false);if(videoRef.current)videoRef.current.srcObject=null;landmarkerRef.current?.close?.();landmarkerRef.current=null},[]);
+ const stopCamera=useCallback(()=>{if(desktopMouseRef.current){window.hitlerDesktop?.mouseUp?.().catch(()=>{});desktopMouseRef.current=false}cancelAnimationFrame(rafRef.current);streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;setCamera(false);setTracking(false);if(videoRef.current)videoRef.current.srcObject=null;landmarkerRef.current?.close?.();landmarkerRef.current=null},[]);
  useEffect(()=>()=>{stopCamera();recognitionRef.current?.stop?.();window.speechSynthesis?.cancel?.()},[stopCamera]);
  const speak=useCallback((text)=>{if(muted||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1.02;u.pitch=1.0;u.onstart=()=>setSpeaking(true);u.onend=()=>setSpeaking(false);window.speechSynthesis.speak(u)},[muted]);
  const clearBoard=()=>{const c=boardRef.current;if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}lastPointRef.current=null};
@@ -21,9 +21,17 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
    if(!landmarks?.length)return;const h=landmarks[0],index=h[8],thumb=h[4],pinch=Math.hypot(index.x-thumb.x,index.y-thumb.y)<.055;
    const x=Math.max(0,Math.min(1,1-index.x)),y=Math.max(0,Math.min(1,index.y));drawCursor(x,y,pinch);
    setGesture(pinch?'Pinch · click / draw':drawingRef.current?'Index finger · drawing':'Index finger · pointer');
+   const native=window.hitlerDesktop;
+   if(desktopControl&&native?.available){
+     if(Date.now()-lastDesktopMoveRef.current>75){lastDesktopMoveRef.current=Date.now();native.movePointer(x,y).catch(()=>{})}
+     if(drawingRef.current){
+       if(pinch&&!desktopMouseRef.current){desktopMouseRef.current=true;native.mouseDown().catch(()=>{})}
+       if(!pinch&&desktopMouseRef.current){desktopMouseRef.current=false;native.mouseUp().catch(()=>{})}
+     }else if(pinch&&Date.now()-lastClickRef.current>650){lastClickRef.current=Date.now();native.click('left',1).catch(()=>{})}
+   }
    if(drawingRef.current){if(pinch)drawLine(x,y);else lastPointRef.current=null}
    else if(pinch&&Date.now()-lastClickRef.current>650){lastClickRef.current=Date.now();const c=boardRef.current;if(c){const rect=c.getBoundingClientRect();const px=x*rect.width,py=y*rect.height;const ev=new PointerEvent('pointerdown',{bubbles:true,clientX:rect.left+px,clientY:rect.top+py,pointerType:'mouse'});c.dispatchEvent(ev);c.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:rect.left+px,clientY:rect.top+py,pointerType:'mouse'}))}}
- },[ ]);
+ },[desktopControl]);
  const startCamera=async()=>{
    setCameraError('');setLoading(true);
    try{
@@ -45,6 +53,13 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
    if(/\b(stop|pause) camera\b/.test(q)){stopCamera();speak('Camera stopped.');return}
    if(/\b(mute|silence)\b/.test(q)){setMuted(true);return}
    if(/\bunmute\b/.test(q)){setMuted(false);speak('Voice output enabled.');return}
+   if(/\b(enable|start) desktop control\b/.test(q)){if(!window.hitlerDesktop?.available){setReply('Open the Windows HITLER AI desktop companion to enable system mouse control.');return}setDesktopControl(true);speak('Windows desktop control enabled.');return}
+   if(/\b(disable|stop) desktop control\b/.test(q)){setDesktopControl(false);if(desktopMouseRef.current){window.hitlerDesktop?.mouseUp?.().catch(()=>{});desktopMouseRef.current=false}speak('Desktop control disabled.');return}
+   if(/\bclose (the )?(active )?window\b/.test(q)){if(!window.hitlerDesktop?.available){setReply('This command requires the Windows desktop companion.');return}const result=await window.hitlerDesktop.closeActiveWindow();speak(result?.cancelled?'Cancelled.':'Close request sent.');return}
+   if(/\bscroll up\b/.test(q)){window.hitlerDesktop?.scroll?.(600).catch(()=>{});speak('Scrolling up.');return}
+   if(/\bscroll down\b/.test(q)){window.hitlerDesktop?.scroll?.(-600).catch(()=>{});speak('Scrolling down.');return}
+   const keyMatch=q.match(/^press (enter|escape|tab|space|backspace|up|down|left|right|delete|home|end)$/);
+   if(keyMatch&&window.hitlerDesktop?.available){window.hitlerDesktop.pressKey(keyMatch[1]==='escape'?'ESC':keyMatch[1].toUpperCase()).catch(()=>{});speak('Key pressed.');return}
    if(!getAuthToken){setReply('Sign in to use the connected AI voice assistant.');return}
    setBusy(true);setReply('');
    try{const token=await getAuthToken();const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:[],agent:'Jarvis',mode:'balanced',prompt:text})});const raw=await res.text();let data;try{data=JSON.parse(raw)}catch{throw new Error(`The AI server returned an invalid response (HTTP ${res.status}). Check the Vercel function logs and GEMINI_API_KEY.`)}if(!res.ok)throw new Error(data.error||`AI request failed (${res.status})`);setReply(data.answer||'No response returned.');speak(data.answer||'No response returned.')}catch(e){setReply(e.message||'Voice assistant request failed.')}finally{setBusy(false)}
@@ -56,13 +71,13 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
  const resizeCanvas=()=>{for(const ref of [boardRef,overlayRef]){const c=ref.current;if(!c)continue;const r=c.getBoundingClientRect();const d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));c.getContext('2d').setTransform(d,0,0,d,0,0)}};
  useEffect(()=>{resizeCanvas();window.addEventListener('resize',resizeCanvas);return()=>window.removeEventListener('resize',resizeCanvas)},[]);
  return <section className="skydive-page">
-  <div className="skydive-heading"><div><span className="section-kicker">HANDS-FREE COMPUTER INTERFACE · EXPERIMENTAL</span><h1>SKYDIVE <span>CONTROL</span></h1><p>Talk naturally. Move your hand. Control this workspace with camera gestures.</p></div><div className="skydive-live"><i className={tracking?'live-dot':''}/>{tracking?'VISION ACTIVE':'STANDBY'}</div></div>
+  <div className="skydive-heading"><div><span className="section-kicker">HANDS-FREE COMPUTER INTERFACE · EXPERIMENTAL</span><h1>SKYDIVE <span>CONTROL</span></h1><p>Talk naturally. Move your hand. Control this workspace with camera gestures.</p></div><div className="skydive-hero-orb" aria-hidden="true"><div className="hero-orbit orbit-a"/><div className="hero-orbit orbit-b"/><div className="hero-orbit orbit-c"/><div className="hero-orb-core"><span>H</span></div></div><div className="skydive-live"><i className={tracking?'live-dot':''}/>{tracking?'VISION ACTIVE':'STANDBY'}</div></div>
   <div className="skydive-grid">
    <div className="skydive-panel vision-panel"><div className="skydive-panel-head"><div><span className="section-kicker">01 / COMPUTER VISION</span><h2>Motion tracking</h2></div><span className="skydive-chip"><Hand size={13}/> ONE-HAND TRACKING</span></div>
     <div className="camera-stage">{camera?<><video ref={videoRef} playsInline muted/><canvas ref={overlayRef}/></>:<div className="camera-placeholder"><Camera size={34}/><b>Camera is off</b><small>Enable camera to track your index finger and pinch gestures.</small></div>}</div>
     <div className="gesture-status"><span className="live-dot"/>{gesture}</div>
-    <div className="skydive-actions">{!camera?<button className="skydive-primary" onClick={startCamera} disabled={loading}>{loading?'Loading vision model…':<><Camera size={16}/> Enable camera</>}</button>:<button className="skydive-secondary" onClick={stopCamera}><CameraOff size={16}/> Stop camera</button>}<button className={drawing?'skydive-primary':'skydive-secondary'} onClick={()=>{setDrawing(v=>!v);setMode(drawing?'pointer':'draw');lastPointRef.current=null}}><PenLine size={16}/>{drawing?'Drawing on':'Draw mode'}</button></div>
-    <p className="skydive-note">Camera frames are processed in this browser. The video is not uploaded to the AI server.</p>
+    <div className="skydive-actions">{!camera?<button className="skydive-primary" onClick={startCamera} disabled={loading}>{loading?'Loading vision model…':<><Camera size={16}/> Enable camera</>}</button>:<button className="skydive-secondary" onClick={stopCamera}><CameraOff size={16}/> Stop camera</button>}<button className={drawing?'skydive-primary':'skydive-secondary'} onClick={()=>{setDrawing(v=>!v);setMode(drawing?'pointer':'draw');lastPointRef.current=null}}><PenLine size={16}/>{drawing?'Drawing on':'Draw mode'}</button>{window.hitlerDesktop?.available&&<button className={desktopControl?'skydive-primary':'skydive-secondary'} onClick={()=>{setDesktopControl(v=>{if(v&&desktopMouseRef.current){window.hitlerDesktop.mouseUp().catch(()=>{});desktopMouseRef.current=false}return !v})}}><MousePointer2 size={16}/>{desktopControl?'Desktop control ON':'Control Windows PC'}</button>}</div>
+    <p className="skydive-note">Camera frames are processed locally in this browser. Windows cursor actions are sent only when you explicitly enable desktop control.</p>
    </div>
    <div className="skydive-panel voice-panel"><div className="skydive-panel-head"><div><span className="section-kicker">02 / VOICE COMMAND</span><h2>Talk to Jarvis</h2></div><span className="skydive-chip"><Wifi size={13}/> AI LINK</span></div>
     <div className="voice-orb-wrap"><div className={voice||speaking?'voice-orb active':'voice-orb'}><div className="voice-orb-core"><Mic size={29}/></div></div><span>{voice?'LISTENING':speaking?'SPEAKING':busy?'THINKING':'READY WHEN YOU ARE'}</span></div>
