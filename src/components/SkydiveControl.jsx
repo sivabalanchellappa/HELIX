@@ -7,22 +7,22 @@ const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/han
 const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webkitSpeechRecognition):null;
 
 export default function SkydiveControl({getAuthToken,notify=()=>{}}){
- const videoRef=useRef(null),overlayRef=useRef(null),boardRef=useRef(null),streamRef=useRef(null),landmarkerRef=useRef(null),rafRef=useRef(0),lastClickRef=useRef(0),lastPointRef=useRef(null),recognitionRef=useRef(null),drawingRef=useRef(false),desktopMouseRef=useRef(false),lastDesktopMoveRef=useRef(0);
+ const videoRef=useRef(null),overlayRef=useRef(null),boardRef=useRef(null),streamRef=useRef(null),landmarkerRef=useRef(null),rafRef=useRef(0),lastClickRef=useRef(0),lastPointRef=useRef(null),recognitionRef=useRef(null),drawingRef=useRef(false),desktopMouseRef=useRef(false),lastDesktopMoveRef=useRef(0),desktopControlRef=useRef(false);
  const [camera,setCamera]=useState(false),[loading,setLoading]=useState(false),[cameraError,setCameraError]=useState(''),[tracking,setTracking]=useState(false),[gesture,setGesture]=useState('Show your hand to the camera'),[drawing,setDrawing]=useState(false),[voice,setVoice]=useState(false),[speaking,setSpeaking]=useState(false),[transcript,setTranscript]=useState(''),[reply,setReply]=useState(''),[busy,setBusy]=useState(false),[muted,setMuted]=useState(false),[mode,setMode]=useState('pointer'),[desktopControl,setDesktopControl]=useState(false);
- useEffect(()=>{drawingRef.current=drawing},[drawing]);
+ useEffect(()=>{drawingRef.current=drawing},[drawing]);\n useEffect(()=>{desktopControlRef.current=desktopControl},[desktopControl]);
  useEffect(()=>{if(camera&&videoRef.current&&streamRef.current){videoRef.current.srcObject=streamRef.current;videoRef.current.play().catch(()=>{})}},[camera]);
  const stopCamera=useCallback(()=>{if(desktopMouseRef.current){window.hitlerDesktop?.mouseUp?.().catch(()=>{});desktopMouseRef.current=false}cancelAnimationFrame(rafRef.current);streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;setCamera(false);setTracking(false);if(videoRef.current)videoRef.current.srcObject=null;landmarkerRef.current?.close?.();landmarkerRef.current=null},[]);
  useEffect(()=>()=>{stopCamera();recognitionRef.current?.stop?.();window.speechSynthesis?.cancel?.()},[stopCamera]);
  const speak=useCallback((text)=>{if(muted||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1.02;u.pitch=1.0;u.onstart=()=>setSpeaking(true);u.onend=()=>setSpeaking(false);window.speechSynthesis.speak(u)},[muted]);
  const clearBoard=()=>{const c=boardRef.current;if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}lastPointRef.current=null};
  const drawCursor=(x,y,pressed=false)=>{const c=overlayRef.current;if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.beginPath();const rect=c.getBoundingClientRect();ctx.arc(x*rect.width,y*rect.height,9,0,Math.PI*2);ctx.fillStyle=pressed?'#ff775e':'#78d9ff';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()};
- const drawLine=(x,y)=>{const c=boardRef.current;if(!c)return;const ctx=c.getContext('2d');const p=lastPointRef.current;ctx.strokeStyle='#ff775e';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();if(p){const rect=c.getBoundingClientRect();ctx.moveTo(p.x*rect.width,p.y*rect.height);ctx.lineTo(x*rect.width,y*rect.height)}else ctx.moveTo(x*c.width,y*c.height);ctx.stroke();lastPointRef.current={x,y}};
+ const drawLine=(x,y)=>{const c=boardRef.current;if(!c)return;const ctx=c.getContext('2d');const p=lastPointRef.current;ctx.strokeStyle='#ff775e';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();if(p){const rect=c.getBoundingClientRect();ctx.moveTo(p.x*rect.width,p.y*rect.height);ctx.lineTo(x*rect.width,y*rect.height)}else {const rect=c.getBoundingClientRect();ctx.moveTo(x*rect.width,y*rect.height)}ctx.stroke();lastPointRef.current={x,y}};
  const handleGesture=useCallback((landmarks)=>{
    if(!landmarks?.length)return;const h=landmarks[0],index=h[8],thumb=h[4],pinch=Math.hypot(index.x-thumb.x,index.y-thumb.y)<.055;
    const x=Math.max(0,Math.min(1,1-index.x)),y=Math.max(0,Math.min(1,index.y));drawCursor(x,y,pinch);
    setGesture(pinch?'Pinch · click / draw':drawingRef.current?'Index finger · drawing':'Index finger · pointer');
    const native=window.hitlerDesktop;
-   if(desktopControl&&native?.available){
+   if(desktopControlRef.current&&native?.available){
      if(Date.now()-lastDesktopMoveRef.current>75){lastDesktopMoveRef.current=Date.now();native.movePointer(x,y).catch(()=>{})}
      if(drawingRef.current){
        if(pinch&&!desktopMouseRef.current){desktopMouseRef.current=true;native.mouseDown().catch(()=>{})}
@@ -31,7 +31,7 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
    }
    if(drawingRef.current){if(pinch)drawLine(x,y);else lastPointRef.current=null}
    else if(pinch&&Date.now()-lastClickRef.current>650){lastClickRef.current=Date.now();const c=boardRef.current;if(c){const rect=c.getBoundingClientRect();const px=x*rect.width,py=y*rect.height;const ev=new PointerEvent('pointerdown',{bubbles:true,clientX:rect.left+px,clientY:rect.top+py,pointerType:'mouse'});c.dispatchEvent(ev);c.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:rect.left+px,clientY:rect.top+py,pointerType:'mouse'}))}}
- },[desktopControl]);
+ },[]);
  const startCamera=async()=>{
    setCameraError('');setLoading(true);
    try{
@@ -55,11 +55,11 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
    if(/\bunmute\b/.test(q)){setMuted(false);speak('Voice output enabled.');return}
    if(/\b(enable|start) desktop control\b/.test(q)){if(!window.hitlerDesktop?.available){setReply('Open the Windows HITLER AI desktop companion to enable system mouse control.');return}setDesktopControl(true);speak('Windows desktop control enabled.');return}
    if(/\b(disable|stop) desktop control\b/.test(q)){setDesktopControl(false);if(desktopMouseRef.current){window.hitlerDesktop?.mouseUp?.().catch(()=>{});desktopMouseRef.current=false}speak('Desktop control disabled.');return}
-   if(/\bclose (the )?(active )?window\b/.test(q)){if(!window.hitlerDesktop?.available){setReply('This command requires the Windows desktop companion.');return}const result=await window.hitlerDesktop.closeActiveWindow();speak(result?.cancelled?'Cancelled.':'Close request sent.');return}
-   if(/\bscroll up\b/.test(q)){window.hitlerDesktop?.scroll?.(600).catch(()=>{});speak('Scrolling up.');return}
-   if(/\bscroll down\b/.test(q)){window.hitlerDesktop?.scroll?.(-600).catch(()=>{});speak('Scrolling down.');return}
+   if(/\bclose (the )?(active )?window\b/.test(q)){if(!desktopControlRef.current||!window.hitlerDesktop?.available){setReply('This command requires the Windows desktop companion.');return}const result=await window.hitlerDesktop.closeActiveWindow();speak(result?.cancelled?'Cancelled.':'Close request sent.');return}
+   if(/\bscroll up\b/.test(q)){if(!desktopControlRef.current){setReply('Enable Windows desktop control first.');return}window.hitlerDesktop?.scroll?.(600).catch(()=>{});speak('Scrolling up.');return}
+   if(/\bscroll down\b/.test(q)){if(!desktopControlRef.current){setReply('Enable Windows desktop control first.');return}window.hitlerDesktop?.scroll?.(-600).catch(()=>{});speak('Scrolling down.');return}
    const keyMatch=q.match(/^press (enter|escape|tab|space|backspace|up|down|left|right|delete|home|end)$/);
-   if(keyMatch&&window.hitlerDesktop?.available){window.hitlerDesktop.pressKey(keyMatch[1]==='escape'?'ESC':keyMatch[1].toUpperCase()).catch(()=>{});speak('Key pressed.');return}
+   if(keyMatch&&desktopControlRef.current&&window.hitlerDesktop?.available){window.hitlerDesktop.pressKey(keyMatch[1]==='escape'?'ESC':keyMatch[1].toUpperCase()).catch(()=>{});speak('Key pressed.');return}
    if(!getAuthToken){setReply('Sign in to use the connected AI voice assistant.');return}
    setBusy(true);setReply('');
    try{const token=await getAuthToken();const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:[],agent:'Jarvis',mode:'balanced',prompt:text})});const raw=await res.text();let data;try{data=JSON.parse(raw)}catch{throw new Error(`The AI server returned an invalid response (HTTP ${res.status}). Check the Vercel function logs and GEMINI_API_KEY.`)}if(!res.ok)throw new Error(data.error||`AI request failed (${res.status})`);setReply(data.answer||'No response returned.');speak(data.answer||'No response returned.')}catch(e){setReply(e.message||'Voice assistant request failed.')}finally{setBusy(false)}
