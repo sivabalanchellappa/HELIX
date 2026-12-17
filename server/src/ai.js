@@ -24,9 +24,9 @@ function providerChain(system, messages, providerOverride) {
     if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY && !!process.env.ANTHROPIC_MODEL;
     return !!process.env.GEMINI_API_KEY;
   });
-  const preferred = /\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\\b/.test(prompt)
+  const preferred = /\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\b/.test(prompt)
     ? ['ollama','openai','anthropic','gemini']
-    : /\b(legal|contract|policy|finance|financial|research|long-form|analysis|source|citation)\\b/.test(prompt)
+    : /\b(legal|contract|policy|finance|financial|research|long-form|analysis|source|citation)\b/.test(prompt)
       ? ['anthropic','openai','ollama','gemini']
       : ['gemini','ollama','openai','anthropic'];
   return [...preferred.filter(p => available.includes(p))];
