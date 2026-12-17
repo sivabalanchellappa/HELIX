@@ -30,6 +30,7 @@ function registerNativeControls() {
   registerControl('skydive:key', ({ key }) => native.key(key));
   registerControl('skydive:screen', () => native.screen());
   registerControl('skydive:close-window', async () => {
+    const targetWindow = await native.foregroundWindow();
     const choice = await dialog.showMessageBox(mainWindow, {
       type: 'warning',
       buttons: ['Cancel', 'Close active window'],
@@ -40,7 +41,7 @@ function registerNativeControls() {
       detail: 'This sends a normal close request. Unsaved work may be lost.'
     });
     if (choice.response !== 1) return { ok: false, cancelled: true };
-    return native.closeWindow();
+    return native.closeWindow(targetWindow);
   });
 }
 
