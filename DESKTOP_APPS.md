@@ -41,3 +41,17 @@ $env:HITLER_AI_CLOUD_URL='https://YOUR-STAGING-URL'; npm run desktop:dir
 ```
 
 The desktop shell requires network access to the configured cloud URL. It is not an offline application. Google sign-in behavior is governed by Firebase's authorized domains and OAuth configuration.
+
+
+## Skydive Windows native control
+
+The Electron companion includes an optional Windows-only native input bridge for Skydive. The cloud page can call only the narrow allowlisted actions exposed by `desktop/preload.cjs`: normalized pointer movement, left/right/middle click, mouse hold/release for drawing, scrolling, a small key allowlist, screen dimensions, and a confirmed close-window request.
+
+- The bridge is enabled only inside the trusted configured cloud origin.
+- Renderer JavaScript receives no Node.js or shell access.
+- Closing the active window always shows a native confirmation dialog.
+- Camera inference remains in the browser; the cloud service receives text prompts, not camera frames.
+- Native mouse control works only while the user explicitly enables it in Skydive Control.
+- Build and test the Windows installer on Windows. PowerShell and the Windows user32 APIs are required.
+
+For preview testing, set `HITLER_AI_CLOUD_URL` to the current Vercel preview URL before launching the desktop shell. The installed app defaults to the production Vercel workspace.
