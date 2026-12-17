@@ -1,0 +1,81 @@
+import React,{useCallback,useEffect,useRef,useState} from 'react';
+import {Camera,CameraOff,Hand,Mic,MicOff,MousePointer2,PenLine,Play,Square,Trash2,Volume2,VolumeX,Wifi,WifiOff} from 'lucide-react';
+import './SkydiveControl.css';
+
+const WASM='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webkitSpeechRecognition):null;
+
+export default function SkydiveControl({getAuthToken,notify=()=>{}}){
+ const videoRef=useRef(null),overlayRef=useRef(null),boardRef=useRef(null),streamRef=useRef(null),landmarkerRef=useRef(null),rafRef=useRef(0),lastClickRef=useRef(0),lastPointRef=useRef(null),recognitionRef=useRef(null),drawingRef=useRef(false);
+ const [camera,setCamera]=useState(false),[loading,setLoading]=useState(false),[cameraError,setCameraError]=useState(''),[tracking,setTracking]=useState(false),[gesture,setGesture]=useState('Show your hand to the camera'),[drawing,setDrawing]=useState(false),[voice,setVoice]=useState(false),[speaking,setSpeaking]=useState(false),[transcript,setTranscript]=useState(''),[reply,setReply]=useState(''),[busy,setBusy]=useState(false),[muted,setMuted]=useState(false),[mode,setMode]=useState('pointer');
+ useEffect(()=>{drawingRef.current=drawing},[drawing]);
+ const stopCamera=useCallback(()=>{cancelAnimationFrame(rafRef.current);streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;setCamera(false);setTracking(false);if(videoRef.current)videoRef.current.srcObject=null;landmarkerRef.current?.close?.();landmarkerRef.current=null},[]);
+ useEffect(()=>()=>{stopCamera();recognitionRef.current?.stop?.();window.speechSynthesis?.cancel?.()},[stopCamera]);
+ const speak=useCallback((text)=>{if(muted||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1.02;u.pitch=1.0;u.onstart=()=>setSpeaking(true);u.onend=()=>setSpeaking(false);window.speechSynthesis.speak(u)},[muted]);
+ const clearBoard=()=>{const c=boardRef.current;if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}lastPointRef.current=null};
+ const drawCursor=(x,y,pressed=false)=>{const c=overlayRef.current;if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.beginPath();ctx.arc(x*c.width,y*c.height,9,0,Math.PI*2);ctx.fillStyle=pressed?'#ff775e':'#78d9ff';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()};
+ const drawLine=(x,y)=>{const c=boardRef.current;if(!c)return;const ctx=c.getContext('2d');const p=lastPointRef.current;ctx.strokeStyle='#ff775e';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();if(p){ctx.moveTo(p.x*c.width,p.y*c.height);ctx.lineTo(x*c.width,y*c.height)}else ctx.moveTo(x*c.width,y*c.height);ctx.stroke();lastPointRef.current={x,y}};
+ const handleGesture=useCallback((landmarks)=>{
+   if(!landmarks?.length)return;const h=landmarks[0],index=h[8],thumb=h[4],pinch=Math.hypot(index.x-thumb.x,index.y-thumb.y)<.055;
+   const x=Math.max(0,Math.min(1,1-index.x)),y=Math.max(0,Math.min(1,index.y));drawCursor(x,y,pinch);
+   setGesture(pinch?'Pinch · click / draw':drawingRef.current?'Index finger · drawing':'Index finger · pointer');
+   if(drawingRef.current){if(pinch)drawLine(x,y);else lastPointRef.current=null}
+   else if(pinch&&Date.now()-lastClickRef.current>650){lastClickRef.current=Date.now();const c=boardRef.current;if(c){const rect=c.getBoundingClientRect();const px=x*rect.width,py=y*rect.height;const ev=new PointerEvent('pointerdown',{bubbles:true,clientX:rect.left+px,clientY:rect.top+py,pointerType:'mouse'});c.dispatchEvent(ev);c.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:rect.left+px,clientY:rect.top+py,pointerType:'mouse'}))}}
+ },[ ]);
+ const startCamera=async()=>{
+   setCameraError('');setLoading(true);
+   try{
+     if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access requires HTTPS and a supported browser.');
+     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});streamRef.current=stream;
+     if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play()}
+     const {FilesetResolver,HandLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+     const files=await FilesetResolver.forVisionTasks(WASM);
+     landmarkerRef.current=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate:'GPU'},runningMode:'VIDEO',numHands:1});
+     setCamera(true);setTracking(true);
+     const loop=()=>{if(videoRef.current?.readyState>=2&&landmarkerRef.current){const out=landmarkerRef.current.detectForVideo(videoRef.current,performance.now());if(out.landmarks?.length)handleGesture(out.landmarks);else{setGesture('Show one hand · palm facing camera');drawCursor(-2,-2)}}rafRef.current=requestAnimationFrame(loop)};loop();
+   }catch(e){stopCamera();setCameraError(e.message||'Could not start camera. Check permission and try again.')}finally{setLoading(false)}
+ };
+ const runCommand=useCallback(async(text)=>{
+   const q=text.toLowerCase().trim();setTranscript(text);
+   if(/\b(draw|drawing) mode\b/.test(q)){setDrawing(true);setMode('draw');speak('Drawing mode enabled. Pinch and move your finger to draw.');return}
+   if(/\b(pointer|cursor) mode\b/.test(q)){setDrawing(false);setMode('pointer');lastPointRef.current=null;speak('Pointer mode enabled.');return}
+   if(/\b(clear|erase) (the )?(canvas|board|drawing)\b/.test(q)){clearBoard();speak('Canvas cleared.');return}
+   if(/\b(stop|pause) camera\b/.test(q)){stopCamera();speak('Camera stopped.');return}
+   if(/\b(mute|silence)\b/.test(q)){setMuted(true);return}
+   if(/\bunmute\b/.test(q)){setMuted(false);speak('Voice output enabled.');return}
+   if(!getAuthToken){setReply('Sign in to use the connected AI voice assistant.');return}
+   setBusy(true);setReply('');
+   try{const token=await getAuthToken();const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:[],agent:'Jarvis',mode:'balanced',prompt:text})});const raw=await res.text();let data;try{data=JSON.parse(raw)}catch{throw new Error(`The AI server returned an invalid response (HTTP ${res.status}). Check the Vercel function logs and GEMINI_API_KEY.`)}if(!res.ok)throw new Error(data.error||`AI request failed (${res.status})`);setReply(data.answer||'No response returned.');speak(data.answer||'No response returned.')}catch(e){setReply(e.message||'Voice assistant request failed.')}finally{setBusy(false)}
+ },[getAuthToken,speak,stopCamera]);
+ const startVoice=()=>{
+   if(!Speech){setCameraError('Speech recognition is not supported in this browser. Try Chrome on Android or desktop.');return}
+   try{const rec=new Speech();rec.lang='en-US';rec.continuous=false;rec.interimResults=true;recognitionRef.current=rec;rec.onresult=e=>{const result=Array.from(e.results).map(r=>r[0].transcript).join('');setTranscript(result);if(e.results[e.results.length-1].isFinal)runCommand(result)};rec.onerror=e=>{setVoice(false);setCameraError(`Voice input: ${e.error}`)};rec.onend=()=>setVoice(false);rec.start();setVoice(true);setCameraError('')}catch(e){setCameraError(e.message)}
+ };
+ const resizeCanvas=()=>{for(const ref of [boardRef,overlayRef]){const c=ref.current;if(!c)continue;const r=c.getBoundingClientRect();const d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));c.getContext('2d').setTransform(d,0,0,d,0,0)}};
+ useEffect(()=>{resizeCanvas();window.addEventListener('resize',resizeCanvas);return()=>window.removeEventListener('resize',resizeCanvas)},[]);
+ return <section className="skydive-page">
+  <div className="skydive-heading"><div><span className="section-kicker">HANDS-FREE COMPUTER INTERFACE · EXPERIMENTAL</span><h1>SKYDIVE <span>CONTROL</span></h1><p>Talk naturally. Move your hand. Control this workspace with camera gestures.</p></div><div className="skydive-live"><i className={tracking?'live-dot':''}/>{tracking?'VISION ACTIVE':'STANDBY'}</div></div>
+  <div className="skydive-grid">
+   <div className="skydive-panel vision-panel"><div className="skydive-panel-head"><div><span className="section-kicker">01 / COMPUTER VISION</span><h2>Motion tracking</h2></div><span className="skydive-chip"><Hand size={13}/> ONE-HAND TRACKING</span></div>
+    <div className="camera-stage">{camera?<><video ref={videoRef} playsInline muted/><canvas ref={overlayRef}/></>:<div className="camera-placeholder"><Camera size={34}/><b>Camera is off</b><small>Enable camera to track your index finger and pinch gestures.</small></div>}</div>
+    <div className="gesture-status"><span className="live-dot"/>{gesture}</div>
+    <div className="skydive-actions">{!camera?<button className="skydive-primary" onClick={startCamera} disabled={loading}>{loading?'Loading vision model…':<><Camera size={16}/> Enable camera</>}</button>:<button className="skydive-secondary" onClick={stopCamera}><CameraOff size={16}/> Stop camera</button>}<button className={drawing?'skydive-primary':'skydive-secondary'} onClick={()=>{setDrawing(v=>!v);setMode(drawing?'pointer':'draw');lastPointRef.current=null}}><PenLine size={16}/>{drawing?'Drawing on':'Draw mode'}</button></div>
+    <p className="skydive-note">Camera frames are processed in this browser. The video is not uploaded to the AI server.</p>
+   </div>
+   <div className="skydive-panel voice-panel"><div className="skydive-panel-head"><div><span className="section-kicker">02 / VOICE COMMAND</span><h2>Talk to Jarvis</h2></div><span className="skydive-chip"><Wifi size={13}/> AI LINK</span></div>
+    <div className="voice-orb-wrap"><div className={voice||speaking?'voice-orb active':'voice-orb'}><div className="voice-orb-core"><Mic size={29}/></div></div><span>{voice?'LISTENING':speaking?'SPEAKING':busy?'THINKING':'READY WHEN YOU ARE'}</span></div>
+    <button className={voice?'skydive-stop':'skydive-primary'} onClick={()=>voice?recognitionRef.current?.stop():startVoice()} disabled={busy}>{voice?<><Square size={15}/> Stop listening</>:<><Mic size={16}/> Push to talk</>}</button>
+    <div className="voice-transcript"><label>YOU SAID</label><p>{transcript||'Your voice command will appear here.'}</p></div>
+    <div className="voice-transcript ai-reply"><label>JARVIS RESPONSE</label><p>{busy?'Thinking…':reply||'AI responses will appear here.'}</p></div>
+    <button className="mute-toggle" onClick={()=>setMuted(v=>!v)}>{muted?<VolumeX size={14}/>:<Volume2 size={14}/>} {muted?'Voice output muted':'Voice output enabled'}</button>
+   </div>
+  </div>
+  <div className="skydive-panel workspace-panel"><div className="skydive-panel-head"><div><span className="section-kicker">03 / GESTURE WORKSPACE</span><h2>Pointer & drawing canvas</h2></div><div className="canvas-tools"><span className="skydive-chip"><MousePointer2 size={13}/>{mode.toUpperCase()}</span><button className="skydive-icon-btn" onClick={clearBoard} title="Clear canvas"><Trash2 size={15}/></button></div></div>
+   <div className="gesture-board"><canvas ref={boardRef} onPointerDown={e=>{if(!drawing)return;const r=e.currentTarget.getBoundingClientRect();lastPointRef.current={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}}} /></div>
+   <div className="gesture-legend"><span><i className="legend-dot pointer-dot"/> Point with index finger to move pointer</span><span><i className="legend-dot pinch-dot"/> Pinch thumb + index to click or draw</span><span><i className="legend-dot voice-dot"/> Say “draw mode” or “pointer mode”</span></div>
+  </div>
+  {cameraError&&<div className="skydive-error">{cameraError}</div>}
+  <div className="skydive-safety"><b>Permission & safety boundary</b><span>This web version can draw and click only inside its own canvas. A Vercel webpage cannot directly move the operating-system cursor, close other apps, or control Android system UI. Those require a separately installed desktop companion or an Android Accessibility Service with explicit user permission.</span></div>
+ </section>
+}
