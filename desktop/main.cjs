@@ -62,7 +62,6 @@ function createWindow() {
       webSecurity: true
     }
   });
-
   mainWindow.webContents.on('will-navigate', (event, url) => {
     try { if (new URL(url).origin !== trustedOrigin) event.preventDefault(); }
     catch { event.preventDefault(); }
