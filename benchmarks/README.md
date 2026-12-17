@@ -47,3 +47,14 @@ Required environment names:
 - `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`
 
 This routing policy is a starting hypothesis, not a claim that one provider is universally best. Benchmark data must determine the final routing policy.
+
+
+## Run the internal smoke suite
+
+After configuring at least one server-side provider, run:
+
+```bash
+npm run eval:smoke
+```
+
+The six deterministic checks cover exact arithmetic, CAGR calculation, JSON structure, code implementation, safe JSON parsing, and multi-step planning. The report includes per-task pass/fail and latency. This is a lightweight regression gate, not a substitute for the official benchmark suites above and not a public leaderboard score.
