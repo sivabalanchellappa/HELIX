@@ -6,7 +6,23 @@ HITLER AI separates **application authentication** from **model inference**.
 - `HITLERAI_API_KEY` is reserved for future server-to-server integrations. It is not an LLM credential and must never be placed in browser/mobile code.
 - An inference provider supplies the actual model computation. No custom app key can replace that requirement.
 
-## Run a model locally with no provider API key
+## Recommended for mobile + Vercel: OpenRouter
+
+1. Create an account at [OpenRouter](https://openrouter.ai/) from your phone browser.
+2. Create an API key at [OpenRouter API Keys](https://openrouter.ai/keys).
+3. In Vercel, open the HITLER AI project → Settings → Environment Variables and add:
+
+```dotenv
+AI_PROVIDER=openrouter
+OPENROUTER_API_KEY=your_server_side_key
+OPENROUTER_MODEL=openrouter/free
+```
+
+4. Apply the variables to the deployment environment you use and redeploy.
+
+The key must remain in Vercel server environment variables. Never put it in a `VITE_*` variable, Android resource, or client-side JavaScript. OpenRouter currently lists free model variants, but free usage is rate-limited (currently 20 requests/minute and 50/day for free variants). Free capacity and model availability can change. It is suitable for prototyping, not guaranteed production uptime. See [free models](https://openrouter.ai/collections/free-models) and [pricing/limits](https://openrouter.ai/pricing).
+
+## Optional: run a model locally (not required for your mobile workflow)
 
 1. Install Ollama on the machine that will run the HITLER AI API.
 2. Pull a model, for example:
@@ -35,12 +51,13 @@ The provider uses Ollama's OpenAI-compatible `/chat/completions` endpoint. Local
 
 ## Important Vercel limitation
 
-A Vercel serverless function cannot connect to `127.0.0.1` on your Windows PC. The local configuration above is for local development / a desktop setup where the API process and Ollama share a machine. To serve the public Vercel deployment, configure a reachable hosted inference endpoint and its provider credential as server-side Vercel environment variables, or deploy the inference/API service on a secured GPU host. Never expose the hosted provider key in `VITE_*` variables.
+A Vercel serverless function cannot connect to `127.0.0.1` on your phone or PC. The local configuration above is only for development where the API process and Ollama share a machine. For the public mobile app, use OpenRouter or another reachable hosted inference endpoint with credentials stored as server-side Vercel environment variables. Never expose provider keys in `VITE_*` variables.
 
 Ollama's hosted API is a separate service and requires its own Ollama API key; local Ollama and hosted Ollama are not the same free unlimited service. Check the provider's current usage and pricing before enabling it.
 
 ## AI_PROVIDER modes
 
+- `openrouter`: use hosted OpenRouter inference (default model `openrouter/free`).
 - `ollama`: use the configured Ollama-compatible endpoint.
 - `gemini`, `openai`, `anthropic`: use the corresponding provider credentials and model IDs.
 - `auto`: route across only providers that are configured. If only Ollama is configured, Ollama is the available route.
