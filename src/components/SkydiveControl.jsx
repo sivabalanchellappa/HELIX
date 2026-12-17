@@ -73,7 +73,7 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
    </div>
   </div>
   <div className="skydive-panel workspace-panel"><div className="skydive-panel-head"><div><span className="section-kicker">03 / GESTURE WORKSPACE</span><h2>Pointer & drawing canvas</h2></div><div className="canvas-tools"><span className="skydive-chip"><MousePointer2 size={13}/>{mode.toUpperCase()}</span><button className="skydive-icon-btn" onClick={clearBoard} title="Clear canvas"><Trash2 size={15}/></button></div></div>
-   <div className="gesture-board"><canvas ref={boardRef} onPointerDown={e=>{if(!drawing)return;const r=e.currentTarget.getBoundingClientRect();lastPointRef.current={x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}}} /></div>
+   <div className="gesture-board"><canvas ref={boardRef} onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(!drawing){const ctx=e.currentTarget.getContext('2d');ctx.fillStyle='#78d9ff';ctx.beginPath();ctx.arc(x*r.width,y*r.height,7,0,Math.PI*2);ctx.fill();return}lastPointRef.current={x,y}}} /></div>
    <div className="gesture-legend"><span><i className="legend-dot pointer-dot"/> Point with index finger to move pointer</span><span><i className="legend-dot pinch-dot"/> Pinch thumb + index to click or draw</span><span><i className="legend-dot voice-dot"/> Say “draw mode” or “pointer mode”</span></div>
   </div>
   {cameraError&&<div className="skydive-error">{cameraError}</div>}
