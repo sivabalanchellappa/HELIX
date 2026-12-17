@@ -145,8 +145,8 @@ In the Vercel project that builds the HITLER AI frontend:
 
 1. Open Settings → Environment Variables.
 2. Add `VITE_API_BASE_URL` with the full stable origin, for example `https://ai-api.YOUR-DOMAIN` (no trailing slash).
-3. Set it for the Production and Preview environments you actually use.
-4. Redeploy the frontend so Vite bakes the value into the browser bundle.
+3. For this unmerged feature branch, set the target to **Preview only** and set Git Branch to `feature/skydive-voice-vision`. Do not change Production yet.
+4. Redeploy the feature branch so Vite bakes the value into the browser bundle. The Termux API script allows the production domain and stable feature-branch preview domain by default; override `CLIENT_ORIGIN` if your Vercel branch domain differs.
 
 The branch now routes chat, council and AGENTX requests through this configurable base URL. Firebase Authentication remains the identity layer. The phone's Express API must set `CLIENT_ORIGIN` to the exact Vercel origin(s), comma-separated, for example:
 
