@@ -1,12 +1,53 @@
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
 const path = require('node:path');
+const native = require('./native-control.cjs');
 
-// Desktop shell for the deployed, authenticated cloud workspace.
-// Set HITLER_AI_CLOUD_URL at build/runtime to your Cloud Run or Firebase Hosting URL.
-const DEFAULT_APP_URL = 'https://gen-lang-client-0422625744-ef71f.web.app';
+const DEFAULT_APP_URL = 'https://hitler-ai.vercel.app';
+let mainWindow;
+let trustedOrigin;
+
+function assertTrusted(event) {
+  const frameUrl = event.senderFrame?.url || '';
+  let origin;
+  try { origin = new URL(frameUrl).origin; } catch { throw new Error('Untrusted renderer.'); }
+  if (!trustedOrigin || origin !== trustedOrigin) throw new Error('Control request rejected: untrusted page.');
+  if (process.platform !== 'win32') throw new Error('Native Skydive control is currently supported on Windows.');
+}
+
+function registerControl(channel, handler) {
+  ipcMain.handle(channel, async (event, args = {}) => {
+    assertTrusted(event);
+    return handler(args);
+  });
+}
+
+function registerNativeControls() {
+  registerControl('skydive:move', ({ x, y }) => native.move(x, y));
+  registerControl('skydive:click', ({ button, count }) => native.click(button, count));
+  registerControl('skydive:mouse-down', () => native.mouse(true));
+  registerControl('skydive:mouse-up', () => native.mouse(false));
+  registerControl('skydive:scroll', ({ delta }) => native.scroll(delta));
+  registerControl('skydive:key', ({ key }) => native.key(key));
+  registerControl('skydive:screen', () => native.screen());
+  registerControl('skydive:close-window', async () => {
+    const choice = await dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      buttons: ['Cancel', 'Close active window'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Confirm window close',
+      message: 'Allow HITLER AI to close the currently focused Windows application?',
+      detail: 'This sends a normal close request. Unsaved work may be lost.'
+    });
+    if (choice.response !== 1) return { ok: false, cancelled: true };
+    return native.closeWindow();
+  });
+}
 
 function createWindow() {
-  const win = new BrowserWindow({
+  const target = process.env.HITLER_AI_CLOUD_URL || DEFAULT_APP_URL;
+  trustedOrigin = new URL(target).origin;
+  mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,
     minWidth: 900,
@@ -14,21 +55,31 @@ function createWindow() {
     backgroundColor: '#08090f',
     autoHideMenuBar: true,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      webSecurity: true
     }
   });
 
-  const target = process.env.HITLER_AI_CLOUD_URL || DEFAULT_APP_URL;
-  win.loadURL(target);
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://') || url.startsWith('http://')) shell.openExternal(url);
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    try { if (new URL(url).origin !== trustedOrigin) event.preventDefault(); }
+    catch { event.preventDefault(); }
+  });
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'mailto:') shell.openExternal(url);
+    } catch {}
     return { action: 'deny' };
   });
+  mainWindow.loadURL(target);
+  mainWindow.on('closed', () => { mainWindow = null; });
 }
 
 app.whenReady().then(() => {
+  registerNativeControls();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
