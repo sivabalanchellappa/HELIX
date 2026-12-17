@@ -158,15 +158,19 @@ export async function chat({messages,agent='Head',mode='balanced',prompt}) {
 export async function council(prompt,mode='deep') {
   const names=['Vision','Ultron','Jarvis','Friday','Edith'];
   const providerPool=providerChain('multi-agent council', [{role:'user',content:prompt}]);
-  const turns=await Promise.all(names.map(async (name,index)=>{
+  // A single mobile-hosted model should not receive five simultaneous generations.
+  // Sequential turns avoid memory spikes, thermal throttling and request contention.
+  const turns=[];
+  for (let index=0; index<names.length; index++) {
+    const name=names[index];
     const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`;
     const input=[{role:'user',content:prompt}];
     const preferred=providerPool.length?providerPool[index % providerPool.length]:undefined;
     let answer;
     try { answer=await generate(system,input,preferred); }
     catch { answer=await generate(system,input); }
-    return {name,provider:preferred || (process.env.AI_PROVIDER || 'auto'),answer};
-  }));
+    turns.push({name,provider:preferred || (process.env.AI_PROVIDER || 'auto'),answer});
+  }
   const synthesis=await generate(`${personas.Head}\nSynthesize the five specialist perspectives into a single executive answer. Identify consensus, disagreements, risks, and a prioritized action plan.`,[
     {role:'user',content:`User request: ${prompt}\n\nSpecialist perspectives:\n${turns.map(t=>`## ${t.name}\n${t.answer}`).join('\n\n')}`}
   ]);
