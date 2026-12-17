@@ -18,16 +18,17 @@ function providerChain(system, messages, providerOverride) {
   const requested = (providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
   if (requested !== 'auto') return [requested];
   const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
-  const available = ['openai','anthropic','gemini'].filter(p => {
+  const available = ['ollama','openai','anthropic','gemini'].filter(p => {
+    if (p === 'ollama') return !!process.env.OLLAMA_MODEL && (!!process.env.OLLAMA_API_KEY || !/^https:\/\//i.test(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1'));
     if (p === 'openai') return !!process.env.OPENAI_API_KEY && !!process.env.OPENAI_MODEL;
     if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY && !!process.env.ANTHROPIC_MODEL;
     return !!process.env.GEMINI_API_KEY;
   });
-  const preferred = /\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\b/.test(prompt)
-    ? ['openai','anthropic','gemini']
-    : /\b(legal|contract|policy|finance|financial|research|long-form|analysis)\b/.test(prompt)
-      ? ['anthropic','openai','gemini']
-      : ['gemini','openai','anthropic'];
+  const preferred = /\\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\\b/.test(prompt)
+    ? ['ollama','openai','anthropic','gemini']
+    : /\\b(legal|contract|policy|finance|financial|research|long-form|analysis|source|citation)\\b/.test(prompt)
+      ? ['anthropic','openai','ollama','gemini']
+      : ['gemini','ollama','openai','anthropic'];
   return [...preferred.filter(p => available.includes(p))];
 }
 function extractGeminiText(data) {
@@ -67,6 +68,30 @@ async function generateOpenAI(system, messages) {
   if (!answer) throw Object.assign(new Error('OpenAI returned no text content.'), { status: 502 });
   return answer;
 }
+async function generateOllama(system, messages) {
+  const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\\/+$/, '');
+  const model = process.env.OLLAMA_MODEL;
+  if (!model) throw Object.assign(new Error('Ollama requires OLLAMA_MODEL. Install Ollama and pull a model, or configure a hosted OpenAI-compatible endpoint.'), { status: 503 });
+  const headers = { 'Content-Type': 'application/json' };
+  if (process.env.OLLAMA_API_KEY) headers.Authorization = `Bearer ${process.env.OLLAMA_API_KEY}`;
+  const input = [{ role: 'system', content: system }, ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }))];
+  let response;
+  try {
+    response = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST', headers, signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 90000)),
+      body: JSON.stringify({ model, messages: input, temperature: 0.4, max_tokens: 4096, stream: false })
+    });
+  } catch (error) {
+    throw Object.assign(new Error(`Ollama endpoint unavailable at ${baseUrl}. Local Ollama works only when the API server runs on the same machine; Vercel cannot access your PC's localhost. ${error.message}`), { status: 503 });
+  }
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`Ollama returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `Ollama request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = data.choices?.[0]?.message?.content || '';
+  if (!answer) throw Object.assign(new Error('Ollama returned no text content.'), { status: 502 });
+  return answer;
+}
 async function generateAnthropic(system, messages) {
   const key = process.env.ANTHROPIC_API_KEY;
   const model = process.env.ANTHROPIC_MODEL;
@@ -94,8 +119,8 @@ async function generate(system, messages, providerOverride) {
     return result.response.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'No response was returned.';
   }
   const chain = providerChain(system, messages, providerOverride);
-  if (!chain.length) throw Object.assign(new Error('No AI provider is configured. Add GEMINI_API_KEY, or configure OPENAI_API_KEY + OPENAI_MODEL / ANTHROPIC_API_KEY + ANTHROPIC_MODEL.'), { status: 503 });
-  const providers = { gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
+  if (!chain.length) throw Object.assign(new Error('No AI provider is configured. Set OLLAMA_MODEL for local Ollama (no provider key required), or configure a cloud provider's server-side credentials.'), { status: 503 });
+  const providers = { ollama: generateOllama, gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
   const failures = [];
   for (const provider of chain) {
     try { return await providers[provider](system, messages); }
