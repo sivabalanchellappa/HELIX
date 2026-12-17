@@ -2,7 +2,8 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const run = promisify(execFile);
 
-let screenCache = null;\nlet screenCacheAt = 0;\nconst KEY_CODES = Object.freeze({
+let screenCache = null;
+let screenCacheAt = 0;\nconst KEY_CODES = Object.freeze({
   ENTER: 0x0D, ESC: 0x1B, TAB: 0x09, SPACE: 0x20, BACKSPACE: 0x08,
   UP: 0x26, DOWN: 0x28, LEFT: 0x25, RIGHT: 0x27,
   CTRL: 0x11, ALT: 0x12, SHIFT: 0x10, WIN: 0x5B,
