@@ -6,8 +6,8 @@ This repository can run as a single Render Node web service. Render serves the V
 
 1. In Render, choose **New → Blueprint** and connect `sivabalanchellappa/HITLER-AI`.
 2. Select branch `feature/gpt-6-3-astra-engine` while validating this integration. Do not merge to `main` yet.
-3. Render reads `render.yaml`. The service is named `hitler-ai-backend`.
-4. Wait for the first build. It runs `npm ci && npm run build`, then `npm start`.
+3. Render reads `render.yaml`. The service is named `hitler-ai-backend`. The Blueprint uses Render's free instance plan by default; it may sleep after inactivity. Choose a paid plan only if you need always-on availability.
+4. Wait for the first build. It runs `npm install && npm run build`, then `npm start`.
 
 If you already have a Render service, you can instead set its branch to the feature branch and use the same build/start commands. Avoid creating a second production service if the existing backend already serves the mobile client; first confirm which URL the website and app currently use.
 
