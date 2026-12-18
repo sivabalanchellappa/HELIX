@@ -1,7 +1,7 @@
 // Vercel catch-all API function for the authenticated HITLER AI workspace.
 import 'dotenv/config';
 import express from 'express';
-import { chat, council, planAgentX, runAgentXAgent, reviewAgentX } from '../server/src/ai.js';
+import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, getAIStatus } from '../server/src/ai.js';
 import { initializeApp, applicationDefault, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 
@@ -25,9 +25,21 @@ async function requireUser(req, res, next) {
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
-app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'hitler-ai-api' }));
+app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'hitler-ai-api', ai: getAIStatus() }));
+app.get('/api/ai/status', (_req, res) => { const status = getAIStatus(); res.json({ ...status, ready: status.configured }); });
+const requestWindows = new Map();
+function aiRateLimit(req, res, next) {
+  const key = req.firebaseUser?.uid || req.ip;
+  const now = Date.now();
+  const entry = requestWindows.get(key) || { start: now, count: 0 };
+  if (now - entry.start >= 60000) { entry.start = now; entry.count = 0; }
+  entry.count += 1;
+  requestWindows.set(key, entry);
+  if (entry.count > Number(process.env.AI_REQUESTS_PER_MINUTE || 20)) return res.status(429).json({ error: 'AI request limit reached. Please wait a minute and retry.' });
+  next();
+}
 
-app.post('/api/chat', requireUser, async (req, res) => {
+app.post('/api/chat', requireUser, aiRateLimit, async (req, res) => {
   try {
     const body = req.body || {};
     if (!body.prompt?.trim()) return res.status(400).json({ error: 'A prompt is required.' });
@@ -35,14 +47,14 @@ app.post('/api/chat', requireUser, async (req, res) => {
   } catch (error) { res.status(error.status || 500).json({ error: error.message || 'AI request failed.' }); }
 });
 
-app.post('/api/council', requireUser, async (req, res) => {
+app.post('/api/council', requireUser, aiRateLimit, async (req, res) => {
   try {
     if (!req.body?.prompt?.trim()) return res.status(400).json({ error: 'A prompt is required.' });
     res.json(await council(req.body.prompt, req.body.mode));
   } catch (error) { res.status(error.status || 500).json({ error: error.message || 'Council request failed.' }); }
 });
 
-app.post('/api/agentx/plan', requireUser, async (req, res) => {
+app.post('/api/agentx/plan', requireUser, aiRateLimit, async (req, res) => {
   try {
     const body = req.body || {};
     if (typeof body.prompt !== 'string' || !body.prompt.trim() || body.prompt.length > 4000) return res.status(400).json({ error: 'A task objective between 1 and 4,000 characters is required.' });
@@ -51,7 +63,7 @@ app.post('/api/agentx/plan', requireUser, async (req, res) => {
   } catch (error) { res.status(error.status || 500).json({ error: error.message || 'AGENTX planning failed.' }); }
 });
 
-app.post('/api/agentx/agent', requireUser, async (req, res) => {
+app.post('/api/agentx/agent', requireUser, aiRateLimit, async (req, res) => {
   try {
     const body = req.body || {};
     const allowedAgents = ['Researcher', 'Analyst', 'Developer', 'Documentation'];
@@ -68,7 +80,7 @@ app.post('/api/agentx/agent', requireUser, async (req, res) => {
   } catch (error) { res.status(error.status || 500).json({ error: error.message || 'AGENTX specialist failed.' }); }
 });
 
-app.post('/api/agentx/review', requireUser, async (req, res) => {
+app.post('/api/agentx/review', requireUser, aiRateLimit, async (req, res) => {
   try {
     const body = req.body || {};
     if (typeof body.objective !== 'string' || !body.objective.trim() || body.objective.length > 4000 || !body.plan || typeof body.plan !== 'object' || !body.outputs || typeof body.outputs !== 'object' || Array.isArray(body.outputs)) return res.status(400).json({ error: 'A valid completed task, plan and deliverables are required for review.' });
