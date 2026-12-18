@@ -99,6 +99,16 @@ async function generate(system, messages) {
     clearTimeout(timeout);
   }
 }
+export function getAIStatus() {
+  const cfg = providerConfig();
+  return {
+    provider: cfg.provider,
+    model: cfg.model,
+    configured: cfg.configured,
+    ...(cfg.provider === "astra" ? { reasoningEffort: cfg.reasoningEffort, maxOutputTokens: cfg.maxOutputTokens } : {})
+  };
+}
+
 export async function chat({messages,agent='Head',mode='balanced',prompt}) {
   const history=Array.isArray(messages)?messages.slice(-16):[];
   history.push({role:'user',content:prompt});
