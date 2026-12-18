@@ -21,8 +21,10 @@ export default function WebScreenAgent({getAuthToken}){
    streamRef.current=stream;
    const track=stream.getVideoTracks()[0];
    track.addEventListener('ended',()=>{streamRef.current=null;setSharing(false);if(videoRef.current)videoRef.current.srcObject=null},{once:true});
+   setSharing(true);
+   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
    if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play()}
-   setSharing(true);setAnswer('Screen shared. Nothing is uploaded until you press Analyze shared screen.');
+   setAnswer('Screen shared. Nothing is uploaded until you press Analyze shared screen.');
   }catch(e){setError(e.message||'Could not start screen sharing.')}
  };
  const analyze=async()=>{
