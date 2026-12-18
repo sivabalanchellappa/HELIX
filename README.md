@@ -194,6 +194,12 @@ API endpoints:
 
 See **docs/AGENTX_ARCHITECTURE.md** for architecture, workflow states, data model and safety boundaries.
 
+## Browser website screen vision
+
+The Skydive Control website includes browser-native screen sharing and one-frame AI visual analysis. Users explicitly choose a tab/window/screen through the browser permission dialog; only a still frame is sent to the authenticated `/api/vision` endpoint when the user presses Analyze. The backend supports configured Gemini, OpenAI, OpenRouter, or Anthropic vision models. No model API key is exposed to the browser, and the web page does not automate operating-system input.
+
+See [docs/FREEFALL_INTEGRATION.md](docs/FREEFALL_INTEGRATION.md) for browser and desktop setup details.
+
 ## Freefall desktop computer-use bridge
 
 Skydive Control now includes an optional [Freefall](https://github.com/walidboulanouar/freefall) integration through its authenticated local MCP-over-HTTP interface. It can check the desktop connection, request a screen observation, submit a dry-run task and stop a running task. The Freefall client remains a separately installed desktop companion; it is not bundled into this repository.
