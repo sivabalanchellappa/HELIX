@@ -37,7 +37,7 @@ app.post('/api/chat', requireFirebaseUser, aiRateLimit, async (req,res) => {
     const { messages=[], agent='Head', mode='balanced', prompt='' } = req.body || {};
     if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 20000) return res.status(400).json({error:'A prompt between 1 and 20,000 characters is required.'});
     const answer = await chat({messages,agent,mode,prompt});
-    res.json({answer,model:process.env.GEMINI_MODEL || 'gemini-2.5-flash'});
+    res.json({answer,model:getAIStatus().model});
   } catch(e) { console.error(e); res.status(e.status || 500).json({error:e.message || 'AI request failed.'}); }
 });
 app.post('/api/council', requireFirebaseUser, aiRateLimit, async (req,res) => {
