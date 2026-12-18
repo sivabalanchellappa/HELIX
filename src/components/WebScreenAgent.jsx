@@ -26,6 +26,13 @@ export default function WebScreenAgent({getAuthToken}){
    setAnswer('Screen shared. Nothing is uploaded until you press Analyze shared screen.');
   }catch(e){setError(e.message||'Could not start screen sharing.')}
  };
+ useEffect(()=>{
+  const onAnalyze=()=>{if(sharing)analyze();else setError('Press Share screen first. Browser permission must be granted by you.')};
+  const onStop=()=>stopShare();
+  window.addEventListener('hitler:analyze-screen',onAnalyze);
+  window.addEventListener('hitler:stop-screen-share',onStop);
+  return()=>{window.removeEventListener('hitler:analyze-screen',onAnalyze);window.removeEventListener('hitler:stop-screen-share',onStop)};
+ },[sharing,prompt,getAuthToken]);
  const analyze=async()=>{
   if(!sharing||!videoRef.current)return;
   setBusy(true);setError('');setAnswer('Capturing one frame and sending it for visual analysis…');
