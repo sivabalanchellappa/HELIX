@@ -21,9 +21,8 @@ export default function WebScreenAgent({getAuthToken}){
    streamRef.current=stream;
    const track=stream.getVideoTracks()[0];
    track.addEventListener('ended',()=>{streamRef.current=null;setSharing(false);if(videoRef.current)videoRef.current.srcObject=null},{once:true});
-   setSharing(true);
-   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
    if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play()}
+   setSharing(true);
    setAnswer('Screen shared. Nothing is uploaded until you press Analyze shared screen.');
   }catch(e){setError(e.message||'Could not start screen sharing.')}
  };
@@ -55,7 +54,7 @@ export default function WebScreenAgent({getAuthToken}){
   <div className="skydive-panel-head"><div><span className="section-kicker">03 / BROWSER SCREEN VISION</span><h2>See what I see</h2></div><span className={`skydive-chip ${sharing?'web-screen-live':''}`}><i/> {sharing?'SCREEN SHARED':'USER CONTROLLED'}</span></div>
   <p className="web-screen-description">Share a tab, app window, or screen using your browser's permission prompt. HITLER AI analyzes a single frame only when you ask.</p>
   <div className="web-screen-preview">
-   {sharing?<video ref={videoRef} autoPlay muted playsInline/>:<div><MonitorUp size={34}/><b>No screen shared</b><small>Choose what to share. You can stop sharing at any time.</small></div>}
+   <video ref={videoRef} autoPlay muted playsInline style={{display:sharing?'block':'none'}}/>{!sharing&&<div><MonitorUp size={34}/><b>No screen shared</b><small>Choose what to share. You can stop sharing at any time.</small></div>}
   </div>
   <div className="web-screen-actions">
    {!sharing?<button className="skydive-primary" onClick={startShare}><ScreenShare size={15}/> Share screen</button>:<><button className="skydive-secondary" onClick={analyze} disabled={busy}><Eye size={15}/>{busy?'Analyzing…':'Analyze shared screen'}</button><button className="skydive-stop" onClick={stopShare}><Square size={14}/> Stop sharing</button></>}
