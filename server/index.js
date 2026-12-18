@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
-import { chat, council, planAgentX, runAgentXAgent, reviewAgentX } from './src/ai.js';
+import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen } from './src/ai.js';
 import { initializeApp, applicationDefault, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 if (!getApps().length) initializeApp({ credential: applicationDefault(), projectId: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744' });
@@ -31,8 +31,15 @@ const requireFirebaseUser = async (req,res,next) => {
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') || true }));
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '6mb' }));
 app.get('/api/health', (_req,res) => res.json({ ok:true, service:'hitler-ai-mobile-api', provider:process.env.AI_PROVIDER || 'auto', model:process.env.OLLAMA_MODEL || process.env.OPENROUTER_MODEL || process.env.GEMINI_MODEL || 'unconfigured' }));
+app.post('/api/vision', requireFirebaseUser, async (req,res) => {
+  try {
+    const { imageBase64, mimeType, prompt } = req.body || {};
+    const answer = await analyzeScreen({ imageBase64, mimeType, prompt });
+    res.json({ answer, model: process.env.GEMINI_MODEL || process.env.OPENAI_MODEL || process.env.OPENROUTER_MODEL || process.env.ANTHROPIC_MODEL || 'configured-vision-model' });
+  } catch(e) { console.error(e); res.status(e.status || 500).json({ error: e.message || 'Screen analysis failed.' }); }
+});
 app.post('/api/chat', requireFirebaseUser, async (req,res) => {
   try {
     const { messages=[], agent='Head', mode='balanced', prompt='' } = req.body || {};
