@@ -275,8 +275,8 @@ const SCREEN_VISION_PROMPT = [
 
 export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prompt = 'Describe what is visible on this screen and suggest the next useful step.' }) {
   const encoded = String(imageBase64 || '').replace(/^data:image\\/(?:png|jpeg|webp);base64,/i, '');
-  if (!encoded || encoded.length > 7_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
-    throw Object.assign(new Error('A valid screen image under 5 MB is required.'), { status: 400 });
+  if (!encoded || encoded.length > 5_500_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+    throw Object.assign(new Error('A valid screen image under 4 MB is required.'), { status: 400 });
   }
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
     throw Object.assign(new Error('Screen image must be JPEG, PNG, or WebP.'), { status: 400 });
