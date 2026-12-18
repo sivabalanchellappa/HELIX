@@ -57,6 +57,9 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
    if(/\b(mute|silence)\b/.test(q)){setMuted(true);return}
    if(/\bunmute\b/.test(q)){setMuted(false);speak('Voice output enabled.');return}
    if(/\b(enable|start) desktop control\b/.test(q)){if(!window.hitlerDesktop?.available){setReply('Open the Windows HITLER AI desktop companion to enable system mouse control.');return}setDesktopControl(true);speak('Windows desktop control enabled.');return}
+   if(/\\b(analy[sz]e|inspect|look at)\\s+(my |the )?(shared )?screen\\b/.test(q)){window.dispatchEvent(new Event('hitler:analyze-screen'));speak('I will analyze the shared screen.');return}
+   if(/\\b(stop|end) (sharing|screen share)\\b/.test(q)){window.dispatchEvent(new Event('hitler:stop-screen-share'));speak('Stopping screen share.');return}
+   if(/\\b(share|start sharing) (my |the )?screen\\b/.test(q)){setReply('Tap Share screen in the Browser Screen Vision panel. Your browser requires a direct tap to grant screen-sharing permission.');speak('Please tap Share screen first.');return}
    if(/\b(disable|stop) desktop control\b/.test(q)){setDesktopControl(false);if(desktopMouseRef.current){window.hitlerDesktop?.mouseUp?.().catch(()=>{});desktopMouseRef.current=false}speak('Desktop control disabled.');return}
    if(/\bclose (the )?(active )?window\b/.test(q)){if(!desktopControlRef.current||!window.hitlerDesktop?.available){setReply('This command requires the Windows desktop companion.');return}const result=await window.hitlerDesktop.closeActiveWindow();speak(result?.cancelled?'Cancelled.':'Close request sent.');return}
    if(/\bscroll up\b/.test(q)){if(!desktopControlRef.current){setReply('Enable Windows desktop control first.');return}window.hitlerDesktop?.scroll?.(600).catch(()=>{});speak('Scrolling up.');return}
