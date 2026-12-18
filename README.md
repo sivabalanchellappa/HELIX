@@ -17,6 +17,10 @@ The supplied 4-minute screen recording shows a dark mobile-first product with:
 
 The web app preserves the neon HUD visual language and provides responsive desktop/mobile navigation. The video is treated as the product reference; platform-only features such as actual remote desktop control are not claimed as implemented by this web package.
 
+## GPT-6.3 Astra provider (optional)
+
+HITLER AI includes an opt-in server-side GPT-6.3 Astra adapter through the OpenAI Responses API. Existing personas, AGENTX orchestration, Firebase authentication, local inference and other providers remain intact. See [GPT-6.3 Astra setup and platform scope](docs/GPT_6_3_ASTRA.md). Astra is not enabled by default; configure `AI_PROVIDER=astra` and a server-only `OPENAI_API_KEY` after reviewing API billing and running the tests.
+
 ## Stack
 
 - React 18 + Vite + JavaScript
