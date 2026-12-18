@@ -1,4 +1,19 @@
-# Freefall integration for Skydive Control
+# Skydive website and Freefall desktop integration
+
+## Browser website mode
+
+The Vercel website uses the browser-native **Web Screen Vision** panel in Skydive Control. No Freefall installation is needed for this mode.
+
+1. Open the website over HTTPS and sign in.
+2. Select **Share screen** and choose a browser tab, window, or screen in the browser permission dialog.
+3. Enter what Jarvis should inspect and select **Analyze shared screen**.
+4. The browser captures one JPEG frame and sends it to the authenticated `/api/vision` endpoint. The server uses a configured vision-capable provider (Gemini, OpenAI, OpenRouter, or Anthropic).
+5. Select **Stop sharing** when finished.
+
+The site does not continuously upload screen video and does not automate clicks or keystrokes outside its own page. Browser support for screen sharing varies by browser and device; use a current desktop Chrome or Edge browser over HTTPS for the most reliable experience. A provider API key must be configured on the server, never in a `VITE_` variable.
+
+## Freefall desktop mode
+
 
 HITLER AI connects to [Freefall](https://github.com/walidboulanouar/freefall) using Freefall's documented MCP-over-HTTP server. Freefall is a separate desktop application/agent; this repository does not vendor or fork its code.
 
