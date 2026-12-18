@@ -42,14 +42,14 @@ function aiRateLimit(req, res, next) {
 app.post('/api/chat', requireUser, aiRateLimit, async (req, res) => {
   try {
     const body = req.body || {};
-    if (!body.prompt?.trim()) return res.status(400).json({ error: 'A prompt is required.' });
+    if (typeof body.prompt !== 'string' || !body.prompt.trim() || body.prompt.length > 20000) return res.status(400).json({ error: 'A prompt between 1 and 20,000 characters is required.' });
     res.json({ answer: await chat({ ...body, messages: body.messages || [] }) });
   } catch (error) { res.status(error.status || 500).json({ error: error.message || 'AI request failed.' }); }
 });
 
 app.post('/api/council', requireUser, aiRateLimit, async (req, res) => {
   try {
-    if (!req.body?.prompt?.trim()) return res.status(400).json({ error: 'A prompt is required.' });
+    if (typeof req.body?.prompt !== 'string' || !req.body.prompt.trim() || req.body.prompt.length > 20000) return res.status(400).json({ error: 'A prompt between 1 and 20,000 characters is required.' });
     res.json(await council(req.body.prompt, req.body.mode));
   } catch (error) { res.status(error.status || 500).json({ error: error.message || 'Council request failed.' }); }
 });
