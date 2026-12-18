@@ -310,7 +310,7 @@ const SCREEN_VISION_PROMPT = [
 ].join(' ');
 
 export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prompt = 'Describe what is visible on this screen and suggest the next useful step.' }) {
-  const encoded = String(imageBase64 || '').replace(/^data:image\\/(?:png|jpeg|webp);base64,/i, '');
+  const encoded = String(imageBase64 || '').replace(/^data:image\/(?:png|jpeg|webp);base64,/i, '');
   if (!encoded || encoded.length > 5_500_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
     throw Object.assign(new Error('A valid screen image under 4 MB is required.'), { status: 400 });
   }
