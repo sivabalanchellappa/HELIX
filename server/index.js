@@ -32,7 +32,7 @@ const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') || true }));
 app.use(express.json({ limit: '6mb' }));
-app.get('/api/health', (_req,res) => res.json({ ok:true, service:'hitler-ai-mobile-api', provider:process.env.AI_PROVIDER || 'auto', model:process.env.OLLAMA_MODEL || process.env.OPENROUTER_MODEL || process.env.GEMINI_MODEL || 'unconfigured' }));
+app.get('/api/health', (_req,res) => res.json({ ok:true, service:'hitler-ai-mobile-api', provider:process.env.AI_PROVIDER || 'auto', model:process.env.ASTRA_MODEL || process.env.OLLAMA_MODEL || process.env.OPENROUTER_MODEL || process.env.GEMINI_MODEL || 'unconfigured' }));
 app.post('/api/vision', requireFirebaseUser, async (req,res) => {
   try {
     const { imageBase64, mimeType, prompt } = req.body || {};
@@ -45,7 +45,7 @@ app.post('/api/chat', requireFirebaseUser, async (req,res) => {
     const { messages=[], agent='Head', mode='balanced', prompt='' } = req.body || {};
     if (!prompt.trim()) return res.status(400).json({error:'A prompt is required.'});
     const answer = await chat({messages,agent,mode,prompt});
-    res.json({answer,model:process.env.OLLAMA_MODEL || process.env.OPENROUTER_MODEL || process.env.GEMINI_MODEL || 'local-model'});
+    res.json({answer,model:process.env.ASTRA_MODEL || process.env.OLLAMA_MODEL || process.env.OPENROUTER_MODEL || process.env.GEMINI_MODEL || 'local-model'});
   } catch(e) { console.error(e); res.status(e.status || 500).json({error:e.message || 'AI request failed.'}); }
 });
 app.post('/api/council', requireFirebaseUser, async (req,res) => {
