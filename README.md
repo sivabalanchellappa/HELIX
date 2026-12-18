@@ -194,6 +194,14 @@ API endpoints:
 
 See **docs/AGENTX_ARCHITECTURE.md** for architecture, workflow states, data model and safety boundaries.
 
+## Freefall desktop computer-use bridge
+
+Skydive Control now includes an optional [Freefall](https://github.com/walidboulanouar/freefall) integration through its authenticated local MCP-over-HTTP interface. It can check the desktop connection, request a screen observation, submit a dry-run task and stop a running task. The Freefall client remains a separately installed desktop companion; it is not bundled into this repository.
+
+See [docs/FREEFALL_INTEGRATION.md](docs/FREEFALL_INTEGRATION.md) for Windows, macOS and Linux setup. The MCP endpoint must remain bound to `127.0.0.1`; its bearer token stays in the Electron main process environment and is not exposed to the browser renderer. HITLER AI hard-codes task previews to `dry-run` and does not enable Freefall Drive mode.
+
+Freefall currently targets desktop macOS, Windows and Linux. Android continues to support the existing browser voice and camera hand-tracking experience, but this Freefall integration does not provide Android operating-system control.
+
 ## API
 
 - `GET /api/health`
