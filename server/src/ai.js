@@ -19,7 +19,7 @@ function providerConfig() {
       model: process.env.ASTRA_MODEL || "gpt-6.3-astra",
       configured: Boolean(process.env.OPENAI_API_KEY),
       reasoningEffort: process.env.ASTRA_REASONING_EFFORT || "medium",
-      maxOutputTokens: Math.min(128000, Math.max(256, Number(process.env.ASTRA_MAX_OUTPUT_TOKENS || 4096)))
+      maxOutputTokens: Math.min(128000, Math.max(256, Number.isFinite(Number(process.env.ASTRA_MAX_OUTPUT_TOKENS)) && process.env.ASTRA_MAX_OUTPUT_TOKENS ? Number(process.env.ASTRA_MAX_OUTPUT_TOKENS) : 4096))
     };
   }
   if (provider === "vertex") return {
@@ -49,7 +49,7 @@ async function generate(system, messages) {
       }
       const input = messages.map(m => ({
         role: m.role === "assistant" ? "assistant" : "user",
-        content: [{ type: "input_text", text: String(m.content || "").slice(0, 20000) }]
+        content: String(m.content || "").slice(0, 20000)
       }));
       const response = await fetch((process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "") + "/responses", {
         method: "POST",
