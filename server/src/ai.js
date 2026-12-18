@@ -284,7 +284,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
   const question = String(prompt || '').trim().slice(0, 1200) || 'Describe what is visible on this screen.';
   const provider = (process.env.SCREEN_VISION_PROVIDER || process.env.AI_PROVIDER || 'auto').toLowerCase();
   const candidates = provider === 'auto'
-    ? (process.env.GEMINI_API_KEY ? ['gemini'] : process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL ? ['openai'] : process.env.OPENROUTER_API_KEY ? ['openrouter'] : process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_MODEL ? ['anthropic'] : [])
+    ? (process.env.AI_PROVIDER === 'vertex' ? ['vertex'] : process.env.GEMINI_API_KEY ? ['gemini'] : process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL ? ['openai'] : process.env.OPENROUTER_API_KEY ? ['openrouter'] : process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_MODEL ? ['anthropic'] : [])
     : [provider];
   const dataUrl = 'data:' + mimeType + ';base64,' + encoded;
   const system = SCREEN_VISION_PROMPT;
@@ -292,6 +292,15 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
   for (const selected of candidates) {
     try {
       let response, raw, data;
+      if (selected === 'vertex') {
+        const { VertexAI } = await import('@google-cloud/vertexai');
+        const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
+        const model = vertex.getGenerativeModel({ model: process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
+        const result = await model.generateContent({ contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType, data: encoded } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1200 } });
+        const answer = result.response.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '';
+        if (answer) return answer;
+        fail('Vertex AI returned no screen analysis.');
+      }
       if (selected === 'gemini') {
         const key = process.env.GEMINI_API_KEY;
         if (!key) fail('Gemini screen vision requires GEMINI_API_KEY.', 503);
