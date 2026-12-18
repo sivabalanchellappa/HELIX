@@ -36,11 +36,12 @@ async function createSession() {
     return message.result || {};
   };
 
-  await request('initialize', {
+  const initialized = await request('initialize', {
     protocolVersion: PROTOCOL_VERSION,
     capabilities: {},
     clientInfo: { name: 'hitler-ai-skydive', version: '1.0.0' }
   });
+  headers['mcp-protocol-version'] = initialized.protocolVersion || PROTOCOL_VERSION;
   await request('notifications/initialized', {}, true);
   return { request };
 }
