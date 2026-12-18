@@ -9,5 +9,10 @@ contextBridge.exposeInMainWorld('hitlerDesktop', Object.freeze({
   scroll: (delta) => ipcRenderer.invoke('skydive:scroll', { delta }),
   pressKey: (key) => ipcRenderer.invoke('skydive:key', { key }),
   closeActiveWindow: () => ipcRenderer.invoke('skydive:close-window'),
-  getScreen: () => ipcRenderer.invoke('skydive:screen')
+  getScreen: () => ipcRenderer.invoke('skydive:screen'),
+  freefallAvailable: true,
+  freefallStatus: () => ipcRenderer.invoke('freefall:status'),
+  freefallObserve: () => ipcRenderer.invoke('freefall:observe'),
+  freefallRunTask: (text) => ipcRenderer.invoke('freefall:task', { text }),
+  freefallStop: () => ipcRenderer.invoke('freefall:stop')
 }));
