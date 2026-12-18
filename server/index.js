@@ -27,7 +27,7 @@ const userRequestWindows = new Map();
 const requestLimit = Math.max(1, Number(process.env.AI_REQUESTS_PER_15_MIN || 180));
 async function requireFirebaseUser(req, res, next) {
   try {
-    const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+    const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!token) return res.status(401).json({ error: 'Sign in is required.' });
     req.firebaseUser = await getFirebaseAuth().verifyIdToken(token);
     const now = Date.now();
