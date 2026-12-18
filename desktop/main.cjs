@@ -23,13 +23,13 @@ function registerControl(channel, handler, windowsOnly = false) {
 }
 
 function registerNativeControls() {
-  registerControl('skydive:move', ({ x, y }) => native.move(x, y, true));
-  registerControl('skydive:click', ({ button, count }) => native.click(button, count, true));
-  registerControl('skydive:mouse-down', () => native.mouse(true, true));
-  registerControl('skydive:mouse-up', () => native.mouse(false, true));
-  registerControl('skydive:scroll', ({ delta }) => native.scroll(delta, true));
-  registerControl('skydive:key', ({ key }) => native.key(key, true));
-  registerControl('skydive:screen', () => native.screen(, true));
+  registerControl('skydive:move', ({ x, y }) => native.move(x, y), true);
+  registerControl('skydive:click', ({ button, count }) => native.click(button, count), true);
+  registerControl('skydive:mouse-down', () => native.mouse(true), true);
+  registerControl('skydive:mouse-up', () => native.mouse(false), true);
+  registerControl('skydive:scroll', ({ delta }) => native.scroll(delta), true);
+  registerControl('skydive:key', ({ key }) => native.key(key), true);
+  registerControl('skydive:screen', () => native.screen(), true);
   registerControl('skydive:close-window', async () => {
     const targetWindow = await native.foregroundWindow();
     const choice = await dialog.showMessageBox(mainWindow, {
