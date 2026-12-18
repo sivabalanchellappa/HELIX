@@ -5,6 +5,7 @@ on:
     branches:
       - feature/agentx-multi-agent-workspace
       - feature/skydive-voice-vision
+      - feature/gpt-6-3-astra-engine
   pull_request:
     branches:
       - main
@@ -24,6 +25,8 @@ jobs:
         run: npm install
       - name: Check backend and serverless syntax
         run: npm run check
+      - name: Run automated tests
+        run: npm test
       - name: Build web application
         run: npm run build
 
