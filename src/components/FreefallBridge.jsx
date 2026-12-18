@@ -3,7 +3,7 @@ import {Eye,LoaderCircle,Play,RefreshCw,ShieldCheck,Square,Wifi,WifiOff} from 'l
 
 function printable(result){
  const content=result?.content;
- if(Array.isArray(content)) return content.filter(item=>item.type==='text').map(item=>item.text).join('\n') || JSON.stringify(result,null,2);
+ if(Array.isArray(content)){const text=content.filter(item=>item.type==='text').map(item=>item.text).join('\n');return text||(content.some(item=>item.type==='image')?'Screen frame received; preview shown above.':JSON.stringify(result,null,2));}
  return JSON.stringify(result,null,2);
 }
 
