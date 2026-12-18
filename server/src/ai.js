@@ -263,3 +263,98 @@ export async function reviewAgentX({ objective, plan, outputs, mode = 'deep' }) 
   const decision = parsed.decision === 'approved' && score >= 80 ? 'approved' : 'revise';
   return { score, decision, summary: cleanText(parsed.summary, 'Supervisor review completed.', 1200), issues, revisionTargets: decision === 'revise' ? (revisionTargets.length ? revisionTargets : ['Documentation']) : [] };
 }
+
+
+const SCREEN_VISION_PROMPT = [
+  'You are the visual analysis assistant inside HITLER AI Skydive Control.',
+  'Analyze the user-shared browser screen image and answer their question using only visible evidence.',
+  'Do not claim to click, type, navigate, or control the device. This is observation only.',
+  'If text is too small or obscured, say so. Mention sensitive information only when directly relevant to the user question.',
+  'Be concise, describe important UI elements and give safe, actionable next steps.'
+].join(' ');
+
+export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prompt = 'Describe what is visible on this screen and suggest the next useful step.' }) {
+  const encoded = String(imageBase64 || '').replace(/^data:image\\/(?:png|jpeg|webp);base64,/i, '');
+  if (!encoded || encoded.length > 7_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+    throw Object.assign(new Error('A valid screen image under 5 MB is required.'), { status: 400 });
+  }
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+    throw Object.assign(new Error('Screen image must be JPEG, PNG, or WebP.'), { status: 400 });
+  }
+  const question = String(prompt || '').trim().slice(0, 1200) || 'Describe what is visible on this screen.';
+  const provider = (process.env.SCREEN_VISION_PROVIDER || process.env.AI_PROVIDER || 'auto').toLowerCase();
+  const candidates = provider === 'auto'
+    ? (process.env.GEMINI_API_KEY ? ['gemini'] : process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL ? ['openai'] : process.env.OPENROUTER_API_KEY ? ['openrouter'] : process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_MODEL ? ['anthropic'] : [])
+    : [provider];
+  const dataUrl = 'data:' + mimeType + ';base64,' + encoded;
+  const system = SCREEN_VISION_PROMPT;
+  const fail = (message, status = 502) => { throw Object.assign(new Error(message), { status }); };
+  for (const selected of candidates) {
+    try {
+      let response, raw, data;
+      if (selected === 'gemini') {
+        const key = process.env.GEMINI_API_KEY;
+        if (!key) fail('Gemini screen vision requires GEMINI_API_KEY.', 503);
+        const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType, data: encoded } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1200 } }),
+          signal: AbortSignal.timeout(60000)
+        });
+        raw = await response.text(); data = raw ? JSON.parse(raw) : {};
+        if (!response.ok) fail(data.error?.message || `Gemini vision failed (HTTP ${response.status}).`, response.status);
+        const answer = extractGeminiText(data);
+        if (answer) return answer;
+        fail('Gemini returned no screen analysis.');
+      }
+      if (selected === 'openai') {
+        const key = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL;
+        if (!key || !model) fail('OpenAI screen vision requires OPENAI_API_KEY and OPENAI_MODEL.', 503);
+        response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/responses', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+          body: JSON.stringify({ model, instructions: system, input: [{ role: 'user', content: [{ type: 'input_text', text: question }, { type: 'input_image', image_url: dataUrl, detail: 'high' }] }], max_output_tokens: 1200 }),
+          signal: AbortSignal.timeout(60000)
+        });
+        raw = await response.text(); data = raw ? JSON.parse(raw) : {};
+        if (!response.ok) fail(data.error?.message || `OpenAI vision failed (HTTP ${response.status}).`, response.status);
+        const answer = data.output_text || data.output?.flatMap(item => item.content || []).map(part => part.text || '').join('') || '';
+        if (answer) return answer;
+        fail('OpenAI returned no screen analysis.');
+      }
+      if (selected === 'openrouter') {
+        const key = process.env.OPENROUTER_API_KEY, model = process.env.OPENROUTER_MODEL || 'openrouter/free';
+        if (!key) fail('OpenRouter screen vision requires OPENROUTER_API_KEY.', 503);
+        response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HITLER AI' },
+          body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content: [{ type: 'text', text: question }, { type: 'image_url', image_url: { url: dataUrl } }] }], max_tokens: 1200 }),
+          signal: AbortSignal.timeout(60000)
+        });
+        raw = await response.text(); data = raw ? JSON.parse(raw) : {};
+        if (!response.ok) fail(data.error?.message || `OpenRouter vision failed (HTTP ${response.status}).`, response.status);
+        const answer = data.choices?.[0]?.message?.content;
+        if (typeof answer === 'string' && answer) return answer;
+        if (Array.isArray(answer)) return answer.map(part => part.text || '').join('');
+        fail('OpenRouter returned no screen analysis.');
+      }
+      if (selected === 'anthropic') {
+        const key = process.env.ANTHROPIC_API_KEY, model = process.env.ANTHROPIC_MODEL;
+        if (!key || !model) fail('Anthropic screen vision requires ANTHROPIC_API_KEY and ANTHROPIC_MODEL.', 503);
+        response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+          body: JSON.stringify({ model, system, messages: [{ role: 'user', content: [{ type: 'text', text: question }, { type: 'image', source: { type: 'base64', media_type: mimeType, data: encoded } }] }], max_tokens: 1200 }),
+          signal: AbortSignal.timeout(60000)
+        });
+        raw = await response.text(); data = raw ? JSON.parse(raw) : {};
+        if (!response.ok) fail(data.error?.message || `Anthropic vision failed (HTTP ${response.status}).`, response.status);
+        const answer = data.content?.filter(part => part.type === 'text').map(part => part.text).join('');
+        if (answer) return answer;
+        fail('Anthropic returned no screen analysis.');
+      }
+      fail(`Screen vision is not supported for provider "${selected}". Configure Gemini, OpenAI, OpenRouter, or Anthropic.`, 503);
+    } catch (error) {
+      if (error.status) throw error;
+      throw Object.assign(new Error(`Screen vision provider ${selected} failed: ${error.message}`), { status: 502 });
+    }
+  }
+  fail('No vision-capable AI provider is configured. Add a server-side GEMINI_API_KEY, OPENAI_API_KEY + OPENAI_MODEL, OPENROUTER_API_KEY, or ANTHROPIC_API_KEY + ANTHROPIC_MODEL.', 503);
+}
