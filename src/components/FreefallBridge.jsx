@@ -27,7 +27,8 @@ export default function FreefallBridge({notify=()=>{}}){
   <label className="freefall-label" htmlFor="freefall-task">Task to preview</label>
   <textarea id="freefall-task" className="freefall-task" value={task} onChange={e=>setTask(e.target.value)} maxLength={2000} placeholder="Example: Find the browser settings page and show me where downloads are configured."/>
   <button className="skydive-primary" onClick={run} disabled={loading||!status?.connected||!status?.capabilities?.runTask||!task.trim()}><Play size={15}/> Preview task (dry-run)</button>
-  {preview&&<img className="freefall-preview" src={preview} alt="Latest Freefall screen observation"/>}\n  <pre className="freefall-output">{loading?'Working…':output}</pre>
+  {preview&&<img className="freefall-preview" src={preview} alt="Latest Freefall screen observation"/>}
+  <pre className="freefall-output">{loading?'Working…':output}</pre>
   <div className="freefall-safety"><ShieldCheck size={16}/><span>HITLER AI always sends <b>dry-run</b> tasks. It cannot enable Drive mode or bypass Freefall's confirmation prompts. Screen frames and task text are sent to the model provider configured in Freefall.</span></div>
  </div>;
 }
