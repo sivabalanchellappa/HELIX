@@ -17,6 +17,10 @@ The supplied 4-minute screen recording shows a dark mobile-first product with:
 
 The web app preserves the neon HUD visual language and provides responsive desktop/mobile navigation. The video is treated as the product reference; platform-only features such as actual remote desktop control are not claimed as implemented by this web package.
 
+## GPT-6.3 Astra provider (optional)
+
+HITLER AI includes an opt-in server-side GPT-6.3 Astra adapter through the OpenAI Responses API. Existing personas, AGENTX orchestration, Firebase authentication, local inference and other providers remain intact. See [GPT-6.3 Astra setup and platform scope](docs/GPT_6_3_ASTRA.md). Astra is not enabled by default; configure `AI_PROVIDER=astra` and a server-only `OPENAI_API_KEY` after reviewing API billing and running the tests.
+
 ## Stack
 
 - React 18 + Vite + JavaScript
@@ -194,6 +198,20 @@ API endpoints:
 
 See **docs/AGENTX_ARCHITECTURE.md** for architecture, workflow states, data model and safety boundaries.
 
+## Browser website screen vision
+
+The Skydive Control website includes browser-native screen sharing and one-frame AI visual analysis. Users explicitly choose a tab/window/screen through the browser permission dialog; only a still frame is sent to the authenticated `/api/vision` endpoint when the user presses Analyze. The backend supports configured Gemini, OpenAI, OpenRouter, or Anthropic vision models. No model API key is exposed to the browser, and the web page does not automate operating-system input.
+
+See [docs/FREEFALL_INTEGRATION.md](docs/FREEFALL_INTEGRATION.md) for browser and desktop setup details.
+
+## Freefall desktop computer-use bridge
+
+Skydive Control now includes an optional [Freefall](https://github.com/walidboulanouar/freefall) integration through its authenticated local MCP-over-HTTP interface. It can check the desktop connection, request a screen observation, submit a dry-run task and stop a running task. The Freefall client remains a separately installed desktop companion; it is not bundled into this repository.
+
+See [docs/FREEFALL_INTEGRATION.md](docs/FREEFALL_INTEGRATION.md) for Windows, macOS and Linux setup. The MCP endpoint must remain bound to `127.0.0.1`; its bearer token stays in the Electron main process environment and is not exposed to the browser renderer. HITLER AI hard-codes task previews to `dry-run` and does not enable Freefall Drive mode.
+
+Freefall currently targets desktop macOS, Windows and Linux. Android continues to support the existing browser voice and camera hand-tracking experience, but this Freefall integration does not provide Android operating-system control.
+
 ## API
 
 - `GET /api/health`
@@ -245,3 +263,6 @@ After setting environment variables, redeploy the backend and verify:
 4. Test Five-AI Council and the AGENTX plan → approval → specialist → review flow.
 
 OpenAI API access and ChatGPT subscriptions are billed separately. The per-instance request cap is a basic safeguard; use a shared rate-limit store and per-user token/cost budgets before scaling to multiple server instances. Keep Firebase authentication enabled. Never commit a real API key or service-account credential.
+## Android phone-hosted AI server
+
+The feature branch includes a Termux setup for running Qwen3.5 4B locally on an Android phone, with the existing Express API and a Cloudflare Tunnel for authenticated remote access. See [docs/MOBILE_HOSTED_SERVER.md](docs/MOBILE_HOSTED_SERVER.md) for the exact setup, Firebase Admin credential handling, remote tunnel configuration, and Vercel frontend connection steps. This is an optional mobile-hosted deployment; it does not change the production branch.

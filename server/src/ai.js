@@ -98,6 +98,188 @@ async function generate(system, messages) {
   } finally {
     clearTimeout(timeout);
   }
+function lastPrompt(messages) {
+  return String(messages?.[messages.length - 1]?.content || '').toLowerCase();
+}
+function providerChain(system, messages, providerOverride) {
+  const requested = (providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
+  if (requested !== 'auto') {
+    // Keep Astra as the primary/reference provider. Qwen/Ollama is an opt-in
+    // runtime fallback only when Astra has no credential; never use it when
+    // an Astra key is present, so Astra benchmark runs remain unchanged.
+    if (requested === 'astra' && !process.env.OPENAI_API_KEY &&
+        (process.env.AI_FALLBACK_PROVIDER || '').toLowerCase() === 'ollama' &&
+        process.env.OLLAMA_MODEL) return ['ollama'];
+    return [requested];
+  }
+  const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
+  const available = ['openrouter','ollama','openai','anthropic','gemini'].filter(p => {
+    if (p === 'openrouter') return !!process.env.OPENROUTER_API_KEY;
+    if (p === 'ollama') return !!process.env.OLLAMA_MODEL && (!!process.env.OLLAMA_API_KEY || !/^https:\/\//i.test(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1'));
+    if (p === 'openai') return !!process.env.OPENAI_API_KEY && !!process.env.OPENAI_MODEL;
+    if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY && !!process.env.ANTHROPIC_MODEL;
+    return !!process.env.GEMINI_API_KEY;
+  });
+  const preferred = /\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\b/.test(prompt)
+    ? ['openrouter','ollama','openai','anthropic','gemini']
+    : /\b(legal|contract|policy|finance|financial|research|long-form|analysis|source|citation)\b/.test(prompt)
+      ? ['openrouter','anthropic','openai','ollama','gemini']
+      : ['openrouter','gemini','ollama','openai','anthropic'];
+  return [...preferred.filter(p => available.includes(p))];
+}
+function extractGeminiText(data) {
+  return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+}
+async function generateGemini(system, messages) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw Object.assign(new Error('Gemini is not configured. Add GEMINI_API_KEY in your deployment environment.'), { status: 503 });
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0, 12000) }] }));
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.7, maxOutputTokens: 4096 } })
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`Gemini returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `Gemini API request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = extractGeminiText(data);
+  if (!answer) throw Object.assign(new Error('Gemini returned no text content.'), { status: 502 });
+  return answer;
+}
+async function generateAstra(system, messages) {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw Object.assign(new Error('GPT-6.3 Astra requires OPENAI_API_KEY.'), { status: 503 });
+  const model = process.env.ASTRA_MODEL || 'gpt-6.3-astra';
+  const allowedEfforts = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
+  const configuredEffort = (process.env.ASTRA_REASONING_EFFORT || 'medium').toLowerCase();
+  const effort = allowedEfforts.has(configuredEffort) ? configuredEffort : 'medium';
+  const input = [
+    { role: 'system', content: String(system || '').slice(0, 12000) },
+    ...messages.slice(-16).map(m => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: String(m.content || '').slice(0, 12000)
+    }))
+  ];
+  const response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 180000)),
+    body: JSON.stringify({
+      model,
+      reasoning: { effort },
+      input,
+      max_output_tokens: Number(process.env.ASTRA_MAX_OUTPUT_TOKENS || 4096)
+    })
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; }
+  catch { throw Object.assign(new Error(`GPT-6.3 Astra returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `GPT-6.3 Astra request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = data.output_text || data.output?.flatMap(item => item.content || [])
+    .filter(part => part.type === 'output_text' || typeof part.text === 'string')
+    .map(part => part.text || '').join('') || '';
+  if (!answer) throw Object.assign(new Error('GPT-6.3 Astra returned no text content.'), { status: 502 });
+  return answer;
+}
+async function generateOpenAI(system, messages) {
+  const key = process.env.OPENAI_API_KEY;
+  const model = process.env.OPENAI_MODEL;
+  if (!key || !model) throw Object.assign(new Error('OpenAI routing requires OPENAI_API_KEY and OPENAI_MODEL.'), { status: 503 });
+  const input = messages.map(m => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${String(m.content || '').slice(0, 12000)}`).join('\n\n');
+  const response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/responses', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model, instructions: system, input, max_output_tokens: 4096 })
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`OpenAI returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `OpenAI API request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = data.output_text || data.output?.flatMap(item => item.content || []).map(part => part.text || '').join('') || '';
+  if (!answer) throw Object.assign(new Error('OpenAI returned no text content.'), { status: 502 });
+  return answer;
+}
+async function generateOpenRouter(system, messages) {
+  const key = process.env.OPENROUTER_API_KEY;
+  const model = process.env.OPENROUTER_MODEL || 'openrouter/free';
+  if (!key) throw Object.assign(new Error('OpenRouter requires OPENROUTER_API_KEY.'), { status: 503 });
+  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HITLER AI' },
+    signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 90000)),
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }))], temperature: 0.4, max_tokens: 4096 })
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`OpenRouter returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `OpenRouter request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = data.choices?.[0]?.message?.content || '';
+  if (!answer) throw Object.assign(new Error('OpenRouter returned no text content.'), { status: 502 });
+  return answer;
+}
+async function generateOllama(system, messages) {
+  const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\/+$/, '');
+  const model = process.env.OLLAMA_MODEL;
+  if (!model) throw Object.assign(new Error('Ollama requires OLLAMA_MODEL. Install Ollama and pull a model, or configure a hosted OpenAI-compatible endpoint.'), { status: 503 });
+  const headers = { 'Content-Type': 'application/json' };
+  if (process.env.OLLAMA_API_KEY) headers.Authorization = `Bearer ${process.env.OLLAMA_API_KEY}`;
+  const input = [{ role: 'system', content: String(system || '').slice(0, 3500) }, ...messages.slice(-5).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(-1600) }))];
+  let response;
+  try {
+    response = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST', headers, signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 90000)),
+      body: JSON.stringify({ model, messages: input, temperature: 0.4, max_tokens: Number(process.env.OLLAMA_MAX_TOKENS || 1024), stream: false })
+    });
+  } catch (error) {
+    throw Object.assign(new Error(`Ollama endpoint unavailable at ${baseUrl}. Local Ollama works only when the API server runs on the same machine; Vercel cannot access your PC's localhost. ${error.message}`), { status: 503 });
+  }
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`Ollama returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `Ollama request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = data.choices?.[0]?.message?.content || '';
+  if (!answer) throw Object.assign(new Error('Ollama returned no text content.'), { status: 502 });
+  return answer;
+}
+async function generateAnthropic(system, messages) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  const model = process.env.ANTHROPIC_MODEL;
+  if (!key || !model) throw Object.assign(new Error('Anthropic routing requires ANTHROPIC_API_KEY and ANTHROPIC_MODEL.'), { status: 503 });
+  const input = messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }));
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model, system, messages: input, max_tokens: 4096 })
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { throw Object.assign(new Error(`Anthropic returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `Anthropic API request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = data.content?.filter(part => part.type === 'text').map(part => part.text).join('') || '';
+  if (!answer) throw Object.assign(new Error('Anthropic returned no text content.'), { status: 502 });
+  return answer;
+}
+async function generate(system, messages, providerOverride) {
+  if (!providerOverride && process.env.AI_PROVIDER === 'vertex') {
+    const { VertexAI } = await import('@google-cloud/vertexai');
+    const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
+    const model = vertex.getGenerativeModel({ model: process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
+    const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0, 12000) }] }));
+    const result = await model.generateContent({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 4096 } });
+    return result.response.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'No response was returned.';
+  }
+  const chain = providerChain(system, messages, providerOverride);
+  if (!chain.length) throw Object.assign(new Error('No AI provider is configured. Set OPENROUTER_API_KEY for hosted free-model routing, configure a hosted Ollama-compatible endpoint, or add another server-side provider credential.'), { status: 503 });
+  const providers = { astra: generateAstra, openrouter: generateOpenRouter, ollama: generateOllama, gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
+  const failures = [];
+  for (const provider of chain) {
+    try { return await providers[provider](system, messages); }
+    catch (error) {
+      failures.push(`${provider}: ${error.message}`);
+      if (providerOverride || (process.env.AI_PROVIDER || 'auto') !== 'auto') break;
+    }
+  }
+  throw Object.assign(new Error(`All configured AI providers failed. ${failures.join(' | ')}`), { status: 502 });
 }
 export function getAIStatus() {
   const cfg = providerConfig();
@@ -116,7 +298,20 @@ export async function chat({messages,agent='Head',mode='balanced',prompt}) {
 }
 export async function council(prompt,mode='deep') {
   const names=['Vision','Ultron','Jarvis','Friday','Edith'];
-  const turns=await Promise.all(names.map(async name=>({name,answer:await generate(`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`,[{role:'user',content:prompt}])})));
+  const providerPool=providerChain('multi-agent council', [{role:'user',content:prompt}]);
+  // A single mobile-hosted model should not receive five simultaneous generations.
+  // Sequential turns avoid memory spikes, thermal throttling and request contention.
+  const turns=[];
+  for (let index=0; index<names.length; index++) {
+    const name=names[index];
+    const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`;
+    const input=[{role:'user',content:prompt}];
+    const preferred=providerPool.length?providerPool[index % providerPool.length]:undefined;
+    let answer;
+    try { answer=await generate(system,input,preferred); }
+    catch { answer=await generate(system,input); }
+    turns.push({name,provider:preferred || (process.env.AI_PROVIDER || 'auto'),answer});
+  }
   const synthesis=await generate(`${personas.Head}\nSynthesize the five specialist perspectives into a single executive answer. Identify consensus, disagreements, risks, and a prioritized action plan.`,[
     {role:'user',content:`User request: ${prompt}\n\nSpecialist perspectives:\n${turns.map(t=>`## ${t.name}\n${t.answer}`).join('\n\n')}`}
   ]);
@@ -208,4 +403,108 @@ export async function reviewAgentX({ objective, plan, outputs, mode = 'deep' }) 
   const revisionTargets = Array.isArray(parsed.revisionTargets) ? parsed.revisionTargets.filter(v => allowed.has(v)) : [];
   const decision = parsed.decision === 'approved' && score >= 80 ? 'approved' : 'revise';
   return { score, decision, summary: cleanText(parsed.summary, 'Supervisor review completed.', 1200), issues, revisionTargets: decision === 'revise' ? (revisionTargets.length ? revisionTargets : ['Documentation']) : [] };
+}
+
+
+const SCREEN_VISION_PROMPT = [
+  'You are the visual analysis assistant inside HITLER AI Skydive Control.',
+  'Analyze the user-shared browser screen image and answer their question using only visible evidence.',
+  'Do not claim to click, type, navigate, or control the device. This is observation only.',
+  'If text is too small or obscured, say so. Mention sensitive information only when directly relevant to the user question.',
+  'Be concise, describe important UI elements and give safe, actionable next steps.'
+].join(' ');
+
+export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prompt = 'Describe what is visible on this screen and suggest the next useful step.' }) {
+  const encoded = String(imageBase64 || '').replace(/^data:image\/(?:png|jpeg|webp);base64,/i, '');
+  if (!encoded || encoded.length > 5_500_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+    throw Object.assign(new Error('A valid screen image under 4 MB is required.'), { status: 400 });
+  }
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+    throw Object.assign(new Error('Screen image must be JPEG, PNG, or WebP.'), { status: 400 });
+  }
+  const question = String(prompt || '').trim().slice(0, 1200) || 'Describe what is visible on this screen.';
+  const provider = (process.env.SCREEN_VISION_PROVIDER || process.env.AI_PROVIDER || 'auto').toLowerCase();
+  const candidates = provider === 'auto'
+    ? (process.env.AI_PROVIDER === 'vertex' ? ['vertex'] : process.env.GEMINI_API_KEY ? ['gemini'] : process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL ? ['openai'] : process.env.OPENROUTER_API_KEY ? ['openrouter'] : process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_MODEL ? ['anthropic'] : [])
+    : [provider];
+  const dataUrl = 'data:' + mimeType + ';base64,' + encoded;
+  const system = SCREEN_VISION_PROMPT;
+  const fail = (message, status = 502) => { throw Object.assign(new Error(message), { status }); };
+  for (const selected of candidates) {
+    try {
+      let response, raw, data;
+      if (selected === 'vertex') {
+        const { VertexAI } = await import('@google-cloud/vertexai');
+        const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
+        const model = vertex.getGenerativeModel({ model: process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
+        const result = await model.generateContent({ contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType, data: encoded } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1200 } });
+        const answer = result.response.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '';
+        if (answer) return answer;
+        fail('Vertex AI returned no screen analysis.');
+      }
+      if (selected === 'gemini') {
+        const key = process.env.GEMINI_API_KEY;
+        if (!key) fail('Gemini screen vision requires GEMINI_API_KEY.', 503);
+        const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType, data: encoded } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1200 } }),
+          signal: AbortSignal.timeout(60000)
+        });
+        raw = await response.text(); data = raw ? JSON.parse(raw) : {};
+        if (!response.ok) fail(data.error?.message || `Gemini vision failed (HTTP ${response.status}).`, response.status);
+        const answer = extractGeminiText(data);
+        if (answer) return answer;
+        fail('Gemini returned no screen analysis.');
+      }
+      if (selected === 'openai') {
+        const key = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL;
+        if (!key || !model) fail('OpenAI screen vision requires OPENAI_API_KEY and OPENAI_MODEL.', 503);
+        response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/responses', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+          body: JSON.stringify({ model, instructions: system, input: [{ role: 'user', content: [{ type: 'input_text', text: question }, { type: 'input_image', image_url: dataUrl, detail: 'high' }] }], max_output_tokens: 1200 }),
+          signal: AbortSignal.timeout(60000)
+        });
+        raw = await response.text(); data = raw ? JSON.parse(raw) : {};
+        if (!response.ok) fail(data.error?.message || `OpenAI vision failed (HTTP ${response.status}).`, response.status);
+        const answer = data.output_text || data.output?.flatMap(item => item.content || []).map(part => part.text || '').join('') || '';
+        if (answer) return answer;
+        fail('OpenAI returned no screen analysis.');
+      }
+      if (selected === 'openrouter') {
+        const key = process.env.OPENROUTER_API_KEY, model = process.env.OPENROUTER_MODEL || 'openrouter/free';
+        if (!key) fail('OpenRouter screen vision requires OPENROUTER_API_KEY.', 503);
+        response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HITLER AI' },
+          body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content: [{ type: 'text', text: question }, { type: 'image_url', image_url: { url: dataUrl } }] }], max_tokens: 1200 }),
+          signal: AbortSignal.timeout(60000)
+        });
+        raw = await response.text(); data = raw ? JSON.parse(raw) : {};
+        if (!response.ok) fail(data.error?.message || `OpenRouter vision failed (HTTP ${response.status}).`, response.status);
+        const answer = data.choices?.[0]?.message?.content;
+        if (typeof answer === 'string' && answer) return answer;
+        if (Array.isArray(answer)) return answer.map(part => part.text || '').join('');
+        fail('OpenRouter returned no screen analysis.');
+      }
+      if (selected === 'anthropic') {
+        const key = process.env.ANTHROPIC_API_KEY, model = process.env.ANTHROPIC_MODEL;
+        if (!key || !model) fail('Anthropic screen vision requires ANTHROPIC_API_KEY and ANTHROPIC_MODEL.', 503);
+        response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+          body: JSON.stringify({ model, system, messages: [{ role: 'user', content: [{ type: 'text', text: question }, { type: 'image', source: { type: 'base64', media_type: mimeType, data: encoded } }] }], max_tokens: 1200 }),
+          signal: AbortSignal.timeout(60000)
+        });
+        raw = await response.text(); data = raw ? JSON.parse(raw) : {};
+        if (!response.ok) fail(data.error?.message || `Anthropic vision failed (HTTP ${response.status}).`, response.status);
+        const answer = data.content?.filter(part => part.type === 'text').map(part => part.text).join('');
+        if (answer) return answer;
+        fail('Anthropic returned no screen analysis.');
+      }
+      fail(`Screen vision is not supported for provider "${selected}". Configure Gemini, OpenAI, OpenRouter, or Anthropic.`, 503);
+    } catch (error) {
+      if (error.status) throw error;
+      throw Object.assign(new Error(`Screen vision provider ${selected} failed: ${error.message}`), { status: 502 });
+    }
+  }
+  fail('No vision-capable AI provider is configured. Add a server-side GEMINI_API_KEY, OPENAI_API_KEY + OPENAI_MODEL, OPENROUTER_API_KEY, or ANTHROPIC_API_KEY + ANTHROPIC_MODEL.', 503);
 }

@@ -3,6 +3,7 @@ import { Activity, ArrowDown, ArrowRight, Bot, Check, CheckCircle2, Circle, Clip
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { deleteAgentTask, loadAgentTasks, saveAgentTask } from '../lib/agentxWorkspace';
+import { apiUrl } from '../lib/apiBase';
 
 const STAGES = [
   { id: 'research', agent: 'Researcher', title: 'Research & evidence', icon: FlaskConical, color: '#7dd3fc' },
@@ -16,7 +17,7 @@ const localKey = uid => 'hitler-ai-agentx-' + (uid || 'guest');
 async function callAgentX(path, payload, getAuthToken) {
   const token = await getAuthToken?.();
   if (!token) throw new Error('Your sign-in session is unavailable. Sign in again and retry.');
-  const response = await fetch(path, {
+  const response = await fetch(apiUrl(path), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
     body: JSON.stringify(payload)
