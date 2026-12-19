@@ -11,6 +11,93 @@ const modes = {
   balanced: 'Balance completeness with clarity. Use headings and examples where useful.',
   deep: 'Reason rigorously, surface assumptions and edge cases, and provide a thorough actionable result.'
 };
+function providerConfig() {
+  const provider = (process.env.AI_PROVIDER || "vertex").toLowerCase();
+  if (provider === "astra" || provider === "openai") {
+    return {
+      provider: "astra",
+      model: process.env.ASTRA_MODEL || "gpt-6.3-astra",
+      configured: Boolean(process.env.OPENAI_API_KEY),
+      reasoningEffort: process.env.ASTRA_REASONING_EFFORT || "medium",
+      maxOutputTokens: Math.min(128000, Math.max(256, Number.isFinite(Number(process.env.ASTRA_MAX_OUTPUT_TOKENS)) && process.env.ASTRA_MAX_OUTPUT_TOKENS ? Number(process.env.ASTRA_MAX_OUTPUT_TOKENS) : 4096))
+    };
+  }
+  if (provider === "vertex") return {
+    provider, model: process.env.VERTEX_MODEL || "gemini-2.5-flash",
+    configured: Boolean(process.env.GOOGLE_CLOUD_PROJECT || process.env.GOOGLE_APPLICATION_CREDENTIALS)
+  };
+  return { provider: "gemini", model: process.env.GEMINI_MODEL || "gemini-2.5-flash", configured: Boolean(process.env.GEMINI_API_KEY) };
+}
+
+function safeProviderError(data, fallback) {
+  const message = data?.error?.message || data?.message;
+  return typeof message === "string" ? message.slice(0, 500) : fallback;
+}
+
+async function generate(system, messages) {
+  const cfg = providerConfig();
+  const timeoutMs = Math.min(180000, Math.max(10000, Number(process.env.AI_REQUEST_TIMEOUT_MS || 90000)));
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    if (cfg.provider === "astra") {
+      const key = process.env.OPENAI_API_KEY;
+      if (!key) throw Object.assign(new Error("GPT-6.3 Astra is not configured. Add OPENAI_API_KEY to the backend environment."), { status: 503 });
+      const effort = process.env.ASTRA_REASONING_EFFORT || "medium";
+      if (!["low", "medium", "high", "xhigh", "max"].includes(effort)) {
+        throw Object.assign(new Error("ASTRA_REASONING_EFFORT must be low, medium, high, xhigh, or max."), { status: 500 });
+      }
+      const input = messages.map(m => ({
+        role: m.role === "assistant" ? "assistant" : "user",
+        content: String(m.content || "").slice(0, 20000)
+      }));
+      const response = await fetch((process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "") + "/responses", {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: cfg.model,
+          instructions: system,
+          input,
+          reasoning: { effort },
+          max_output_tokens: cfg.maxOutputTokens
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const status = response.status === 401 || response.status === 403 ? 502 : response.status === 429 ? 503 : 502;
+        throw Object.assign(new Error(safeProviderError(data, "OpenAI Responses API request failed (" + response.status + ").")), { status });
+      }
+      const text = data.output_text || (data.output || []).flatMap(item => item.content || []).filter(item => item.type === "output_text").map(item => item.text).join("\n");
+      if (!text) throw Object.assign(new Error("Astra returned no text output. Check the model response and output token limit."), { status: 502 });
+      return text;
+    }
+
+    if (cfg.provider === "vertex") {
+      const { VertexAI } = await import("@google-cloud/vertexai");
+      const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT, location: process.env.VERTEX_LOCATION || "asia-south1" });
+      const model = vertex.getGenerativeModel({ model: cfg.model, systemInstruction: { parts: [{ text: system }] } });
+      const contents = messages.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content || "").slice(0, 20000) }] }));
+      const result = await model.generateContent({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 4096 } });
+      return result.response.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "No response was returned.";
+    }
+
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) throw Object.assign(new Error("Gemini is not configured. Add GEMINI_API_KEY in your backend environment."), { status: 503 });
+    const contents = messages.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content || "").slice(0, 20000) }] }));
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + cfg.model + ":generateContent?key=" + key, {
+      method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.7, maxOutputTokens: 4096 } })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(safeProviderError(data, "Gemini API request failed (" + response.status + ").")), { status: response.status >= 500 ? 502 : response.status });
+    return data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "No response was returned.";
+  } catch (error) {
+    if (error.name === "AbortError") throw Object.assign(new Error("The AI provider timed out. Please retry with a shorter request."), { status: 504 });
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 function lastPrompt(messages) {
   return String(messages?.[messages.length - 1]?.content || '').toLowerCase();
 }
@@ -194,6 +281,16 @@ async function generate(system, messages, providerOverride) {
   }
   throw Object.assign(new Error(`All configured AI providers failed. ${failures.join(' | ')}`), { status: 502 });
 }
+export function getAIStatus() {
+  const cfg = providerConfig();
+  return {
+    provider: cfg.provider,
+    model: cfg.model,
+    configured: cfg.configured,
+    ...(cfg.provider === "astra" ? { reasoningEffort: cfg.reasoningEffort, maxOutputTokens: cfg.maxOutputTokens } : {})
+  };
+}
+
 export async function chat({messages,agent='Head',mode='balanced',prompt}) {
   const history=Array.isArray(messages)?messages.slice(-16):[];
   history.push({role:'user',content:prompt});

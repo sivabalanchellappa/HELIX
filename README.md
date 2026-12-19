@@ -239,6 +239,30 @@ npm run desktop:linux  # .AppImage (Linux)
 Output: `release/`. See `DESKTOP_APPS.md` for signing, cross-build and staging details. Installers are build configurations, not prebuilt binaries; macOS signing/notarization and Windows code signing require the respective publisher credentials.
 
 
+## GPT-6.3 Astra backend
+
+The backend supports GPT-6.3 Astra through the OpenAI Responses API while preserving the existing Vertex AI and Gemini provider paths. Set these variables in the server deployment environment (Cloud Run or Vercel), never in `VITE_*` variables or browser code:
+
+```env
+AI_PROVIDER=astra
+OPENAI_API_KEY=your_server_side_secret
+OPENAI_BASE_URL=https://api.openai.com/v1
+ASTRA_MODEL=gpt-6.3-astra
+ASTRA_REASONING_EFFORT=medium
+ASTRA_MAX_OUTPUT_TOKENS=4096
+AI_REQUEST_TIMEOUT_MS=90000
+AI_REQUESTS_PER_MINUTE=20
+```
+
+Supported reasoning effort values are `low`, `medium`, `high`, `xhigh`, and `max`. Astra requests use the Responses API and do not send sampling temperature parameters. The server exposes `GET /api/ai/status` to report the configured provider/model and whether the required server-side credential is present; it never returns the key.
+
+After setting environment variables, redeploy the backend and verify:
+1. `GET /api/health` reports `ai.provider: "astra"`.
+2. `GET /api/ai/status` reports `ready: true`.
+3. Sign in and send a short prompt through `POST /api/chat`.
+4. Test Five-AI Council and the AGENTX plan → approval → specialist → review flow.
+
+OpenAI API access and ChatGPT subscriptions are billed separately. The per-instance request cap is a basic safeguard; use a shared rate-limit store and per-user token/cost budgets before scaling to multiple server instances. Keep Firebase authentication enabled. Never commit a real API key or service-account credential.
 ## Android phone-hosted AI server
 
 The feature branch includes a Termux setup for running Qwen3.5 4B locally on an Android phone, with the existing Express API and a Cloudflare Tunnel for authenticated remote access. See [docs/MOBILE_HOSTED_SERVER.md](docs/MOBILE_HOSTED_SERVER.md) for the exact setup, Firebase Admin credential handling, remote tunnel configuration, and Vercel frontend connection steps. This is an optional mobile-hosted deployment; it does not change the production branch.
