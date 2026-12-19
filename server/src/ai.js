@@ -16,7 +16,15 @@ function lastPrompt(messages) {
 }
 function providerChain(system, messages, providerOverride) {
   const requested = (providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
-  if (requested !== 'auto') return [requested];
+  if (requested !== 'auto') {
+    // Keep Astra as the primary/reference provider. Qwen/Ollama is an opt-in
+    // runtime fallback only when Astra has no credential; never use it when
+    // an Astra key is present, so Astra benchmark runs remain unchanged.
+    if (requested === 'astra' && !process.env.OPENAI_API_KEY &&
+        (process.env.AI_FALLBACK_PROVIDER || '').toLowerCase() === 'ollama' &&
+        process.env.OLLAMA_MODEL) return ['ollama'];
+    return [requested];
+  }
   const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
   const available = ['openrouter','ollama','openai','anthropic','gemini'].filter(p => {
     if (p === 'openrouter') return !!process.env.OPENROUTER_API_KEY;
