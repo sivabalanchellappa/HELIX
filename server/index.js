@@ -70,7 +70,9 @@ function providerStatus() {
           : provider === 'openrouter' ? (process.env.OPENROUTER_MODEL || 'openrouter/free')
             : provider === 'openai' ? (process.env.OPENAI_MODEL || 'unconfigured')
               : provider === 'anthropic' ? (process.env.ANTHROPIC_MODEL || 'unconfigured') : 'automatic';
-  return { provider, model, configured };
+  const fallbackProvider = String(process.env.AI_FALLBACK_PROVIDER || '').toLowerCase();
+  const fallbackConfigured = fallbackProvider === 'ollama' && Boolean(process.env.OLLAMA_MODEL);
+  return { provider, model, configured, fallbackProvider: fallbackProvider || null, fallbackConfigured };
 }
 
 app.get('/api/health', (_req, res) => {
