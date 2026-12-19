@@ -422,6 +422,16 @@ fun SettingsScreen(
                                     tag = "settings_choose_voice_button"
                                 )
                                 HorizontalDivider(color = dividerColor, thickness = 0.8.dp)
+                                SettingsActionRow(
+                                    icon = Icons.Outlined.AdminPanelSettings,
+                                    title = "Skydive device control",
+                                    subtitle = "Enable accessibility permission for gestures and navigation",
+                                    onClick = {
+                                        runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                                    },
+                                    tag = "settings_skydive_accessibility"
+                                )
+                                HorizontalDivider(color = dividerColor, thickness = 0.8.dp)
                                 SettingsToggleRow(
                                     icon = Icons.Outlined.Vibration,
                                     title = "Haptic feedback",

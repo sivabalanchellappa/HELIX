@@ -3,23 +3,49 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
-import { chat, council, planAgentX, runAgentXAgent, reviewAgentX } from './src/ai.js';
+import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen } from './src/ai.js';
 import { initializeApp, applicationDefault, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 if (!getApps().length) initializeApp({ credential: applicationDefault(), projectId: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744' });
-const requireFirebaseUser = async (req,res,next) => { try { const token=(req.headers.authorization||'').replace(/^Bearer\s+/i,''); if(!token) return res.status(401).json({error:'Sign in is required.'}); req.firebaseUser=await getAuth().verifyIdToken(token); next(); } catch { return res.status(401).json({error:'Your session is invalid or expired. Please sign in again.'}); } };
+const userRequestWindows = new Map();
+const requireFirebaseUser = async (req,res,next) => {
+  try {
+    const token=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
+    if(!token) return res.status(401).json({error:'Sign in is required.'});
+    req.firebaseUser=await getAuth().verifyIdToken(token);
+    const now=Date.now();
+    const window=userRequestWindows.get(req.firebaseUser.uid);
+    if(!window || now-window.startedAt >= 15*60*1000) {
+      userRequestWindows.set(req.firebaseUser.uid,{startedAt:now,count:1});
+    } else if(window.count >= 180) {
+      return res.status(429).json({error:'Request limit reached. Wait a few minutes and try again.'});
+    } else {
+      window.count++;
+    }
+    next();
+  } catch {
+    return res.status(401).json({error:'Your session is invalid or expired. Please sign in again.'});
+  }
+};
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') || true }));
-app.use(express.json({ limit: '1mb' }));
-app.get('/api/health', (_req,res) => res.json({ ok:true, service:'hitler-ai-api', model:process.env.GEMINI_MODEL || 'gemini-2.5-flash' }));
+app.use(express.json({ limit: '6mb' }));
+app.get('/api/health', (_req,res) => res.json({ ok:true, service:'hitler-ai-mobile-api', provider:process.env.AI_PROVIDER || 'auto', model:process.env.OLLAMA_MODEL || process.env.OPENROUTER_MODEL || process.env.GEMINI_MODEL || 'unconfigured' }));
+app.post('/api/vision', requireFirebaseUser, async (req,res) => {
+  try {
+    const { imageBase64, mimeType, prompt } = req.body || {};
+    const answer = await analyzeScreen({ imageBase64, mimeType, prompt });
+    res.json({ answer, model: process.env.GEMINI_MODEL || process.env.OPENAI_MODEL || process.env.OPENROUTER_MODEL || process.env.ANTHROPIC_MODEL || 'configured-vision-model' });
+  } catch(e) { console.error(e); res.status(e.status || 500).json({ error: e.message || 'Screen analysis failed.' }); }
+});
 app.post('/api/chat', requireFirebaseUser, async (req,res) => {
   try {
     const { messages=[], agent='Head', mode='balanced', prompt='' } = req.body || {};
     if (!prompt.trim()) return res.status(400).json({error:'A prompt is required.'});
     const answer = await chat({messages,agent,mode,prompt});
-    res.json({answer,model:process.env.GEMINI_MODEL || 'gemini-2.5-flash'});
+    res.json({answer,model:process.env.OLLAMA_MODEL || process.env.OPENROUTER_MODEL || process.env.GEMINI_MODEL || 'local-model'});
   } catch(e) { console.error(e); res.status(e.status || 500).json({error:e.message || 'AI request failed.'}); }
 });
 app.post('/api/council', requireFirebaseUser, async (req,res) => {

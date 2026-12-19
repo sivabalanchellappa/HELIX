@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HITLER AI benchmark run record",
+  "type": "object",
+  "required": ["benchmark", "version", "model", "provider", "harness", "startedAt", "results"],
+  "properties": {
+    "benchmark": { "type": "string" },
+    "version": { "type": "string" },
+    "model": { "type": "string" },
+    "provider": { "enum": ["openai", "anthropic", "gemini", "vertex"] },
+    "reasoningEffort": { "type": ["string", "null"] },
+    "harness": { "type": "string" },
+    "promptHash": { "type": ["string", "null"] },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["taskId", "passed", "latencyMs"],
+        "properties": {
+          "taskId": { "type": "string" },
+          "passed": { "type": "boolean" },
+          "latencyMs": { "type": "number", "minimum": 0 },
+          "costUsd": { "type": ["number", "null"], "minimum": 0 },
+          "tokensIn": { "type": ["integer", "null"], "minimum": 0 },
+          "tokensOut": { "type": ["integer", "null"], "minimum": 0 },
+          "grader": { "type": "string" },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}

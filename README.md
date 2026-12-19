@@ -194,6 +194,20 @@ API endpoints:
 
 See **docs/AGENTX_ARCHITECTURE.md** for architecture, workflow states, data model and safety boundaries.
 
+## Browser website screen vision
+
+The Skydive Control website includes browser-native screen sharing and one-frame AI visual analysis. Users explicitly choose a tab/window/screen through the browser permission dialog; only a still frame is sent to the authenticated `/api/vision` endpoint when the user presses Analyze. The backend supports configured Gemini, OpenAI, OpenRouter, or Anthropic vision models. No model API key is exposed to the browser, and the web page does not automate operating-system input.
+
+See [docs/FREEFALL_INTEGRATION.md](docs/FREEFALL_INTEGRATION.md) for browser and desktop setup details.
+
+## Freefall desktop computer-use bridge
+
+Skydive Control now includes an optional [Freefall](https://github.com/walidboulanouar/freefall) integration through its authenticated local MCP-over-HTTP interface. It can check the desktop connection, request a screen observation, submit a dry-run task and stop a running task. The Freefall client remains a separately installed desktop companion; it is not bundled into this repository.
+
+See [docs/FREEFALL_INTEGRATION.md](docs/FREEFALL_INTEGRATION.md) for Windows, macOS and Linux setup. The MCP endpoint must remain bound to `127.0.0.1`; its bearer token stays in the Electron main process environment and is not exposed to the browser renderer. HITLER AI hard-codes task previews to `dry-run` and does not enable Freefall Drive mode.
+
+Freefall currently targets desktop macOS, Windows and Linux. Android continues to support the existing browser voice and camera hand-tracking experience, but this Freefall integration does not provide Android operating-system control.
+
 ## API
 
 - `GET /api/health`
@@ -219,3 +233,8 @@ npm run desktop:linux  # .AppImage (Linux)
 ```
 
 Output: `release/`. See `DESKTOP_APPS.md` for signing, cross-build and staging details. Installers are build configurations, not prebuilt binaries; macOS signing/notarization and Windows code signing require the respective publisher credentials.
+
+
+## Android phone-hosted AI server
+
+The feature branch includes a Termux setup for running Qwen3.5 4B locally on an Android phone, with the existing Express API and a Cloudflare Tunnel for authenticated remote access. See [docs/MOBILE_HOSTED_SERVER.md](docs/MOBILE_HOSTED_SERVER.md) for the exact setup, Firebase Admin credential handling, remote tunnel configuration, and Vercel frontend connection steps. This is an optional mobile-hosted deployment; it does not change the production branch.
