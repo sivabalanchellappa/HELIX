@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: hitler-ai-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AI_PROVIDER
+        value: astra
+      - key: ASTRA_MODEL
+        value: gpt-6.3-astra
+      - key: ASTRA_REASONING_EFFORT
+        value: medium
+      - key: ASTRA_MAX_OUTPUT_TOKENS
+        value: "4096"
+      - key: AI_REQUEST_TIMEOUT_MS
+        value: "90000"
+      - key: AI_REQUESTS_PER_15_MIN
+        value: "180"
+      - key: GOOGLE_CLOUD_PROJECT
+        value: gen-lang-client-0422625744
+      - key: CLIENT_ORIGIN
+        value: https://hitler-ai.vercel.app
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false

@@ -1,5 +1,12 @@
 import { chat } from '../server/src/ai.js';
 
+// This suite is the Astra reference benchmark. Never silently run it against
+// Qwen/Ollama when Astra credentials are missing.
+if ((process.env.AI_PROVIDER || 'auto').toLowerCase() === 'astra' && !process.env.OPENAI_API_KEY) {
+  console.error('Astra benchmark not run: OPENAI_API_KEY is not configured. Qwen fallback is intentionally excluded from Astra scores.');
+  process.exit(2);
+}
+
 const cases = [
   {
     id: 'math-exact',

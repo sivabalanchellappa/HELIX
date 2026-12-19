@@ -16,7 +16,15 @@ function lastPrompt(messages) {
 }
 function providerChain(system, messages, providerOverride) {
   const requested = (providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
-  if (requested !== 'auto') return [requested];
+  if (requested !== 'auto') {
+    // Keep Astra as the primary/reference provider. Qwen/Ollama is an opt-in
+    // runtime fallback only when Astra has no credential; never use it when
+    // an Astra key is present, so Astra benchmark runs remain unchanged.
+    if (requested === 'astra' && !process.env.OPENAI_API_KEY &&
+        (process.env.AI_FALLBACK_PROVIDER || '').toLowerCase() === 'ollama' &&
+        process.env.OLLAMA_MODEL) return ['ollama'];
+    return [requested];
+  }
   const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
   const available = ['openrouter','ollama','openai','anthropic','gemini'].filter(p => {
     if (p === 'openrouter') return !!process.env.OPENROUTER_API_KEY;
@@ -50,6 +58,42 @@ async function generateGemini(system, messages) {
   if (!response.ok) throw Object.assign(new Error(data.error?.message || `Gemini API request failed (HTTP ${response.status}).`), { status: response.status });
   const answer = extractGeminiText(data);
   if (!answer) throw Object.assign(new Error('Gemini returned no text content.'), { status: 502 });
+  return answer;
+}
+async function generateAstra(system, messages) {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw Object.assign(new Error('GPT-6.3 Astra requires OPENAI_API_KEY.'), { status: 503 });
+  const model = process.env.ASTRA_MODEL || 'gpt-6.3-astra';
+  const allowedEfforts = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
+  const configuredEffort = (process.env.ASTRA_REASONING_EFFORT || 'medium').toLowerCase();
+  const effort = allowedEfforts.has(configuredEffort) ? configuredEffort : 'medium';
+  const input = [
+    { role: 'system', content: String(system || '').slice(0, 12000) },
+    ...messages.slice(-16).map(m => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: String(m.content || '').slice(0, 12000)
+    }))
+  ];
+  const response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+    signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 180000)),
+    body: JSON.stringify({
+      model,
+      reasoning: { effort },
+      input,
+      max_output_tokens: Number(process.env.ASTRA_MAX_OUTPUT_TOKENS || 4096)
+    })
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; }
+  catch { throw Object.assign(new Error(`GPT-6.3 Astra returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `GPT-6.3 Astra request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = data.output_text || data.output?.flatMap(item => item.content || [])
+    .filter(part => part.type === 'output_text' || typeof part.text === 'string')
+    .map(part => part.text || '').join('') || '';
+  if (!answer) throw Object.assign(new Error('GPT-6.3 Astra returned no text content.'), { status: 502 });
   return answer;
 }
 async function generateOpenAI(system, messages) {
@@ -139,7 +183,7 @@ async function generate(system, messages, providerOverride) {
   }
   const chain = providerChain(system, messages, providerOverride);
   if (!chain.length) throw Object.assign(new Error('No AI provider is configured. Set OPENROUTER_API_KEY for hosted free-model routing, configure a hosted Ollama-compatible endpoint, or add another server-side provider credential.'), { status: 503 });
-  const providers = { openrouter: generateOpenRouter, ollama: generateOllama, gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
+  const providers = { astra: generateAstra, openrouter: generateOpenRouter, ollama: generateOllama, gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
   const failures = [];
   for (const provider of chain) {
     try { return await providers[provider](system, messages); }
@@ -274,7 +318,7 @@ const SCREEN_VISION_PROMPT = [
 ].join(' ');
 
 export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prompt = 'Describe what is visible on this screen and suggest the next useful step.' }) {
-  const encoded = String(imageBase64 || '').replace(/^data:image\\/(?:png|jpeg|webp);base64,/i, '');
+  const encoded = String(imageBase64 || '').replace(/^data:image\/(?:png|jpeg|webp);base64,/i, '');
   if (!encoded || encoded.length > 5_500_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
     throw Object.assign(new Error('A valid screen image under 4 MB is required.'), { status: 400 });
   }
