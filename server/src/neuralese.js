@@ -91,7 +91,7 @@ export function neuraleseCosineSimilarity(left, right) {
 export async function relayNeuraleseEnvelope(input) {
   const envelope = createNeuraleseEnvelope(input);
   const endpoint = String(process.env.NEURALESE_ADAPTER_URL || '').trim();
-  if (!/^https?:\\/\\//i.test(endpoint)) {
+  if (!(endpoint.startsWith('https://') || endpoint.startsWith('http://'))) {
     throw Object.assign(new Error('NEURALESE_ADAPTER_URL must be an HTTP(S) endpoint.'), { status: 503 });
   }
   const headers = { 'Content-Type': 'application/json' };
