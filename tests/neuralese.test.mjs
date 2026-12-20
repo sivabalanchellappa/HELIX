@@ -13,6 +13,7 @@ test('Neuralese relay requires explicit human approval', () => {
 
 test('Neuralese relay validates shared adapter and emits a digest', () => {
   process.env.NEURALESE_ADAPTER_ID = 'shared-test-v1';
+  process.env.NEURALESE_ADAPTER_URL = 'http://127.0.0.1:9999/relay';
   const envelope = createNeuraleseEnvelope({
     senderAgent: 'Researcher', recipientAgent: 'Analyst',
     adapterId: 'shared-test-v1', taskId: 'task-1', vector: [0.1, 0.2], approved: true
