@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, getAIStatus } from './src/ai.js';
 import { getFirebaseAuth } from './src/firebaseAdmin.js';
+import { createNeuraleseEnvelope, getNeuraleseStatus } from './src/neuralese.js';
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -51,6 +52,19 @@ async function requireFirebaseUser(req, res, next) {
     return res.status(401).json({ error: 'Your session is invalid or expired. Please sign in again.' });
   }
 }
+
+app.get('/api/neuralese/status', requireFirebaseUser, (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(getNeuraleseStatus());
+});
+
+app.post('/api/neuralese/relay', requireFirebaseUser, (req, res) => {
+  try {
+    res.json({ delivered: true, envelope: createNeuraleseEnvelope({ ...(req.body || {}) }) });
+  } catch (error) {
+    res.status(error.status || 400).json({ error: error.message || 'Neuralese relay failed.' });
+  }
+});
 
 app.get('/api/health', (_req, res) => {
   res.set('Cache-Control', 'no-store');
