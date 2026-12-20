@@ -1,0 +1,35 @@
+name: HITLER AI Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android-source/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+      - name: Build Android debug APK
+        run: gradle -p android-source assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HITLER-AI-Android-Debug-APK
+          path: android-source/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
