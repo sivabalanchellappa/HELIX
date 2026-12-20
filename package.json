@@ -16,6 +16,7 @@
     "desktop:linux": "npm run build && electron-builder --linux AppImage",
     "desktop:all": "npm run build && electron-builder --mac dmg zip --win nsis --linux AppImage",
     "eval:smoke": "node benchmarks/run-smoke.mjs",
+    "neuralese:example": "neuralese run neuralese/examples/agentx_vector.nls",
     "test:freefall": "node --test tests/freefall-mcp.test.cjs",
     "test": "node --test tests/*.test.cjs tests/*.test.mjs",
     "test:vision": "node --test tests/screen-vision.test.mjs"
