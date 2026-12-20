@@ -4,6 +4,7 @@ import { createNeuraleseEnvelope, neuraleseCosineSimilarity } from '../server/sr
 
 test('Neuralese relay requires explicit human approval', () => {
   process.env.NEURALESE_ADAPTER_ID = 'shared-test-v1';
+  process.env.NEURALESE_ADAPTER_URL = 'http://127.0.0.1:9999/relay';
   assert.throws(() => createNeuraleseEnvelope({
     senderAgent: 'Researcher', recipientAgent: 'Analyst',
     adapterId: 'shared-test-v1', vector: [0.1, 0.2], approved: false
