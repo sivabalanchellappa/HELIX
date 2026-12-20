@@ -35,3 +35,19 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+
+  neuralese-language:
+    name: Neuralese language smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Neuralese compiler
+        run: python -m pip install --upgrade neuralese
+      - name: Run Neuralese reference program
+        run: neuralese run neuralese/examples/agentx_vector.nls
