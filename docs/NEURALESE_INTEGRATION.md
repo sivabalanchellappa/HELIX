@@ -12,7 +12,7 @@ HITLER AI integrates two distinct Neuralese tracks:
 
 ## Important model compatibility boundary
 
-Neuralese is not a universal natural language or a standard shared embedding format. Arbitrary model embeddings, hidden states and KV caches are not interchangeable. A real latent handoff requires sender and receiver adapters trained or otherwise verified for the same representation space and tensor shape. Set `NEURALESE_ADAPTER_ID` only after deploying such a compatible adapter; relay rejects missing or mismatched adapter IDs. The current LLM provider abstraction does not expose arbitrary hidden states/KV caches, so this integration does not claim that the existing Gemini/OpenAI/other providers have been converted into latent-reasoning models.
+Neuralese is not a universal natural language or a standard shared embedding format. Arbitrary model embeddings, hidden states and KV caches are not interchangeable. A real latent handoff requires sender and receiver adapters trained or otherwise verified for the same representation space and tensor shape. Set both `NEURALESE_ADAPTER_ID` and `NEURALESE_ADAPTER_URL` only after deploying such a compatible adapter; optionally set `NEURALESE_ADAPTER_TOKEN` as a server-only secret. Relay rejects missing or mismatched adapter configuration. The current LLM provider abstraction does not expose arbitrary hidden states/KV caches, so this integration does not claim that the existing Gemini/OpenAI/other providers have been converted into latent-reasoning models.
 
 ## API
 
@@ -29,7 +29,7 @@ Neuralese is not a universal natural language or a standard shared embedding for
   }
   ```
 
-The endpoint requires `NEURALESE_ADAPTER_ID=shared-adapter-v1` on the server. It validates the payload and returns the envelope to the caller; it does not execute tools or perform external actions. Human approval is mandatory. Audit logs include sender, recipient, adapter, dimension and digest, never raw vector values. Keep vectors out of client logs and analytics.
+The endpoint requires `NEURALESE_ADAPTER_ID=shared-adapter-v1` on the server. It validates the payload and forwards the envelope to the configured adapter endpoint; it does not execute tools or perform other external actions. Human approval is mandatory. Audit logs include sender, recipient, adapter, dimension and digest, never raw vector values. Keep vectors out of client logs and analytics.
 
 ## Runtime installation
 
