@@ -43,8 +43,23 @@ export default function AgentX({ user, getAuthToken, notify }) {
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [tab, setTab] = useState('plan');
   const [localError, setLocalError] = useState('');
+  const [neuraleseStatus, setNeuraleseStatus] = useState(null);
   const pauseRequested = useRef(false);
   const activeTask = useMemo(() => tasks.find(task => task.id === activeId) || null, [tasks, activeId]);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const token = await getAuthToken?.();
+        if (!token) return;
+        const response = await fetch(apiUrl('/api/neuralese/status'), { headers: { Authorization: 'Bearer ' + token } });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && !cancelled) setNeuraleseStatus(data);
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  }, [getAuthToken]);
+
 
   const persist = useCallback(async nextTask => {
     setTasks(current => [nextTask, ...current.filter(task => task.id !== nextTask.id)].slice(0, 30));
@@ -246,6 +261,10 @@ export default function AgentX({ user, getAuthToken, notify }) {
         <h1>AGENT<span>X</span></h1>
         <p>Collaborative planning. Specialist execution. Supervisor-verified delivery.</p>
         <div className="agentx-hero-meta"><span><Workflow size={14}/> MULTI-AGENT ORCHESTRATION</span><span><ShieldCheck size={14}/> HUMAN-SUPERVISED</span><span><Activity size={14}/> STATEFUL TASKS</span></div>
+        <div className="agentx-hero-meta" aria-live="polite">
+          <span><Sparkles size={14}/> NEURALESE LANGUAGE: {neuraleseStatus?.language?.compilerAvailable ? 'COMPILER AVAILABLE' : 'SOURCE INTEGRATED / CLI OPTIONAL'}</span>
+          <span><Activity size={14}/> VECTOR RELAY: {neuraleseStatus?.communication?.adapterConfigured ? 'ADAPTER CONFIGURED' : 'ADAPTER REQUIRED'}</span>
+        </div>
       </div>
       <div className="agentx-orbit" aria-hidden="true"><div className="agentx-orbit-ring one"/><div className="agentx-orbit-ring two"/><div className="agentx-orbit-core"><Bot size={36}/></div><i/><b/><em/></div>
       <div className="agentx-hero-index">EXECUTION ENGINE <strong>01 / 06</strong></div>
