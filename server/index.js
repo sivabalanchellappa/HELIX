@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, getAIStatus } from './src/ai.js';
 import { getFirebaseAuth } from './src/firebaseAdmin.js';
-import { createNeuraleseEnvelope, getNeuraleseStatus } from './src/neuralese.js';
+import { getNeuraleseStatus, relayNeuraleseEnvelope } from './src/neuralese.js';
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -60,7 +60,7 @@ app.get('/api/neuralese/status', requireFirebaseUser, (_req, res) => {
 
 app.post('/api/neuralese/relay', requireFirebaseUser, (req, res) => {
   try {
-    res.json({ delivered: true, envelope: createNeuraleseEnvelope({ ...(req.body || {}) }) });
+    res.json(await relayNeuraleseEnvelope({ ...(req.body || {}) }));
   } catch (error) {
     res.status(error.status || 400).json({ error: error.message || 'Neuralese relay failed.' });
   }
