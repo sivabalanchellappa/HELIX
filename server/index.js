@@ -58,7 +58,7 @@ app.get('/api/neuralese/status', requireFirebaseUser, (_req, res) => {
   res.json(getNeuraleseStatus());
 });
 
-app.post('/api/neuralese/relay', requireFirebaseUser, (req, res) => {
+app.post('/api/neuralese/relay', requireFirebaseUser, async (req, res) => {
   try {
     res.json(await relayNeuraleseEnvelope({ ...(req.body || {}) }));
   } catch (error) {
