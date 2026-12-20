@@ -9,7 +9,7 @@ const AGENTS = new Set(['Planner', 'Researcher', 'Analyst', 'Developer', 'Docume
 const MAX_DIMENSIONS = 4096;
 
 export function getNeuraleseStatus() {
-  const probe = spawnSync(process.env.NEURaleSE_BIN || 'neuralese', ['--help'], {
+  const probe = spawnSync(process.env.NEURALESE_BIN || 'neuralese', ['--help'], {
     encoding: 'utf8', timeout: 2500, windowsHide: true
   });
   const compilerAvailable = !probe.error && probe.status === 0;
