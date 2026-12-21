@@ -1,9 +1,4 @@
 fn main() {
     let planner_signal = [0.25, 0.5, 0.75, 1.0]
     let researcher_signal = [0.5, 0.25, 1.0, 0.75]
-    let planner_width = perform Array.length(planner_signal)
-    let researcher_width = perform Array.length(researcher_signal)
-    perform IO.print("HITLER AI Neuralese vector bridge")
-    perform IO.print("Planner vector dimensions: " + perform Int.to_string(planner_width))
-    perform IO.print("Researcher vector dimensions: " + perform Int.to_string(researcher_width))
 }
