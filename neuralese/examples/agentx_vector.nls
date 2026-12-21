@@ -1,4 +1,4 @@
-fn main() -> Unit ! {IO} {
+fn main() {
     let planner_signal = [0.25, 0.5, 0.75, 1.0]
     let researcher_signal = [0.5, 0.25, 1.0, 0.75]
     let planner_width = perform Array.length(planner_signal)
