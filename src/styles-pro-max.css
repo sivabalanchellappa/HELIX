@@ -240,3 +240,14 @@ input,textarea,select{accent-color:var(--accent)}
 /* Secret-chat face mark */
 .secret-chat-emoji{display:inline-block;font-size:19px;line-height:1;filter:saturate(.88);transform:translateY(-.5px)}
 .temporary-chat-btn:hover .secret-chat-emoji{transform:scale(1.08);transition:transform .2s ease}
+
+
+/* Composer spacing, microphone control, and white shushing-face mark */
+.composer-entry{display:flex;align-items:center;gap:10px;padding-top:12px;min-height:60px}
+.composer-entry textarea{flex:1 1 auto;min-width:0;width:0;min-height:44px;padding:10px 4px}
+.mic-btn{width:42px;height:42px;min-width:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:rgba(255,255,255,.07);color:#f5ffff;transition:background .2s,border-color .2s,transform .2s}
+.mic-btn:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.34);transform:translateY(-1px)}
+.secret-chat-face{width:19px;height:19px;fill:none;stroke:#f5ffff;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.temporary-chat-btn{color:#f5ffff}
+.temporary-chat-btn:hover .secret-chat-face{transform:scale(1.08)}
+@media(max-width:760px){.composer-entry{gap:7px}.mic-btn{width:38px;height:38px;min-width:38px;flex-basis:38px}.attach-btn,.composer-entry .send-btn{width:38px;height:38px;min-width:38px}.secret-chat-face{width:18px;height:18px}}
