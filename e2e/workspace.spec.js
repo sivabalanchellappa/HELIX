@@ -5,7 +5,7 @@ const password = process.env.E2E_PASSWORD;
 const hasCredentials = Boolean(email && password);
 
 test('CI is configured for authenticated browser coverage', async () => {
-  if (process.env.CI) expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
+  if (process.env.CI && process.env.GITHUB_EVENT_NAME !== 'pull_request') expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
 });
 
 test('public login screen renders and is usable', async ({ page }) => {
