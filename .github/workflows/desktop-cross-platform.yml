@@ -10,6 +10,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/desktop-cross-platform.yml"
+      - "e2e/**"
 
 permissions:
   contents: read
