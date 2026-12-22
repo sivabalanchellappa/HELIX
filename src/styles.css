@@ -357,3 +357,70 @@
     animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;
   }
 }
+
+
+/* HITLER AI — minimal black home / Aqua Splash conversation transition */
+:root{--hitler-aqua:#85ced1}
+.app-shell{transition:background-color .85s ease,color .45s ease}
+.main-area{transition:background .85s ease}
+.hero-layout{transition:opacity .42s ease,transform .55s ease,background .85s ease,border-color .85s ease}
+.hero-orb-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.hand-logo{width:clamp(112px,17vw,174px);height:auto;display:block;filter:drop-shadow(0 0 18px rgba(133,206,209,.14));transition:opacity .32s ease,transform .42s ease}
+.home-brand-wordmark{font-family:'Space Grotesk',sans-serif;font-size:clamp(40px,7vw,58px);font-weight:700;letter-spacing:-2px;color:#dce4e7;line-height:1}
+.home-brand-wordmark span{color:#85ced1}
+.home-mode .main-area{background:#000}
+.home-mode .topbar{background:transparent;border-bottom-color:transparent;backdrop-filter:none}
+.home-mode .crumb,.home-mode .top-left>svg,.home-mode .top-left>b,.home-mode .top-actions .system-pill,.home-mode .top-actions .icon-btn,.home-mode .top-avatar{display:none}
+.home-mode .topbar{height:62px;justify-content:flex-start}
+.home-mode .top-left{width:100%}
+.home-mode .mobile-menu{display:grid!important;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12);color:#f4f7f7;width:46px;height:46px;border-radius:50%}
+.home-mode .hero-layout{min-height:calc(100svh - 76px);margin:0;border:0;border-radius:0;padding:0;background:#000;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.home-mode .hero-copy,.home-mode .hero-layout:before{display:none}
+.home-mode .hero-orb-wrap{position:absolute;inset:0;transform:none;opacity:1;height:auto;display:flex;justify-content:center;align-items:center;gap:14px}
+.home-mode .hand-logo{width:clamp(120px,30vw,190px)}
+.home-mode .composer-zone{position:fixed;z-index:20;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100% - 32px));padding:0}
+.home-mode .section-heading,.home-mode .quick-grid{display:none}
+.home-mode .composer{border:1px solid rgba(255,255,255,.17);border-radius:28px;padding:10px 12px;background:linear-gradient(145deg,rgba(40,40,40,.94),rgba(22,22,22,.96));box-shadow:0 12px 36px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(22px)}
+.home-mode .composer-agent{display:none}
+.home-mode .composer textarea{min-height:48px;max-height:130px;padding:12px 8px;color:#f5fafa;font-size:16px}
+.home-mode .composer textarea::placeholder{color:#aeb8bb}
+.home-mode .composer-foot{border:0;padding:0 3px 2px}
+.home-mode .composer-tools span{display:none}
+.home-mode .composer-tools button{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);color:#fff}
+.home-mode .send-btn{min-width:46px;min-height:46px;border-radius:50%;padding:0;display:grid;place-items:center;background:linear-gradient(135deg,#b9f1ec,#85ced1 60%,#58aeb4);border:1px solid rgba(255,255,255,.5);color:#082126;box-shadow:0 5px 20px rgba(133,206,209,.24)}
+.home-mode .send-btn span{display:none}
+.home-mode .send-btn:disabled{opacity:.48;cursor:not-allowed}
+.home-mode .app-footer{display:none}
+.home-mode .conversation-panel{display:none}
+.conversation-mode .main-area{background:radial-gradient(ellipse at 50% 0%,rgba(133,206,209,.20),transparent 48%),linear-gradient(155deg,#06191d 0%,#0b2a30 48%,#07171d 100%)}
+.conversation-mode .topbar{background:rgba(4,19,23,.52);border-bottom-color:rgba(133,206,209,.16);backdrop-filter:blur(20px)}
+.conversation-mode .hero-layout{display:none}
+.conversation-mode .workspace-view{padding-top:18px}
+.conversation-mode .composer-zone{position:sticky;bottom:10px;z-index:20;width:min(900px,100%);margin:18px auto 0;padding:0 0 4px}
+.conversation-mode .section-heading{display:none}
+.conversation-mode .composer{background:linear-gradient(145deg,rgba(19,53,60,.96),rgba(7,29,35,.97));border:1px solid rgba(133,206,209,.30);border-radius:22px;box-shadow:0 16px 44px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(22px)}
+.conversation-mode .composer textarea{color:#efffff}
+.conversation-mode .send-btn{background:linear-gradient(135deg,#c5f6f0,#85ced1 58%,#4ca8af);color:#062126;border:1px solid rgba(229,255,252,.56);box-shadow:0 8px 22px rgba(133,206,209,.25)}
+.conversation-mode .conversation-panel{background:linear-gradient(145deg,rgba(18,54,61,.68),rgba(6,29,35,.78));border-color:rgba(133,206,209,.22)}
+.conversation-mode .message-list{max-height:calc(100svh - 245px);overflow-y:auto}
+.conversation-mode .app-footer{display:none}
+.conversation-mode .sidebar{background:rgba(5,25,30,.96);border-color:rgba(133,206,209,.18)}
+.conversation-mode .icon-btn,.conversation-mode .subtle-btn,.conversation-mode .composer-tools button{background:rgba(133,206,209,.12);border:1px solid rgba(133,206,209,.25);color:#d9ffff}
+button{ -webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid #a8e6e5;outline-offset:3px}
+button:not(:disabled){cursor:pointer}
+button:active:not(:disabled){transform:translateY(1px) scale(.985);filter:brightness(1.12)}
+.send-btn:not(:disabled),.primary-btn:not(:disabled),.new-chat:not(:disabled){opacity:1!important}
+@media(max-width:760px){
+ .home-mode .hero-layout{min-height:calc(100svh - 70px)}
+ .home-mode .hero-orb-wrap{padding-bottom:62px}
+ .home-mode .composer-zone{width:calc(100% - 34px)}
+ .conversation-mode .main-area{padding-left:14px;padding-right:14px}
+ .conversation-mode .conversation-panel{margin-top:8px}
+ .conversation-mode .message-list{max-height:calc(100svh - 220px)}
+ .conversation-mode .composer-zone{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 28px);padding:0}
+ .conversation-mode .composer{padding:10px}
+ .conversation-mode .composer textarea{min-height:46px}
+ .conversation-mode .topbar{height:58px}
+}
+@media(prefers-reduced-motion:reduce){.app-shell,.main-area,.hero-layout,.hand-logo{transition:none!important}}
