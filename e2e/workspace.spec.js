@@ -31,6 +31,13 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
   });
 
+  test('account menu signs out and returns to login', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open account menu' }).click();
+    await expect(page.getByText('SIGNED IN AS')).toBeVisible();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible({ timeout: 15000 });
+  });
+
   test('temporary chat can be opened', async ({ page }) => {
     await page.getByRole('button', { name: 'Start temporary chat' }).click();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
