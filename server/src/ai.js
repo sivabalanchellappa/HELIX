@@ -46,7 +46,7 @@ function extractGeminiText(data) {
 async function generateGemini(system, messages, onModelResolved) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw Object.assign(new Error('Gemini is not configured. Add GEMINI_API_KEY in your deployment environment.'), { status: 503 });
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.SCREEN_VISION_MODEL || process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0, 12000) }] }));
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -370,7 +370,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
   const question = String(prompt || '').trim().slice(0, 1200) || 'Describe what is visible on this screen.';
   const provider = (process.env.SCREEN_VISION_PROVIDER || process.env.AI_PROVIDER || 'auto').toLowerCase();
   const candidates = provider === 'auto'
-    ? (process.env.AI_PROVIDER === 'vertex' ? ['vertex'] : process.env.GEMINI_API_KEY ? ['gemini'] : process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL ? ['openai'] : process.env.OPENROUTER_API_KEY ? ['openrouter'] : process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_MODEL ? ['anthropic'] : [])
+    ? (process.env.AI_PROVIDER === 'vertex' ? ['vertex'] : process.env.GEMINI_API_KEY ? ['gemini'] : process.env.OPENAI_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL) ? ['openai'] : process.env.OPENROUTER_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL && process.env.OPENROUTER_MODEL !== 'openrouter/free')) ? ['openrouter'] : process.env.ANTHROPIC_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL) ? ['anthropic'] : [])
     : [provider];
   const dataUrl = 'data:' + mimeType + ';base64,' + encoded;
   const system = SCREEN_VISION_PROMPT;
@@ -403,7 +403,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
         fail('Gemini returned no screen analysis.');
       }
       if (selected === 'openai') {
-        const key = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL;
+        const key = process.env.OPENAI_API_KEY, model = process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL;
         if (!key || !model) fail('OpenAI screen vision requires OPENAI_API_KEY and OPENAI_MODEL.', 503);
         response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/responses', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
@@ -432,7 +432,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
         fail('OpenRouter returned no screen analysis.');
       }
       if (selected === 'anthropic') {
-        const key = process.env.ANTHROPIC_API_KEY, model = process.env.ANTHROPIC_MODEL;
+        const key = process.env.ANTHROPIC_API_KEY, model = process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL;
         if (!key || !model) fail('Anthropic screen vision requires ANTHROPIC_API_KEY and ANTHROPIC_MODEL.', 503);
         response = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
