@@ -370,7 +370,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
   const question = String(prompt || '').trim().slice(0, 1200) || 'Describe what is visible on this screen.';
   const provider = (process.env.SCREEN_VISION_PROVIDER || process.env.AI_PROVIDER || 'auto').toLowerCase();
   const candidates = provider === 'auto'
-    ? (process.env.AI_PROVIDER === 'vertex' ? ['vertex'] : process.env.GEMINI_API_KEY ? ['gemini'] : process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL ? ['openai'] : process.env.OPENROUTER_API_KEY ? ['openrouter'] : process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_MODEL ? ['anthropic'] : [])
+    ? (process.env.AI_PROVIDER === 'vertex' ? ['vertex'] : process.env.GEMINI_API_KEY ? ['gemini'] : process.env.OPENAI_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL) ? ['openai'] : process.env.OPENROUTER_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL && process.env.OPENROUTER_MODEL !== 'openrouter/free')) ? ['openrouter'] : process.env.ANTHROPIC_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL) ? ['anthropic'] : [])
     : [provider];
   const dataUrl = 'data:' + mimeType + ';base64,' + encoded;
   const system = SCREEN_VISION_PROMPT;
@@ -381,7 +381,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
       if (selected === 'vertex') {
         const { VertexAI } = await import('@google-cloud/vertexai');
         const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
-        const model = vertex.getGenerativeModel({ model: process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
+        const model = vertex.getGenerativeModel({ model: process.env.SCREEN_VISION_MODEL || process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
         const result = await model.generateContent({ contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType, data: encoded } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1200 } });
         const answer = result.response.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '';
         if (answer) return answer;
@@ -390,7 +390,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
       if (selected === 'gemini') {
         const key = process.env.GEMINI_API_KEY;
         if (!key) fail('Gemini screen vision requires GEMINI_API_KEY.', 503);
-        const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+        const model = process.env.SCREEN_VISION_MODEL || process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
         response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType, data: encoded } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1200 } }),
@@ -403,7 +403,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
         fail('Gemini returned no screen analysis.');
       }
       if (selected === 'openai') {
-        const key = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL;
+        const key = process.env.OPENAI_API_KEY, model = process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL;
         if (!key || !model) fail('OpenAI screen vision requires OPENAI_API_KEY and OPENAI_MODEL.', 503);
         response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/responses', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
@@ -417,8 +417,8 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
         fail('OpenAI returned no screen analysis.');
       }
       if (selected === 'openrouter') {
-        const key = process.env.OPENROUTER_API_KEY, model = process.env.OPENROUTER_MODEL || 'openrouter/free';
-        if (!key) fail('OpenRouter screen vision requires OPENROUTER_API_KEY.', 503);
+        const key = process.env.OPENROUTER_API_KEY, model = process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL !== 'openrouter/free' ? process.env.OPENROUTER_MODEL : '');
+        if (!key || !model) fail('OpenRouter screen vision requires OPENROUTER_API_KEY and a vision-capable SCREEN_VISION_MODEL (or OPENROUTER_VISION_MODEL). The generic openrouter/free route is not assumed to support images.', 503);
         response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HITLER AI' },
           body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content: [{ type: 'text', text: question }, { type: 'image_url', image_url: { url: dataUrl } }] }], max_tokens: 1200 }),
@@ -432,7 +432,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
         fail('OpenRouter returned no screen analysis.');
       }
       if (selected === 'anthropic') {
-        const key = process.env.ANTHROPIC_API_KEY, model = process.env.ANTHROPIC_MODEL;
+        const key = process.env.ANTHROPIC_API_KEY, model = process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL;
         if (!key || !model) fail('Anthropic screen vision requires ANTHROPIC_API_KEY and ANTHROPIC_MODEL.', 503);
         response = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },

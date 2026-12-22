@@ -3,6 +3,7 @@ import {Camera,CameraOff,Hand,Mic,MicOff,MousePointer2,PenLine,Play,Square,Trash
 import './SkydiveControl.css';
 import WebScreenAgent from './WebScreenAgent';
 import FreefallBridge from './FreefallBridge';
+import {apiUrl} from '../lib/apiBase';
 
 const WASM='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
@@ -16,7 +17,7 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
  useEffect(()=>{if(camera&&videoRef.current&&streamRef.current){videoRef.current.srcObject=streamRef.current;videoRef.current.play().catch(()=>{})}},[camera]);
  const stopCamera=useCallback(()=>{if(desktopMouseRef.current){window.hitlerDesktop?.mouseUp?.().catch(()=>{});desktopMouseRef.current=false}cancelAnimationFrame(rafRef.current);streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;setCamera(false);setTracking(false);if(videoRef.current)videoRef.current.srcObject=null;landmarkerRef.current?.close?.();landmarkerRef.current=null},[]);
  useEffect(()=>()=>{stopCamera();recognitionRef.current?.stop?.();window.speechSynthesis?.cancel?.()},[stopCamera]);
- const speak=useCallback((text)=>{if(muted||!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1.02;u.pitch=1.0;u.onstart=()=>setSpeaking(true);u.onend=()=>setSpeaking(false);window.speechSynthesis.speak(u)},[muted]);
+ const speak=useCallback((text)=>{if(muted)return false;if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){setCameraError('Voice output is not supported by this browser. The text response is still available on screen.');return false}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=1.02;u.pitch=1.0;u.onstart=()=>setSpeaking(true);u.onend=()=>setSpeaking(false);u.onerror=()=>setSpeaking(false);window.speechSynthesis.speak(u);return true},[muted]);
  const clearBoard=()=>{const c=boardRef.current;if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}lastPointRef.current=null};
  const drawCursor=(x,y,pressed=false)=>{const c=overlayRef.current;if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.beginPath();const rect=c.getBoundingClientRect();ctx.arc(x*rect.width,y*rect.height,9,0,Math.PI*2);ctx.fillStyle=pressed?'#ff775e':'#78d9ff';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()};
  const drawLine=(x,y)=>{const c=boardRef.current;if(!c)return;const ctx=c.getContext('2d');const p=lastPointRef.current;ctx.strokeStyle='#ff775e';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();if(p){const rect=c.getBoundingClientRect();ctx.moveTo(p.x*rect.width,p.y*rect.height);ctx.lineTo(x*rect.width,y*rect.height)}else {const rect=c.getBoundingClientRect();ctx.moveTo(x*rect.width,y*rect.height)}ctx.stroke();lastPointRef.current={x,y}};
@@ -50,6 +51,7 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
  };
  const runCommand=useCallback(async(text)=>{
    const q=text.toLowerCase().trim();setTranscript(text);
+   if(q==='jarvis'||q==='hey jarvis'){setReply('I’m listening. Tap Push to talk again and tell me what you need.');speak('I’m listening. What can I do for you?');return;}
    if(/\b(draw|drawing) mode\b/.test(q)){setDrawing(true);setMode('draw');speak('Drawing mode enabled. Pinch and move your finger to draw.');return}
    if(/\b(pointer|cursor) mode\b/.test(q)){setDrawing(false);setMode('pointer');lastPointRef.current=null;speak('Pointer mode enabled.');return}
    if(/\b(clear|erase) (the )?(canvas|board|drawing)\b/.test(q)){clearBoard();speak('Canvas cleared.');return}
@@ -68,7 +70,15 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
    if(keyMatch&&desktopControlRef.current&&window.hitlerDesktop?.available){window.hitlerDesktop.pressKey(keyMatch[1]==='escape'?'ESC':keyMatch[1].toUpperCase()).catch(()=>{});speak('Key pressed.');return}
    if(!getAuthToken){setReply('Sign in to use the connected AI voice assistant.');return}
    setBusy(true);setReply('');
-   try{const token=await getAuthToken();const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:[],agent:'Jarvis',mode:'balanced',prompt:text})});const raw=await res.text();let data;try{data=JSON.parse(raw)}catch{throw new Error(`The AI server returned an invalid response (HTTP ${res.status}). Check the Vercel function logs and GEMINI_API_KEY.`)}if(!res.ok)throw new Error(data.error||`AI request failed (${res.status})`);setReply(data.answer||'No response returned.');speak(data.answer||'No response returned.')}catch(e){setReply(e.message||'Voice assistant request failed.')}finally{setBusy(false)}
+   try{
+     const token=await getAuthToken();
+     if(!token)throw new Error('Your sign-in session is missing or expired. Sign in again, then retry Jarvis.');
+     const res=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:[],agent:'Jarvis',mode:'balanced',prompt:text})});
+     const raw=await res.text();let data;try{data=raw?JSON.parse(raw):{}}catch{throw new Error(`The AI backend returned an invalid response (HTTP ${res.status}). Check the configured API base URL and backend logs.`)}
+     if(!res.ok){if(res.status===503&&/No AI provider is configured/i.test(data.error||''))throw new Error('The selected AI backend has no usable provider credentials. Check the Render service environment and verify the Qwen tunnel is online.');throw new Error(data.error||`Jarvis request failed (HTTP ${res.status}).`)}
+     const answer=data.answer||'The AI backend returned an empty answer.';setReply(answer);speak(answer);
+   }catch(e){setReply(e.message||'Jarvis request failed.');}
+   finally{setBusy(false)}
  },[getAuthToken,speak,stopCamera]);
  const startVoice=()=>{
    if(!Speech){setCameraError('Speech recognition is not supported in this browser. Try Chrome on Android or desktop.');return}

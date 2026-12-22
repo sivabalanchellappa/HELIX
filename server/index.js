@@ -63,7 +63,7 @@ function providerStatus() {
               ? Boolean(process.env.OPENROUTER_API_KEY)
               : provider === 'ollama'
                 ? Boolean(process.env.OLLAMA_MODEL)
-                : Boolean(process.env.OPENROUTER_API_KEY || process.env.OLLAMA_MODEL || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY);
+                : Boolean(process.env.OPENROUTER_API_KEY || (process.env.OLLAMA_MODEL && (process.env.OLLAMA_API_KEY || !String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').toLowerCase().startsWith('https://'))) || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY);
   const model = provider === 'astra' ? (process.env.ASTRA_MODEL || 'gpt-6.3-astra')
     : provider === 'vertex' ? (process.env.VERTEX_MODEL || 'gemini-2.5-flash')
       : provider === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash')
@@ -72,8 +72,23 @@ function providerStatus() {
             : provider === 'openai' ? (process.env.OPENAI_MODEL || 'unconfigured')
               : provider === 'anthropic' ? (process.env.ANTHROPIC_MODEL || 'unconfigured') : 'automatic';
   const fallbackProvider = String(process.env.AI_FALLBACK_PROVIDER || '').toLowerCase();
-  const fallbackConfigured = fallbackProvider === 'ollama' && Boolean(process.env.OLLAMA_MODEL);
-  return { provider, model, configured, fallbackProvider: fallbackProvider || null, fallbackConfigured };
+  const fallbackConfigured = fallbackProvider === 'ollama' && Boolean(process.env.OLLAMA_MODEL) &&
+    (Boolean(process.env.OLLAMA_API_KEY) || !String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').toLowerCase().startsWith('https://'));
+  const requestedVisionProvider = String(process.env.SCREEN_VISION_PROVIDER || provider).toLowerCase();
+  const visionProvider = requestedVisionProvider === 'auto'
+    ? (provider === 'vertex' ? 'vertex' : process.env.GEMINI_API_KEY ? 'gemini' : process.env.OPENAI_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL) ? 'openai' : process.env.OPENROUTER_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL && process.env.OPENROUTER_MODEL !== 'openrouter/free')) ? 'openrouter' : process.env.ANTHROPIC_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL) ? 'anthropic' : 'none')
+    : requestedVisionProvider;
+  const visionModel = visionProvider === 'vertex' ? (process.env.SCREEN_VISION_MODEL || process.env.VERTEX_MODEL || 'gemini-2.5-flash')
+    : visionProvider === 'gemini' ? (process.env.SCREEN_VISION_MODEL || process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash')
+      : visionProvider === 'openai' ? (process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL || null)
+        : visionProvider === 'openrouter' ? (process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL !== 'openrouter/free' ? process.env.OPENROUTER_MODEL : null))
+          : visionProvider === 'anthropic' ? (process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL || null) : null;
+  const visionConfigured = visionProvider === 'vertex' ? Boolean(process.env.GOOGLE_CLOUD_PROJECT)
+    : visionProvider === 'gemini' ? Boolean(process.env.GEMINI_API_KEY)
+      : visionProvider === 'openai' ? Boolean(process.env.OPENAI_API_KEY && visionModel)
+        : visionProvider === 'openrouter' ? Boolean(process.env.OPENROUTER_API_KEY && visionModel)
+          : visionProvider === 'anthropic' ? Boolean(process.env.ANTHROPIC_API_KEY && visionModel) : false;
+  return { provider, model, configured, fallbackProvider: fallbackProvider || null, fallbackConfigured, visionProvider, visionModel, visionConfigured };
 }
 
 app.get('/api/health', (_req, res) => {

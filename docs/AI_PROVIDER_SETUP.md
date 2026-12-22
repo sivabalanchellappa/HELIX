@@ -63,6 +63,21 @@ Ollama's hosted API is a separate service and requires its own Ollama API key; l
 - `auto`: route across only providers that are configured. If only Ollama is configured, Ollama is the available route.
 - `vertex`: use Google Cloud Vertex AI with the required Google Cloud IAM setup.
 
+## Jarvis voice and screen vision
+
+Jarvis voice requests use the same configured API base URL as the main chat and require a valid Firebase ID token. The browser's speech recognition and speech synthesis are device/browser features; they do not provide model inference credentials. If the user says only "Jarvis", the interface acknowledges the wake phrase and asks for the next command rather than sending the word to the model as a chat prompt.
+
+Screen analysis is a separate multimodal capability. A text-only Qwen/Ollama endpoint is not treated as an image model. Configure a vision-capable provider on the backend (Render environment variables, never `VITE_*`):
+
+```dotenv
+SCREEN_VISION_PROVIDER=auto
+SCREEN_VISION_MODEL=your-provider-supported-vision-model-id
+```
+
+For OpenRouter, use `OPENROUTER_API_KEY` plus `SCREEN_VISION_MODEL` (or `OPENROUTER_VISION_MODEL`) set to a model that explicitly supports image input. The generic `openrouter/free` text route is not assumed to support vision. Gemini, OpenAI, Anthropic, and Vertex can use their configured vision-capable model IDs; `SCREEN_VISION_MODEL` overrides the text model for image analysis.
+
+On browsers/devices that do not expose `getDisplayMedia()` (common on mobile browsers), use the **Upload screenshot** fallback. Screen capture and image upload are user initiated; only the still image submitted for analysis is sent to the server.
+
 ## Quality and benchmark plan
 
 Do not route high-stakes tasks based only on keywords. Build a versioned evaluation set and record:
