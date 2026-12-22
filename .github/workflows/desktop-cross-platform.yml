@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
-      - run: npm run desktop:mac
+      - run: npm run desktop:mac -- --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: HITLER-AI-macOS-DMG-ZIP
@@ -51,7 +51,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
-      - run: npm run desktop:linux
+      - run: npm run desktop:linux -- --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: HITLER-AI-Linux-AppImage
