@@ -36,7 +36,8 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
   });
 
-  test('workspace starts and new conversation is available', async ({ page }) => {
+  test('workspace starts and new conversation is available', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await expect(page.getByRole('button', { name: 'New conversation' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start temporary chat' })).toBeVisible();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
@@ -55,7 +56,8 @@ test.describe('authenticated workspace', () => {
     }
   });
 
-  test('AGENTX execution planner is mounted and can create a plan', async ({ page }) => {
+  test('AGENTX execution planner is mounted and can create a plan', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.route('**/api/neuralese/status', route => route.fulfill({
       status: 200, contentType: 'application/json',
       body: JSON.stringify({ language: { compilerAvailable: true }, communication: { adapterConfigured: true } }),
@@ -85,7 +87,8 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByRole('button', { name: /Approve plan & execute/ })).toBeVisible();
   });
 
-  test('Skydive Control opens without requesting camera permission automatically', async ({ page }) => {
+  test('Skydive Control opens without requesting camera permission automatically', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Skydive Control', exact: true }).click();
     await expect(page.getByRole('heading', { name: /SKYDIVE/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Enable camera/ })).toBeVisible();
@@ -129,7 +132,8 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByText('Keyboard submission passed.')).toBeVisible();
   });
 
-  test('account menu opens Settings and signs out', async ({ page }) => {
+  test('account menu opens Settings and signs out', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Open account menu' }).click();
     await expect(page.getByText('SIGNED IN AS')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
