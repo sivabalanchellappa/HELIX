@@ -235,3 +235,8 @@ input,textarea,select{accent-color:var(--accent)}
 .topbar{display:flex!important;align-items:center!important;justify-content:space-between!important}
 .topbar .top-left{display:flex!important;align-items:center!important;flex:1 1 auto!important;width:auto!important;margin-right:0!important}
 .topbar>.temporary-chat-btn{margin-left:auto!important;flex:0 0 38px!important}
+
+
+/* Secret-chat face mark */
+.secret-chat-emoji{display:inline-block;font-size:19px;line-height:1;filter:saturate(.88);transform:translateY(-.5px)}
+.temporary-chat-btn:hover .secret-chat-emoji{transform:scale(1.08);transition:transform .2s ease}
