@@ -4,16 +4,29 @@ const email = process.env.E2E_EMAIL;
 const password = process.env.E2E_PASSWORD;
 const hasCredentials = Boolean(email && password);
 
+test('CI is configured for authenticated browser coverage', async () => {
+  if (process.env.CI) expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
+});
+
 test('public login screen renders and is usable', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible();
   await expect(page.getByPlaceholder('Email address')).toBeVisible();
   await expect(page.getByPlaceholder('Password (6+ characters)')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in with email' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+});
+
+test('public API health endpoint responds', async ({ request }) => {
+  const response = await request.get('/api/health');
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.ok).toBe(true);
+  expect(body.service).toBe('hitler-ai-web-api');
 });
 
 test.describe('authenticated workspace', () => {
-  test.skip(!hasCredentials, 'Set E2E_EMAIL and E2E_PASSWORD in GitHub Actions Secrets to enable authenticated tests.');
+  test.skip(!hasCredentials, 'Authenticated checks require E2E_EMAIL and E2E_PASSWORD GitHub Actions secrets.');
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -23,7 +36,7 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
   });
 
-  test('home workspace and navigation load', async ({ page }) => {
+  test('workspace starts and new conversation is available', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'New conversation' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start temporary chat' })).toBeVisible();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
@@ -31,11 +44,52 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
   });
 
-  test('account menu signs out and returns to login', async ({ page }) => {
-    await page.getByRole('button', { name: 'Open account menu' }).click();
-    await expect(page.getByText('SIGNED IN AS')).toBeVisible();
-    await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible({ timeout: 15000 });
+  test('all standard navigation modules open', async ({ page }, testInfo) => {
+    const modules = ['My AI Team', 'Projects', 'Library', 'Work Studio', 'Discover', 'Plugins', 'Connectors', 'Remote Desktop', 'Global Shield', 'Capability Engines', 'Settings'];
+    for (const module of modules) {
+      if (testInfo.project.name === 'mobile-chromium') {
+        await page.getByRole('button', { name: 'Open navigation' }).click();
+      }
+      await page.getByRole('button', { name: module, exact: true }).click();
+      await expect(page.getByRole('heading', { name: module, exact: true })).toBeVisible();
+    }
+  });
+
+  test('AGENTX execution planner is mounted and can create a plan', async ({ page }) => {
+    await page.route('**/api/neuralese/status', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ language: { compilerAvailable: true }, communication: { adapterConfigured: true } }),
+    }));
+    await page.route('**/api/agentx/plan', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ plan: {
+        title: 'Automated AGENTX plan',
+        objective: 'Validate the planner flow',
+        successCriteria: ['Plan is generated', 'Approval remains with the user'],
+        risks: ['Test uses a mocked planning response'],
+        tasks: [
+          { agent: 'Researcher', title: 'Research evidence', description: 'Collect relevant evidence.' },
+          { agent: 'Analyst', title: 'Analyze options', description: 'Compare options.' },
+          { agent: 'Developer', title: 'Design solution', description: 'Prepare a solution.' },
+          { agent: 'Documentation', title: 'Write report', description: 'Prepare final notes.' },
+        ],
+      } }),
+    }));
+    await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'AGENTX' })).toBeVisible();
+    await expect(page.getByText('What should the team accomplish?')).toBeVisible();
+    await page.getByLabel('TASK OBJECTIVE').fill('Validate the AGENTX planning experience');
+    await page.getByRole('button', { name: /Generate execution plan/ }).click();
+    await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible();
+    await expect(page.getByText('Automated AGENTX plan')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Approve plan & execute/ })).toBeVisible();
+  });
+
+  test('Skydive Control opens without requesting camera permission automatically', async ({ page }) => {
+    await page.getByRole('button', { name: 'Skydive Control', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /SKYDIVE/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Enable camera/ })).toBeVisible();
+    await expect(page.getByText('Camera is off')).toBeVisible();
   });
 
   test('temporary chat can be opened', async ({ page }) => {
@@ -43,7 +97,7 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
   });
 
-  test('chat send and assistant response actions work', async ({ page }) => {
+  test('chat submission and response controls work with a deterministic API stub', async ({ page }) => {
     await page.route('**/api/chat', route => route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -55,15 +109,39 @@ test.describe('authenticated workspace', () => {
     for (const label of ['Copy response', 'Like response', 'Dislike response', 'Read response aloud', 'Share response', 'More response actions']) {
       await expect(page.getByRole('button', { name: label })).toBeVisible();
     }
+    await page.getByRole('button', { name: 'Like response' }).click();
+    await expect(page.getByRole('button', { name: 'Like response' })).toHaveClass(/chosen/);
     await page.getByRole('button', { name: 'More response actions' }).click();
     await expect(page.getByRole('button', { name: 'Branch in new chat' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Search the web' })).toBeVisible();
   });
 
-  test('mobile workspace stays within viewport', async ({ page }) => {
-    const viewport = page.viewportSize();
-    if (!viewport) test.skip();
+  test('composer sends with Enter and respects the selected reasoning mode', async ({ page }) => {
+    await page.route('**/api/chat', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ answer: 'Keyboard submission passed.' }),
+    }));
+    await page.locator('.mode-select select').selectOption('deep');
+    await page.getByPlaceholder('Ask anything...').fill('Submit with Enter');
+    await page.getByPlaceholder('Ask anything...').press('Enter');
+    await expect(page.getByText('Keyboard submission passed.')).toBeVisible();
+  });
+
+  test('account menu opens Settings and signs out', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open account menu' }).click();
+    await expect(page.getByText('SIGNED IN AS')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await page.getByRole('button', { name: 'Settings', exact: true }).last().click();
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Open account menu' }).click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible({ timeout: 15000 });
+  });
+
+  test('mobile layout has no horizontal overflow', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-chromium', 'Mobile viewport assertion runs in the Pixel 7 project.');
     const dimensions = await page.evaluate(() => ({
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: document.documentElement.clientWidth,
