@@ -37,7 +37,9 @@ test('chat reports the provider that successfully served the request', async () 
     const answer = await chat({ prompt: 'Hello', onRuntime: value => { runtime = value; } });
     assert.equal(answer, 'telemetry test answer');
     assert.equal(runtime.provider, 'openrouter');
-    assert.equal(runtime.model, 'openrouter/free');
+    assert.equal(runtime.model, 'provider-resolved-model');
+    assert.equal(runtime.configuredModel, 'openrouter/free');
+    assert.equal(runtime.modelSource, 'provider_response');
     assert.equal(runtime.fallbackUsed, false);
     assert.deepEqual(runtime.attemptedProviders, ['openrouter']);
     assert.equal(runtime.modelSource, 'deployment_configuration');
