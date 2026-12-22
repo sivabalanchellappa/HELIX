@@ -172,32 +172,66 @@ async function generateAnthropic(system, messages) {
   if (!answer) throw Object.assign(new Error('Anthropic returned no text content.'), { status: 502 });
   return answer;
 }
-async function generate(system, messages, providerOverride) {
-  if (!providerOverride && process.env.AI_PROVIDER === 'vertex') {
+function configuredModelFor(provider) {
+  const models = {
+    astra: process.env.ASTRA_MODEL || 'gpt-6.3-astra',
+    openrouter: process.env.OPENROUTER_MODEL || 'openrouter/free',
+    ollama: process.env.OLLAMA_MODEL || null,
+    gemini: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    openai: process.env.OPENAI_MODEL || null,
+    anthropic: process.env.ANTHROPIC_MODEL || null,
+    vertex: process.env.VERTEX_MODEL || 'gemini-2.5-flash'
+  };
+  return models[provider] || null;
+}
+function runtimeInfo(provider, attemptedProviders = [], requestedProvider = null) {
+  const configuredContext = process.env.AI_CONTEXT_WINDOW || process.env[`${provider.toUpperCase()}_CONTEXT_WINDOW`] || null;
+  return {
+    provider,
+    model: configuredModelFor(provider),
+    modelSource: 'deployment_configuration',
+    requestedProvider: requestedProvider || String(process.env.AI_PROVIDER || 'auto').toLowerCase(),
+    routingMode: String(process.env.AI_PROVIDER || 'auto').toLowerCase(),
+    fallbackUsed: attemptedProviders.length > 1 || (requestedProvider && requestedProvider !== provider),
+    attemptedProviders,
+    contextWindow: configuredContext && Number.isFinite(Number(configuredContext)) ? Number(configuredContext) : null,
+    contextWindowSource: configuredContext ? 'deployment_configuration' : 'not_configured'
+  };
+}
+async function generate(system, messages, providerOverride, onProviderUsed) {
+  const requestedProvider = String(providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
+  if (!providerOverride && requestedProvider === 'vertex') {
     const { VertexAI } = await import('@google-cloud/vertexai');
     const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
     const model = vertex.getGenerativeModel({ model: process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
     const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0, 12000) }] }));
     const result = await model.generateContent({ contents, generationConfig: { temperature: 0.7, maxOutputTokens: 4096 } });
-    return result.response.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'No response was returned.';
+    const answer = result.response.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'No response was returned.';
+    onProviderUsed?.(runtimeInfo('vertex', ['vertex'], requestedProvider));
+    return answer;
   }
   const chain = providerChain(system, messages, providerOverride);
   if (!chain.length) throw Object.assign(new Error('No AI provider is configured. Set OPENROUTER_API_KEY for hosted free-model routing, configure a hosted Ollama-compatible endpoint, or add another server-side provider credential.'), { status: 503 });
   const providers = { astra: generateAstra, openrouter: generateOpenRouter, ollama: generateOllama, gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
   const failures = [];
+  const attemptedProviders = [];
   for (const provider of chain) {
-    try { return await providers[provider](system, messages); }
-    catch (error) {
+    attemptedProviders.push(provider);
+    try {
+      const answer = await providers[provider](system, messages);
+      onProviderUsed?.(runtimeInfo(provider, [...attemptedProviders], requestedProvider));
+      return answer;
+    } catch (error) {
       failures.push(`${provider}: ${error.message}`);
-      if (providerOverride || (process.env.AI_PROVIDER || 'auto') !== 'auto') break;
+      if (providerOverride || requestedProvider !== 'auto') break;
     }
   }
   throw Object.assign(new Error(`All configured AI providers failed. ${failures.join(' | ')}`), { status: 502 });
 }
-export async function chat({messages,agent='Head',mode='balanced',prompt}) {
+export async function chat({messages,agent='Head',mode='balanced',prompt,onRuntime}) {
   const history=Array.isArray(messages)?messages.slice(-16):[];
   history.push({role:'user',content:prompt});
-  return generate(`${personas[agent] || personas.Head}\n${modes[mode] || modes.balanced}\nBe transparent about uncertainty. Never claim to have performed external actions that you did not perform.`,history);
+  return generate(`${personas[agent] || personas.Head}\n${modes[mode] || modes.balanced}\nBe transparent about uncertainty. Never claim to have performed external actions that you did not perform.`,history,undefined,onRuntime);
 }
 export async function council(prompt,mode='deep') {
   const names=['Vision','Ultron','Jarvis','Friday','Edith'];
