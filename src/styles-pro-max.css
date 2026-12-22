@@ -260,3 +260,20 @@ input,textarea,select{accent-color:var(--accent)}
 .topbar .icon-btn:focus-visible,.topbar .mobile-menu:focus-visible,.topbar>.temporary-chat-btn:focus-visible{outline:2px solid rgba(245,255,255,.55)!important;outline-offset:3px!important}
 .topbar>.temporary-chat-btn{color:#f5ffff!important}
 .topbar>.temporary-chat-btn .secret-chat-face{stroke:#f5ffff!important}
+/* Transparent top controls: remove the header plate behind menu icons */
+.topbar{background:transparent!important;border-bottom-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.topbar .mobile-menu,.topbar .temporary-chat-btn{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+.topbar .mobile-menu:hover,.topbar .temporary-chat-btn:hover,.topbar .temporary-chat-btn.active{background:rgba(255,255,255,.075)!important;border-color:rgba(255,255,255,.12)!important}
+
+/* AI response action toolbar */
+.message.assistant{flex-direction:column!important;align-items:flex-start!important;gap:8px!important}
+.message.assistant .message-body{max-width:min(88%,820px)!important}
+.message-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:1px 2px;color:rgba(235,250,249,.72)}
+.message-actions>button,.message-more-wrap>button{width:32px;height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:inherit;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.message-actions>button:hover,.message-more-wrap>button:hover,.message-actions>button.chosen{background:rgba(225,255,251,.1);border-color:rgba(225,255,251,.12);color:#fff}
+.message-more-wrap{position:relative;display:inline-flex}
+.message-more-menu{position:absolute;z-index:30;left:0;bottom:calc(100% + 7px);min-width:190px;padding:6px;border:1px solid rgba(230,255,252,.14);border-radius:12px;background:rgba(8,20,23,.97);box-shadow:0 14px 36px rgba(0,0,0,.36);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.message-more-menu button{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:#e9f8f6;text-align:left;font:inherit;font-size:12px;cursor:pointer}
+.message-more-menu button:hover{background:rgba(225,255,251,.1);color:#fff}
+.message.user .message-body{max-width:min(78%,760px)}
+@media(max-width:760px){.message.assistant .message-body{max-width:94%!important}.message-actions{gap:3px}.message-actions>button,.message-more-wrap>button{width:31px;height:30px}.message-more-menu{min-width:180px}}
