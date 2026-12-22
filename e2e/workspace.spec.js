@@ -62,7 +62,7 @@ test.describe('authenticated workspace', () => {
       status: 200, contentType: 'application/json',
       body: JSON.stringify({ language: { compilerAvailable: true }, communication: { adapterConfigured: true } }),
     }));
-    await page.route('**/api/agentx/plan', route => route.fulfill({
+    await page.route(url => url.pathname.includes('/agentx/plan'), route => route.fulfill({
       status: 200, contentType: 'application/json',
       body: JSON.stringify({ plan: {
         title: 'Automated AGENTX plan',
@@ -81,7 +81,10 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByRole('heading', { name: 'AGENTX' })).toBeVisible();
     await expect(page.getByText('What should the team accomplish?')).toBeVisible();
     await page.getByLabel('TASK OBJECTIVE').fill('Validate the AGENTX planning experience');
+    const planResponse = page.waitForResponse(response => response.url().includes('/agentx/plan') && response.request().method() === 'POST');
     await page.getByRole('button', { name: /Generate execution plan/ }).click();
+    const response = await planResponse;
+    expect(response.status()).toBe(200);
     await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible({ timeout: 20000 });
     await expect(page.getByText('Automated AGENTX plan')).toBeVisible();
     await expect(page.getByRole('button', { name: /Approve plan & execute/ })).toBeVisible();
