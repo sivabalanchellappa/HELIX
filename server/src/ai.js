@@ -43,7 +43,7 @@ function providerChain(system, messages, providerOverride) {
 function extractGeminiText(data) {
   return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
 }
-async function generateGemini(system, messages) {
+async function generateGemini(system, messages, onModelResolved) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw Object.assign(new Error('Gemini is not configured. Add GEMINI_API_KEY in your deployment environment.'), { status: 503 });
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -58,9 +58,10 @@ async function generateGemini(system, messages) {
   if (!response.ok) throw Object.assign(new Error(data.error?.message || `Gemini API request failed (HTTP ${response.status}).`), { status: response.status });
   const answer = extractGeminiText(data);
   if (!answer) throw Object.assign(new Error('Gemini returned no text content.'), { status: 502 });
+  if (typeof data.modelVersion === 'string') onModelResolved?.(data.modelVersion);
   return answer;
 }
-async function generateAstra(system, messages) {
+async function generateAstra(system, messages, onModelResolved) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw Object.assign(new Error('GPT-6.3 Astra requires OPENAI_API_KEY.'), { status: 503 });
   const model = process.env.ASTRA_MODEL || 'gpt-6.3-astra';
@@ -94,9 +95,10 @@ async function generateAstra(system, messages) {
     .filter(part => part.type === 'output_text' || typeof part.text === 'string')
     .map(part => part.text || '').join('') || '';
   if (!answer) throw Object.assign(new Error('GPT-6.3 Astra returned no text content.'), { status: 502 });
+  if (typeof data.model === 'string') onModelResolved?.(data.model);
   return answer;
 }
-async function generateOpenAI(system, messages) {
+async function generateOpenAI(system, messages, onModelResolved) {
   const key = process.env.OPENAI_API_KEY;
   const model = process.env.OPENAI_MODEL;
   if (!key || !model) throw Object.assign(new Error('OpenAI routing requires OPENAI_API_KEY and OPENAI_MODEL.'), { status: 503 });
@@ -111,9 +113,10 @@ async function generateOpenAI(system, messages) {
   if (!response.ok) throw Object.assign(new Error(data.error?.message || `OpenAI API request failed (HTTP ${response.status}).`), { status: response.status });
   const answer = data.output_text || data.output?.flatMap(item => item.content || []).map(part => part.text || '').join('') || '';
   if (!answer) throw Object.assign(new Error('OpenAI returned no text content.'), { status: 502 });
+  if (typeof data.model === 'string') onModelResolved?.(data.model);
   return answer;
 }
-async function generateOpenRouter(system, messages) {
+async function generateOpenRouter(system, messages, onModelResolved) {
   const key = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL || 'openrouter/free';
   if (!key) throw Object.assign(new Error('OpenRouter requires OPENROUTER_API_KEY.'), { status: 503 });
@@ -129,9 +132,10 @@ async function generateOpenRouter(system, messages) {
   if (!response.ok) throw Object.assign(new Error(data.error?.message || `OpenRouter request failed (HTTP ${response.status}).`), { status: response.status });
   const answer = data.choices?.[0]?.message?.content || '';
   if (!answer) throw Object.assign(new Error('OpenRouter returned no text content.'), { status: 502 });
+  if (typeof data.model === 'string') onModelResolved?.(data.model);
   return answer;
 }
-async function generateOllama(system, messages) {
+async function generateOllama(system, messages, onModelResolved) {
   const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\/+$/, '');
   const model = process.env.OLLAMA_MODEL;
   if (!model) throw Object.assign(new Error('Ollama requires OLLAMA_MODEL. Install Ollama and pull a model, or configure a hosted OpenAI-compatible endpoint.'), { status: 503 });
@@ -153,9 +157,10 @@ async function generateOllama(system, messages) {
   if (!response.ok) throw Object.assign(new Error(data.error?.message || `Ollama request failed (HTTP ${response.status}).`), { status: response.status });
   const answer = data.choices?.[0]?.message?.content || '';
   if (!answer) throw Object.assign(new Error('Ollama returned no text content.'), { status: 502 });
+  if (typeof data.model === 'string') onModelResolved?.(data.model);
   return answer;
 }
-async function generateAnthropic(system, messages) {
+async function generateAnthropic(system, messages, onModelResolved) {
   const key = process.env.ANTHROPIC_API_KEY;
   const model = process.env.ANTHROPIC_MODEL;
   if (!key || !model) throw Object.assign(new Error('Anthropic routing requires ANTHROPIC_API_KEY and ANTHROPIC_MODEL.'), { status: 503 });
@@ -170,6 +175,7 @@ async function generateAnthropic(system, messages) {
   if (!response.ok) throw Object.assign(new Error(data.error?.message || `Anthropic API request failed (HTTP ${response.status}).`), { status: response.status });
   const answer = data.content?.filter(part => part.type === 'text').map(part => part.text).join('') || '';
   if (!answer) throw Object.assign(new Error('Anthropic returned no text content.'), { status: 502 });
+  if (typeof data.model === 'string') onModelResolved?.(data.model);
   return answer;
 }
 function configuredModelFor(provider) {
@@ -184,12 +190,13 @@ function configuredModelFor(provider) {
   };
   return models[provider] || null;
 }
-function runtimeInfo(provider, attemptedProviders = [], requestedProvider = null) {
+function runtimeInfo(provider, attemptedProviders = [], requestedProvider = null, resolvedModel = null) {
   const configuredContext = process.env.AI_CONTEXT_WINDOW || process.env[`${provider.toUpperCase()}_CONTEXT_WINDOW`] || null;
   return {
     provider,
-    model: configuredModelFor(provider),
-    modelSource: 'deployment_configuration',
+    model: resolvedModel || configuredModelFor(provider),
+    configuredModel: configuredModelFor(provider),
+    modelSource: resolvedModel ? 'provider_response' : 'deployment_configuration',
     requestedProvider: requestedProvider || String(process.env.AI_PROVIDER || 'auto').toLowerCase(),
     routingMode: String(process.env.AI_PROVIDER || 'auto').toLowerCase(),
     fallbackUsed: attemptedProviders.length > 1 || (requestedProvider && requestedProvider !== provider),
@@ -218,8 +225,9 @@ async function generate(system, messages, providerOverride, onProviderUsed) {
   for (const provider of chain) {
     attemptedProviders.push(provider);
     try {
-      const answer = await providers[provider](system, messages);
-      onProviderUsed?.(runtimeInfo(provider, [...attemptedProviders], requestedProvider));
+      let resolvedModel = null;
+      const answer = await providers[provider](system, messages, model => { resolvedModel = model; });
+      onProviderUsed?.(runtimeInfo(provider, [...attemptedProviders], requestedProvider, resolvedModel));
       return answer;
     } catch (error) {
       failures.push(`${provider}: ${error.message}`);
