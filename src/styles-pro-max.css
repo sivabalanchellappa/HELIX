@@ -102,3 +102,53 @@ input,textarea,select{accent-color:var(--accent)}
  .team-card{padding:15px;min-height:180px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* Clean home and focused conversation transition */
+.app-shell{
+  min-height:100vh;
+  background:#050609;
+  transition:background-color 900ms cubic-bezier(.22,.8,.25,1),background-image 900ms ease;
+}
+.app-shell.home-mode{
+  background:
+    radial-gradient(ellipse at 50% 32%,rgba(105,190,190,.055),transparent 38%),
+    #050609;
+}
+.app-shell.conversation-mode{
+  background:
+    radial-gradient(ellipse at 76% 8%,rgba(140,226,220,.18),transparent 42%),
+    linear-gradient(145deg,#0d4145 0%,#126e73 52%,#0b5157 100%);
+}
+.app-shell.conversation-mode .main-area,
+.app-shell.conversation-mode .workspace-view{background:transparent}
+.app-shell.conversation-mode .hero-layout{
+  background:transparent;
+  border-color:rgba(218,255,251,.12);
+  box-shadow:none;
+}
+.app-shell.conversation-mode .hero-copy h1,
+.app-shell.conversation-mode .hero-desc,
+.app-shell.conversation-mode .hero-meta,
+.app-shell.conversation-mode .section-heading h2{color:#f2ffff}
+.app-shell.conversation-mode .composer{
+  background:rgba(4,28,31,.68);
+  border-color:rgba(215,255,250,.2);
+  box-shadow:0 18px 48px rgba(0,22,24,.22),inset 0 1px rgba(255,255,255,.1);
+}
+.app-shell.conversation-mode .composer textarea{color:#f5ffff}
+.app-shell.conversation-mode .quick-card,
+.app-shell.conversation-mode .conversation-panel{
+  background:rgba(4,34,37,.42);
+  border-color:rgba(215,255,250,.16);
+}
+.app-shell.conversation-mode .topbar{
+  background:rgba(4,42,45,.35);
+  border-color:rgba(215,255,250,.12);
+}
+.brand small{display:none}
+.top-left{gap:0}
+.top-left .crumb,.top-left>svg,.top-left>b{display:none}
+@media(max-width:760px){
+ .app-shell.conversation-mode .composer-zone{padding-bottom:18px}
+}
