@@ -24,6 +24,7 @@ app.use(cors({
 app.use(express.json({ limit: '6mb' }));
 
 const userRequestWindows = new Map();
+const latestRuntimeByUser = new Map();
 const requestLimit = Math.max(1, Number(process.env.AI_REQUESTS_PER_15_MIN || 180));
 async function requireFirebaseUser(req, res, next) {
   try {
@@ -84,6 +85,18 @@ app.get('/api/ai/status', (_req, res) => {
   res.json({ ok: true, ...providerStatus(), authentication: 'firebase-token-required' });
 });
 
+app.get('/api/ai/runtime', requireFirebaseUser, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const latest = latestRuntimeByUser.get(req.firebaseUser.uid) || null;
+  res.json({
+    ok: true,
+    configuration: providerStatus(),
+    latestRequest: latest,
+    telemetryScope: 'authenticated_user_process_memory',
+    note: 'Model is the configured route ID. A provider may resolve aliases such as openrouter/free to a different upstream model.'
+  });
+});
+
 app.post('/api/vision', requireFirebaseUser, async (req, res) => {
   try {
     const { imageBase64, mimeType, prompt } = req.body || {};
@@ -99,8 +112,15 @@ app.post('/api/chat', requireFirebaseUser, async (req, res) => {
     const { messages = [], agent = 'Head', mode = 'balanced', prompt = '' } = req.body || {};
     if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'A prompt is required.' });
     if (prompt.length > 12000) return res.status(413).json({ error: 'Prompt is too long. Maximum is 12,000 characters.' });
-    const answer = await chat({ messages, agent, mode, prompt: prompt.trim() });
-    res.json({ answer, model: providerStatus().model });
+    let runtime = null;
+    const answer = await chat({
+      messages, agent, mode, prompt: prompt.trim(),
+      onRuntime: details => {
+        runtime = { ...details, observedAt: new Date().toISOString() };
+        latestRuntimeByUser.set(req.firebaseUser.uid, runtime);
+      }
+    });
+    res.json({ answer, model: runtime?.model || providerStatus().model, runtime });
   } catch (error) {
     console.error('Chat request failed:', error);
     res.status(error.status || 500).json({ error: error.message || 'AI request failed.' });
