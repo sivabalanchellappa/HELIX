@@ -50,6 +50,14 @@ jobs:
           cache: npm
       - name: Install project dependencies
         run: npm install --no-audit --no-fund
+      - name: Verify authenticated E2E credentials
+        if: github.event_name != 'pull_request'
+        env:
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+        run: |
+          test -n "$E2E_EMAIL" || { echo "::error::Missing repository secret E2E_EMAIL"; exit 1; }
+          test -n "$E2E_PASSWORD" || { echo "::error::Missing repository secret E2E_PASSWORD"; exit 1; }
       - name: Install Playwright
         run: npm install --no-save @playwright/test
       - name: Install Chromium
