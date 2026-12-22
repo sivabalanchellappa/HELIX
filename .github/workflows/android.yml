@@ -7,6 +7,7 @@ on:
     paths:
       - "android-source/**"
       - ".github/workflows/android.yml"
+      - "e2e/**"
 
 permissions:
   contents: read
