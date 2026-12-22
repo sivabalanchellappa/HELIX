@@ -217,3 +217,15 @@ input,textarea,select{accent-color:var(--accent)}
  .temporary-chat-btn{width:36px;height:36px;min-width:36px;min-height:36px}
  .message .message-body{max-width:88%;padding:11px 13px;font-size:12px}
 }
+
+
+/* Final requested placement and message direction */
+.topbar{display:flex!important;justify-content:space-between!important;align-items:center!important}
+.topbar .top-left{margin-right:auto!important}
+.topbar .temporary-chat-btn{margin-left:auto!important}
+.message.user{justify-content:flex-end!important}
+.message.user .message-body{border-top-left-radius:17px!important;border-top-right-radius:5px!important}
+.message.assistant{justify-content:flex-start!important}
+.message.assistant .message-body{border-top-right-radius:17px!important;border-top-left-radius:5px!important}
+.message.user .copy-btn{order:-1!important}
+.message.assistant .copy-btn{order:2!important}
