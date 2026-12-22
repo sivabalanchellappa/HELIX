@@ -20,6 +20,7 @@ export default function WebScreenAgent({getAuthToken}){
  useEffect(()=>()=>{streamRef.current?.getTracks().forEach(track=>track.stop())},[]);
 
  const submitImage=async(imageBase64,mimeType='image/jpeg',sourceLabel='shared screen')=>{
+  if(!imageBase64||imageBase64.length>5_500_000)throw new Error('The compressed screenshot is still too large for the vision endpoint. Crop it or choose a smaller screenshot.');
   if(!getAuthToken)throw new Error('Sign in to use secure visual analysis.');
   const token=await getAuthToken();
   if(!token)throw new Error('Your sign-in session is missing or expired. Sign in again, then retry.');
