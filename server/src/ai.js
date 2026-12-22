@@ -46,7 +46,7 @@ function extractGeminiText(data) {
 async function generateGemini(system, messages, onModelResolved) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw Object.assign(new Error('Gemini is not configured. Add GEMINI_API_KEY in your deployment environment.'), { status: 503 });
-  const model = process.env.SCREEN_VISION_MODEL || process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0, 12000) }] }));
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -390,7 +390,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
       if (selected === 'gemini') {
         const key = process.env.GEMINI_API_KEY;
         if (!key) fail('Gemini screen vision requires GEMINI_API_KEY.', 503);
-        const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+        const model = process.env.SCREEN_VISION_MODEL || process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
         response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType, data: encoded } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1200 } }),
@@ -417,8 +417,8 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
         fail('OpenAI returned no screen analysis.');
       }
       if (selected === 'openrouter') {
-        const key = process.env.OPENROUTER_API_KEY, model = process.env.OPENROUTER_MODEL || 'openrouter/free';
-        if (!key) fail('OpenRouter screen vision requires OPENROUTER_API_KEY.', 503);
+        const key = process.env.OPENROUTER_API_KEY, model = process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL !== 'openrouter/free' ? process.env.OPENROUTER_MODEL : '');
+        if (!key || !model) fail('OpenRouter screen vision requires OPENROUTER_API_KEY and a vision-capable SCREEN_VISION_MODEL (or OPENROUTER_VISION_MODEL). The generic openrouter/free route is not assumed to support images.', 503);
         response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HITLER AI' },
           body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content: [{ type: 'text', text: question }, { type: 'image_url', image_url: { url: dataUrl } }] }], max_tokens: 1200 }),
