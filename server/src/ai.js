@@ -381,7 +381,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
       if (selected === 'vertex') {
         const { VertexAI } = await import('@google-cloud/vertexai');
         const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
-        const model = vertex.getGenerativeModel({ model: process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
+        const model = vertex.getGenerativeModel({ model: process.env.SCREEN_VISION_MODEL || process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
         const result = await model.generateContent({ contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType, data: encoded } }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 1200 } });
         const answer = result.response.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '';
         if (answer) return answer;
