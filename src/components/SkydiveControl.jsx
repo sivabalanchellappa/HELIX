@@ -51,7 +51,7 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
  };
  const runCommand=useCallback(async(text)=>{
    const q=text.toLowerCase().trim();setTranscript(text);
-   if(/^(hey\\s+)?jarvis[.! ]*$/.test(q)){setReply('I’m listening. Tap Push to talk again and tell me what you need.');speak('I’m listening. What can I do for you?');return;}
+   if(q==='jarvis'||q==='hey jarvis'){setReply('I’m listening. Tap Push to talk again and tell me what you need.');speak('I’m listening. What can I do for you?');return;}
    if(/\b(draw|drawing) mode\b/.test(q)){setDrawing(true);setMode('draw');speak('Drawing mode enabled. Pinch and move your finger to draw.');return}
    if(/\b(pointer|cursor) mode\b/.test(q)){setDrawing(false);setMode('pointer');lastPointRef.current=null;speak('Pointer mode enabled.');return}
    if(/\b(clear|erase) (the )?(canvas|board|drawing)\b/.test(q)){clearBoard();speak('Canvas cleared.');return}
