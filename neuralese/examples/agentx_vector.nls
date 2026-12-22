@@ -1,10 +1,4 @@
-// HITLER AI Neuralese language integration smoke example.
-// Run with: neuralese run neuralese/examples/agentx_vector.nls
-
 fn main() {
     let planner_signal = [0.25, 0.5, 0.75, 1.0]
     let researcher_signal = [0.5, 0.25, 1.0, 0.75]
-    print("HITLER AI Neuralese vector bridge")
-    print("Planner vector dimensions: ", planner_signal.len())
-    print("Researcher vector dimensions: ", researcher_signal.len())
 }
