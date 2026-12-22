@@ -229,3 +229,9 @@ input,textarea,select{accent-color:var(--accent)}
 .message.assistant .message-body{border-top-right-radius:17px!important;border-top-left-radius:5px!important}
 .message.user .copy-btn{order:-1!important}
 .message.assistant .copy-btn{order:2!important}
+
+
+/* Header placement: keep temporary chat control at the far right */
+.topbar{display:flex!important;align-items:center!important;justify-content:space-between!important}
+.topbar .top-left{display:flex!important;align-items:center!important;flex:1 1 auto!important;width:auto!important;margin-right:0!important}
+.topbar>.temporary-chat-btn{margin-left:auto!important;flex:0 0 38px!important}
