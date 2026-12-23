@@ -316,7 +316,8 @@ export async function runAgentXAgent({ agent, objective, task, plan, priorOutput
     'Return a useful, self-contained deliverable, not private chain-of-thought. Be specific, transparent about uncertainty, and do not pretend to complete external actions.',
     modes[mode] || modes.balanced
   ].join(' ');
-  const context = { objective: String(objective || '').slice(0, 4000), assignedTask: task || {}, approvedPlan: plan || {}, previousAgentDeliverables: priorOutputs || {} };
+  const skillContext = buildSkillContext([objective, task?.title, task?.description].filter(Boolean).join(' '), { agent, mode });
+  const context = { objective: String(objective || '').slice(0, 4000), assignedTask: task || {}, approvedPlan: plan || {}, previousAgentDeliverables: priorOutputs || {}, skillInstructions: skillContext };
   return generate(system, [{ role: 'user', content: JSON.stringify(context).slice(0, 18000) }]);
 }
 
