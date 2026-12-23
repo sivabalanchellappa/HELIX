@@ -51,7 +51,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{}}){
    }catch(e){stopCamera();setCameraError(e.message||'Could not start camera. Check permission and try again.')}finally{setLoading(false)}
  };
  const runCommand=useCallback(async(text)=>{
-   const q=text.toLowerCase().trim();setTranscript(text);
+   const q=text.toLowerCase().trim();setTranscript(text);let targetAgent=voiceAgent;
    const wake=/^(?:hey\\s+|ok\\s+|okay\\s+|hello\\s+)?(agent\\s*x|agentx|mobius|hitler|ultron|vision|jarvis|friday|edith)\\b[,.! ]*(.*)$/i.exec(q);
    if(wake){
      const spokenName=wake[1].replace(/\\s+/g,'').toLowerCase();
@@ -60,8 +60,8 @@ export default function MobiusControl({getAuthToken,notify=()=>{}}){
      if(spokenName==='mobius'){setReply('Mobius voice interface activated. I’m listening.');speak('Mobius activated. How can I help?');if(!inlineCommand)return;}
      if(spokenName==='hitler'){window.dispatchEvent(new CustomEvent('hitler:navigate',{detail:'AI Council'}));setReply('HITLER AI is listening.');speak('HITLER AI is listening.');if(!inlineCommand)return;}
      const canonical={ultron:'Ultron',vision:'Vision',jarvis:'Jarvis',friday:'Friday',edith:'Edith',mobius:'Jarvis',hitler:'Head'}[spokenName]||'Jarvis';
-     setVoiceAgent(canonical);
-     if(!inlineCommand)return;
+     targetAgent=canonical;setVoiceAgent(canonical);
+     if(!inlineCommand){setReply(`${canonical} activated. I’m listening.`);speak(`${canonical} activated. How can I help?`);return;}
      text=inlineCommand;
    }
    if(!wake&&(q==='jarvis'||q==='hey jarvis')){setReply('I’m listening. Tap Push to talk again and tell me what you need.');speak('I’m listening. What can I do for you?');return;}
@@ -86,7 +86,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{}}){
    try{
      const token=await getAuthToken();
      if(!token)throw new Error('Your sign-in session is missing or expired. Sign in again, then retry the voice assistant.');
-     const res=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:[],agent:voiceAgent,mode:'balanced',prompt:text})});
+     const res=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:[],agent:targetAgent,mode:'balanced',prompt:text})});
      const raw=await res.text();let data;try{data=raw?JSON.parse(raw):{}}catch{throw new Error(`The AI backend returned an invalid response (HTTP ${res.status}). Check the configured API base URL and backend logs.`)}
      if(!res.ok){if(res.status===503&&/No AI provider is configured/i.test(data.error||''))throw new Error('The selected AI backend has no usable provider credentials. Check the Render service environment and verify the Qwen tunnel is online.');throw new Error(data.error||`Jarvis request failed (HTTP ${res.status}).`)}
      const answer=data.answer||'The AI backend returned an empty answer.';setReply(answer);speak(answer);
