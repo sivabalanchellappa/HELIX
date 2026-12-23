@@ -1,6 +1,8 @@
 const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
 const path = require('node:path');
-const native = process.platform === 'win32'\n  ? require('./native-control.cjs')\n  : require('./native-control-portable.cjs');
+const native = process.platform === 'win32'
+  ? require('./native-control.cjs')
+  : require('./native-control-portable.cjs');
 const freefall = require('./freefall-mcp.cjs');
 
 const DEFAULT_APP_URL = 'https://hitler-ai.vercel.app';
@@ -15,21 +17,21 @@ function assertTrusted(event) {
   if (!['win32', 'darwin', 'linux'].includes(process.platform)) throw new Error('Native Skydive control is not supported on this operating system.');
 }
 
-function registerControl(channel, handler, windowsOnly = false) {
+function registerControl(channel, handler) {
   ipcMain.handle(channel, async (event, args = {}) => {
-    assertTrusted(event, windowsOnly);
+    assertTrusted(event);
     return handler(args);
   });
 }
 
 function registerNativeControls() {
   registerControl('skydive:move', ({ x, y }) => native.move(x, y));
-  registerControl('skydive:click', ({ button, count }) => native.click(button, count), true);
-  registerControl('skydive:mouse-down', () => native.mouse(true), true);
-  registerControl('skydive:mouse-up', () => native.mouse(false), true);
-  registerControl('skydive:scroll', ({ delta }) => native.scroll(delta), true);
-  registerControl('skydive:key', ({ key }) => native.key(key), true);
-  registerControl('skydive:screen', () => native.screen(), true);
+  registerControl('skydive:click', ({ button, count }) => native.click(button, count));
+  registerControl('skydive:mouse-down', () => native.mouse(true));
+  registerControl('skydive:mouse-up', () => native.mouse(false));
+  registerControl('skydive:scroll', ({ delta }) => native.scroll(delta));
+  registerControl('skydive:key', ({ key }) => native.key(key));
+  registerControl('skydive:screen', () => native.screen());
   registerControl('skydive:close-window', async () => {
     const targetWindow = await native.foregroundWindow();
     const choice = await dialog.showMessageBox(mainWindow, {
@@ -43,7 +45,7 @@ function registerNativeControls() {
     });
     if (choice.response !== 1) return { ok: false, cancelled: true };
     return native.closeWindow(targetWindow);
-  }, true);
+  });
 }
 
 function registerFreefallControls() {
