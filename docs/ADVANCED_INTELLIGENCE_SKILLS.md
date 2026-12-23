@@ -1,8 +1,32 @@
-# HITLER AI Advanced Intelligence Skills
+# HITLER AI Local Intelligence Skills
 
-The server-side skill router adds task-specific procedures to existing chat requests. It does not copy vendor model weights, private model training data, or proprietary internal reasoning.
+HITLER AI now defaults to local inference. The Sonnet-style, Opus-style and Astra-style options are **local skill profiles**: task-specific instructions that shape how the local model approaches work. They are not Claude or GPT model weights, do not call those vendors, and cannot guarantee identical model quality.
 
-## Included skills
+## Local inference (default)
+
+Configure these server-side environment variables on the backend:
+
+```env
+AI_LOCAL_ONLY=true
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=https://YOUR-CLOUDFLARE-TUNNEL/v1
+OLLAMA_MODEL=YOUR_EXACT_LLAMA_SERVER_MODEL_ID
+OLLAMA_API_KEY=YOUR_LOCAL_LLAMA_SERVER_KEY
+```
+
+Use the exact model identifier returned by the phone server's `/v1/models` endpoint. Keep the tunnel URL and key in server-side secrets only. Do not put either in frontend code. Local-only mode is the default and blocks automatic fallback to hosted providers, even if hosted API keys are present.
+
+## Local skill profiles
+
+The chat composer provides three selectable profiles:
+
+- **Sonnet-style — Fast:** fast implementation, everyday reasoning, clean code and concise design assistance.
+- **Opus-style — Deep:** staged planning, complex coding, debugging, edge cases and verification.
+- **Astra-style — Research:** hypothesis comparison, evidence quality, calculation checks, coding and visual design direction.
+
+The profile instructions are applied to requests sent to the local model. Select the profile and execution depth independently.
+
+## Capability skills
 
 - **Reasoning** — constraints, fact/assumption separation, alternatives, counterexamples, calculation checks, confidence and concise rationale.
 - **Coding** — repository conventions, minimal patches, security, validation, tests and honest test reporting.
@@ -10,43 +34,21 @@ The server-side skill router adds task-specific procedures to existing chat requ
 - **3D** — scene graphs, coordinates, geometry, materials, lighting, cameras, animation and performance budgets for Three.js/WebGL/Blender workflows.
 - **Skydive** — explicit permission for camera/microphone/screen capture, observation-versus-control boundaries, stop controls and authorized desktop bridge use.
 
-Skills are selected by matching the current task text. Irrelevant skill instructions are not added.
+Skills are selected from the task. AGENTX, Five-AI Council and existing specialist agents continue to use the local-first provider router.
 
-## Provider configuration
+## Local Skydive vision
 
-Choose one provider on the server deployment. Keep credentials in server-side environment variables only.
-
-### Claude Sonnet 5.6 (default Anthropic model)
+The current Qwen3-4B text model is not a vision model. To keep screen analysis local, configure a separate image-capable model served through the same OpenAI-compatible llama.cpp endpoint:
 
 ```env
-AI_PROVIDER=anthropic
-ANTHROPIC_API_KEY=your_anthropic_api_key
-ANTHROPIC_MODEL=claude-sonnet-5-6
+SCREEN_VISION_MODEL=YOUR_LOCAL_VISION_MODEL_ID
 ```
 
-### Claude Opus 5.6
+When local-only mode is active and this is not configured, screen analysis returns a clear setup error instead of sending the image to a paid cloud provider. Camera and screen capture still require user permission.
 
-```env
-AI_PROVIDER=anthropic
-ANTHROPIC_API_KEY=your_anthropic_api_key
-ANTHROPIC_MODEL=claude-opus-5-6
-```
+## Optional hosted providers
 
-### GPT-6.3 Astra
-
-```env
-AI_PROVIDER=astra
-OPENAI_API_KEY=your_openai_api_key
-ASTRA_MODEL=gpt-6.3-astra
-ASTRA_REASONING_EFFORT=high
-ASTRA_MAX_OUTPUT_TOKENS=4096
-```
-
-Anthropic model identifiers and availability are controlled by Anthropic. OpenAI API access and usage are billed separately from ChatGPT subscriptions. Verify account access, regional availability, rate limits and current prices before enabling a model.
-
-## Existing architecture retained
-
-This is an additive layer. Firebase authentication, the existing model provider adapters, AGENTX orchestration, Five-AI Council, Skydive Control, local Qwen/Ollama and desktop Freefall bridge are not replaced.
+Hosted Claude, Astra, Gemini or other providers may remain available only if an operator explicitly disables local-only mode and configures the corresponding server-side provider. They are not needed for local chat and must not be configured as an automatic fallback for this setup.
 
 ## Validation
 
@@ -58,4 +60,4 @@ npm test
 npm run build
 ```
 
-Then test each provider with a private authenticated account. A configured credential does not prove the model is reachable; the provider status and a real API request must both succeed.
+Then test an authenticated chat request through the deployed backend while the phone tunnel is online. A successful deployment or health check alone does not prove that the phone-hosted model answered a real request.
