@@ -21,6 +21,7 @@ export default function App(){
  useEffect(()=>{localStorage.setItem('hitler-ai-chats',JSON.stringify(chats.slice(0,40)))},[chats]);
  useEffect(()=>{endRef.current?.scrollIntoView({behavior:'smooth'})},[messages,busy,council]);
  useEffect(()=>{document.documentElement.dataset.theme=theme},[theme]);
+ useEffect(()=>{const navigate=e=>{if(typeof e.detail==='string')selectPage(e.detail)};window.addEventListener('hitler:navigate',navigate);return()=>window.removeEventListener('hitler:navigate',navigate)},[]);
  const submitAuth=async(e)=>{e.preventDefault();setAuthBusy(true);setAuthError('');try{if(authMode==='signup')await emailSignUp(authEmail,authPassword,authName);else if(authMode==='reset'){await resetPassword(authEmail);setAuthError('Password reset email sent. Check your inbox.');return;}else await emailSignIn(authEmail,authPassword);}catch(err){setAuthError(err.message||'Authentication failed.');}finally{setAuthBusy(false)}};
  const notify=t=>{setToast(t);setTimeout(()=>setToast(''),2800)};
  const newChat=()=>{setMessages([]);setCouncil(null);setActiveChat(null);setAgent('Head');setPage('New chat');setMobileNav(false);inputRef.current?.focus()};
