@@ -75,8 +75,9 @@ function providerStatus() {
               : provider === 'openai' ? (process.env.OPENAI_MODEL || 'unconfigured')
                 : provider === 'anthropic' ? (process.env.ANTHROPIC_MODEL || 'unconfigured') : 'automatic';
   const fallbackProvider = String(process.env.AI_FALLBACK_PROVIDER || '').toLowerCase();
-  const fallbackConfigured = fallbackProvider === 'ollama' && Boolean(process.env.OLLAMA_MODEL) &&
-    (Boolean(process.env.OLLAMA_API_KEY) || !String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').toLowerCase().startsWith('https://'));
+  const fallbackConfigured = (fallbackProvider === 'ollama' && Boolean(process.env.OLLAMA_MODEL) &&
+    (Boolean(process.env.OLLAMA_API_KEY) || !String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').toLowerCase().startsWith('https://'))) ||
+    (fallbackProvider === 'nvidia' && Boolean(process.env.NVIDIA_API_KEY));
   const requestedVisionProvider = String(process.env.SCREEN_VISION_PROVIDER || provider).toLowerCase();
   const visionProvider = requestedVisionProvider === 'auto'
     ? (provider === 'vertex' ? 'vertex' : process.env.GEMINI_API_KEY ? 'gemini' : process.env.OPENAI_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL) ? 'openai' : process.env.OPENROUTER_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL && process.env.OPENROUTER_MODEL !== 'openrouter/free')) ? 'openrouter' : process.env.ANTHROPIC_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL) ? 'anthropic' : 'none')
