@@ -1,18 +1,18 @@
 const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
 const path = require('node:path');
-const native = require('./native-control.cjs');
+const native = process.platform === 'win32'\n  ? require('./native-control.cjs')\n  : require('./native-control-portable.cjs');
 const freefall = require('./freefall-mcp.cjs');
 
 const DEFAULT_APP_URL = 'https://hitler-ai.vercel.app';
 let mainWindow;
 let trustedOrigin;
 
-function assertTrusted(event, windowsOnly = false) {
+function assertTrusted(event) {
   const frameUrl = event.senderFrame?.url || '';
   let origin;
   try { origin = new URL(frameUrl).origin; } catch { throw new Error('Untrusted renderer.'); }
   if (!trustedOrigin || origin !== trustedOrigin) throw new Error('Control request rejected: untrusted page.');
-  if (windowsOnly && process.platform !== 'win32') throw new Error('Native Skydive control is currently supported on Windows.');
+  if (!['win32', 'darwin', 'linux'].includes(process.platform)) throw new Error('Native Skydive control is not supported on this operating system.');
 }
 
 function registerControl(channel, handler, windowsOnly = false) {
@@ -23,7 +23,7 @@ function registerControl(channel, handler, windowsOnly = false) {
 }
 
 function registerNativeControls() {
-  registerControl('skydive:move', ({ x, y }) => native.move(x, y), true);
+  registerControl('skydive:move', ({ x, y }) => native.move(x, y));
   registerControl('skydive:click', ({ button, count }) => native.click(button, count), true);
   registerControl('skydive:mouse-down', () => native.mouse(true), true);
   registerControl('skydive:mouse-up', () => native.mouse(false), true);
@@ -38,7 +38,7 @@ function registerNativeControls() {
       defaultId: 0,
       cancelId: 0,
       title: 'Confirm window close',
-      message: 'Allow HITLER AI to close the currently focused Windows application?',
+      message: `Allow HITLER AI to close the currently focused ${process.platform === 'darwin' ? 'macOS application' : process.platform === 'linux' ? 'Linux window' : 'Windows application'}?`,
       detail: 'This sends a normal close request. Unsaved work may be lost.'
     });
     if (choice.response !== 1) return { ok: false, cancelled: true };
