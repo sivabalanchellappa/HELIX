@@ -49,3 +49,30 @@ export function buildSkillContext(input = '', { agent = 'Head', mode = 'balanced
 }
 
 export const availableSkills = () => SKILLS.map(({ id }) => id);
+
+
+const MODEL_STYLE_PROFILES = {
+  sonnet: {
+    id: 'sonnet',
+    label: 'Fast coding & design',
+    instructions: 'FAST EXECUTION PROFILE: Quickly clarify the goal, produce a practical first solution, favor clean maintainable code and polished design details, and keep explanations concise. For coding, include focused tests and validation.'
+  },
+  opus: {
+    id: 'opus',
+    label: 'Deep agentic work',
+    instructions: 'DEEP AGENT PROFILE: Break complex objectives into dependent stages, inspect assumptions and edge cases, plan before editing, make minimal coherent changes, verify each stage, and report blockers and exact test outcomes. Do not claim actions that were not performed.'
+  },
+  astra: {
+    id: 'astra',
+    label: 'Advanced reasoning & research',
+    instructions: 'ADVANCED ANALYSIS PROFILE: Compare competing hypotheses, distinguish evidence from inference, verify source quality when sources are available, check calculations, and combine technical implementation with clear visual-design direction. Never fabricate citations or research.'
+  }
+};
+
+export function getModelStyleProfile(profile = 'sonnet') {
+  const key = String(profile || 'sonnet').toLowerCase();
+  return MODEL_STYLE_PROFILES[key] || MODEL_STYLE_PROFILES.sonnet;
+}
+
+export const availableModelStyleProfiles = () =>
+  Object.values(MODEL_STYLE_PROFILES).map(({ id, label }) => ({ id, label }));
