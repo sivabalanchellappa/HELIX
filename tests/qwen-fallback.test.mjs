@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chat } from '../server/src/ai.js';
 
-test('uses opt-in Ollama fallback only when Astra has no API key', async t => {
+test('uses Ollama when explicitly selected in hosted-provider mode', async t => {
   const names = ['AI_LOCAL_ONLY', 'AI_PROVIDER', 'OPENAI_API_KEY', 'AI_FALLBACK_PROVIDER', 'OLLAMA_MODEL', 'OLLAMA_BASE_URL', 'AI_REQUEST_TIMEOUT_MS'];
   const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
   const originalFetch = global.fetch;
   process.env.AI_LOCAL_ONLY = 'false';
-  process.env.AI_PROVIDER = 'astra';
+  process.env.AI_PROVIDER = 'ollama';
   delete process.env.OPENAI_API_KEY;
   process.env.AI_FALLBACK_PROVIDER = 'ollama';
   process.env.OLLAMA_MODEL = 'qwen-local';
