@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { availableSkills, availableModelStyleProfiles, buildSkillContext, getModelStyleProfile, selectSkills } from '../server/src/skills.js';
-import { providerChain } from '../server/src/ai.js';
+import { analyzeScreen, providerChain } from '../server/src/ai.js';
 
 test('skill registry exposes all requested capability areas', () => {
   assert.deepEqual(availableSkills(), ['reasoning', 'coding', 'design', '3d', 'skydive']);
@@ -53,5 +53,27 @@ test('local-only mode forces local inference even when a hosted provider is requ
     if (previous.localOnly === undefined) delete process.env.AI_LOCAL_ONLY; else process.env.AI_LOCAL_ONLY = previous.localOnly;
     if (previous.model === undefined) delete process.env.OLLAMA_MODEL; else process.env.OLLAMA_MODEL = previous.model;
     if (previous.anthropic === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = previous.anthropic;
+  }
+});
+
+
+test('local-only Skydive vision refuses hosted APIs when no local vision model exists', async () => {
+  const names = ['AI_LOCAL_ONLY', 'SCREEN_VISION_MODEL', 'GEMINI_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY'];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  try {
+    process.env.AI_LOCAL_ONLY = 'true';
+    delete process.env.SCREEN_VISION_MODEL;
+    process.env.GEMINI_API_KEY = 'test-only-placeholder';
+    process.env.OPENAI_API_KEY = 'test-only-placeholder';
+    process.env.ANTHROPIC_API_KEY = 'test-only-placeholder';
+    await assert.rejects(
+      analyzeScreen({ imageBase64: 'aGVsbG8=', mimeType: 'image/jpeg' }),
+      /Local-only mode is enabled, but no local vision model is configured/
+    );
+  } finally {
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
   }
 });
