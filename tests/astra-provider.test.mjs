@@ -53,7 +53,8 @@ test('routes explicitly to GPT-6.3 Astra through the Responses API without expos
   assert.equal(sent.headers.Authorization, 'Bearer test-secret');
   assert.equal(sent.body.model, 'gpt-6.3-astra');
   assert.deepEqual(sent.body.reasoning, { effort: 'high' });
-  assert.match(sent.body.input.at(-1).content, /^Review this architecture\\n\\n/);
+  assert.ok(sent.body.input.at(-1).content.startsWith('Review this architecture.'));
+  assert.match(sent.body.input.at(-1).content, /FAST EXECUTION PROFILE/);
   assert.equal(JSON.stringify(sent.body).includes('test-secret'), false);
 });
 
