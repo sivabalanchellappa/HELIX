@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { availableSkills, buildSkillContext, selectSkills } from '../server/src/skills.js';
+import { availableSkills, availableModelStyleProfiles, buildSkillContext, getModelStyleProfile, selectSkills } from '../server/src/skills.js';
 
 test('skill registry exposes all requested capability areas', () => {
   assert.deepEqual(availableSkills(), ['reasoning', 'coding', 'design', '3d', 'skydive']);
@@ -26,4 +26,12 @@ test('Skydive guidance includes explicit capture and control permission', () => 
 
 test('unrelated requests do not load specialist skill modules', () => {
   assert.deepEqual(selectSkills('Tell me a short greeting'), []);
+});
+
+
+test('local model style profiles are selectable and describe distinct workflows', () => {
+  assert.deepEqual(availableModelStyleProfiles().map(profile => profile.id), ['sonnet', 'opus', 'astra']);
+  assert.match(getModelStyleProfile('sonnet').instructions, /FAST EXECUTION PROFILE/);
+  assert.match(getModelStyleProfile('opus').instructions, /DEEP AGENT PROFILE/);
+  assert.match(getModelStyleProfile('astra').instructions, /ADVANCED ANALYSIS PROFILE/);
 });
