@@ -9,8 +9,9 @@ test('rejects missing or invalid screen images before calling a provider', async
 });
 
 test('sends an authenticated server-side Gemini multimodal request and returns its text', async t => {
-  const previous = { key: process.env.GEMINI_API_KEY, provider: process.env.AI_PROVIDER, fetch: global.fetch };
+  const previous = { key: process.env.GEMINI_API_KEY, localOnly: process.env.AI_LOCAL_ONLY, provider: process.env.AI_PROVIDER, fetch: global.fetch };
   process.env.GEMINI_API_KEY = 'test-key';
+  process.env.AI_LOCAL_ONLY = 'false';
   process.env.AI_PROVIDER = 'auto';
   let sent;
   global.fetch = async (url, options) => {
@@ -19,6 +20,7 @@ test('sends an authenticated server-side Gemini multimodal request and returns i
   };
   t.after(() => {
     if (previous.key === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = previous.key;
+    if (previous.localOnly === undefined) delete process.env.AI_LOCAL_ONLY; else process.env.AI_LOCAL_ONLY = previous.localOnly;
     if (previous.provider === undefined) delete process.env.AI_PROVIDER; else process.env.AI_PROVIDER = previous.provider;
     global.fetch = previous.fetch;
   });
