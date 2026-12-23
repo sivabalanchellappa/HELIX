@@ -2,6 +2,14 @@ name: HITLER AI macOS and Linux desktop builds
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/desktop-cross-platform.yml"
+      - "e2e/**"
   push:
     branches: [main]
     paths:
