@@ -14,7 +14,7 @@ const modes = {
   deep: 'Reason rigorously, surface assumptions and edge cases, and provide a thorough actionable result.'
 };
 function providerConfig() {
-  const provider = (process.env.AI_PROVIDER || "vertex").toLowerCase();
+  const provider = (process.env.AI_PROVIDER || "ollama").toLowerCase();
   if (provider === "astra" || provider === "openai") {
     return {
       provider: "astra",
@@ -28,7 +28,7 @@ function providerConfig() {
     provider, model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-6",
     configured: Boolean(process.env.ANTHROPIC_API_KEY)
   };
-  if (provider === "vertex") return {
+  if (provider === "ollama" || provider === "local") return { provider: "ollama", model: process.env.OLLAMA_MODEL || "Qwen3-4B-GGUF", configured: Boolean(process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL) };\n  if (provider === "vertex") return {
     provider, model: process.env.VERTEX_MODEL || "gemini-2.5-flash",
     configured: Boolean(process.env.GOOGLE_CLOUD_PROJECT || process.env.GOOGLE_APPLICATION_CREDENTIALS)
   };
@@ -39,7 +39,7 @@ function lastPrompt(messages) {
   return String(messages?.[messages.length - 1]?.content || '').toLowerCase();
 }
 function providerChain(system, messages, providerOverride) {
-  const requested = (providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
+  const requested = (providerOverride || process.env.AI_PROVIDER || 'ollama').toLowerCase();
   if (requested !== 'auto') {
     // Keep Astra as the primary/reference provider. Qwen/Ollama is an opt-in
     // runtime fallback only when Astra has no credential; never use it when
@@ -49,7 +49,7 @@ function providerChain(system, messages, providerOverride) {
         process.env.OLLAMA_MODEL) return ['ollama'];
     return [requested];
   }
-  const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
+  const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();\n  if ((process.env.AI_LOCAL_ONLY || 'true').toLowerCase() !== 'false') {\n    return process.env.OLLAMA_MODEL ? ['ollama'] : [];\n  }
   const available = ['openrouter','ollama','openai','anthropic','gemini'].filter(p => {
     if (p === 'openrouter') return !!process.env.OPENROUTER_API_KEY;
     if (p === 'ollama') return !!process.env.OLLAMA_MODEL && (!!process.env.OLLAMA_API_KEY || !/^https:\/\//i.test(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1'));
