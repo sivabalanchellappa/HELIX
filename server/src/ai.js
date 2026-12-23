@@ -54,7 +54,7 @@ function providerChain(system, messages, providerOverride) {
     if (p === 'openrouter') return !!process.env.OPENROUTER_API_KEY;
     if (p === 'ollama') return !!process.env.OLLAMA_MODEL && (!!process.env.OLLAMA_API_KEY || !/^https:\/\//i.test(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1'));
     if (p === 'openai') return !!process.env.OPENAI_API_KEY && !!process.env.OPENAI_MODEL;
-    if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY && !!process.env.ANTHROPIC_MODEL;
+    if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY;
     return !!process.env.GEMINI_API_KEY;
   });
   const preferred = /\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\b/.test(prompt)
@@ -181,8 +181,8 @@ async function generateOllama(system, messages) {
 }
 async function generateAnthropic(system, messages) {
   const key = process.env.ANTHROPIC_API_KEY;
-  const model = process.env.ANTHROPIC_MODEL;
-  if (!key || !model) throw Object.assign(new Error('Anthropic routing requires ANTHROPIC_API_KEY and ANTHROPIC_MODEL.'), { status: 503 });
+  const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-6';
+  if (!key) throw Object.assign(new Error('Anthropic routing requires ANTHROPIC_API_KEY.'), { status: 503 });
   const input = messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }));
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
