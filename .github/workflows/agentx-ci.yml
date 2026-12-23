@@ -6,6 +6,7 @@ on:
       - feature/agentx-multi-agent-workspace
       - feature/skydive-voice-vision
       - feature/gpt-6-3-astra-engine
+      - feat/gemini-render-integration
   pull_request:
     branches:
       - main

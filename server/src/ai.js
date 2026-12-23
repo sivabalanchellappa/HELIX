@@ -46,10 +46,12 @@ function extractGeminiText(data) {
 async function generateGemini(system, messages, onModelResolved) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw Object.assign(new Error('Gemini is not configured. Add GEMINI_API_KEY in your deployment environment.'), { status: 503 });
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content || '').slice(0, 12000) }] }));
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 90000)),
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.7, maxOutputTokens: 4096 } })
   });
   const raw = await response.text();
@@ -199,7 +201,7 @@ function runtimeInfo(provider, attemptedProviders = [], requestedProvider = null
     modelSource: resolvedModel ? 'provider_response' : 'deployment_configuration',
     requestedProvider: requestedProvider || String(process.env.AI_PROVIDER || 'auto').toLowerCase(),
     routingMode: String(process.env.AI_PROVIDER || 'auto').toLowerCase(),
-    fallbackUsed: attemptedProviders.length > 1 || (requestedProvider && requestedProvider !== provider),
+    fallbackUsed: attemptedProviders.length > 1 || (requestedProvider && requestedProvider !== 'auto' && requestedProvider !== provider),
     attemptedProviders,
     contextWindow: configuredContext && Number.isFinite(Number(configuredContext)) ? Number(configuredContext) : null,
     contextWindowSource: configuredContext ? 'deployment_configuration' : 'not_configured'
