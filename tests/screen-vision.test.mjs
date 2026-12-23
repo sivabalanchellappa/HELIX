@@ -33,10 +33,12 @@ test('sends an authenticated server-side Gemini multimodal request and returns i
 
 
 test('uses a dedicated OpenRouter vision model instead of the text-only free alias', async t => {
-  const keys = ['AI_PROVIDER','SCREEN_VISION_PROVIDER','SCREEN_VISION_MODEL','OPENROUTER_API_KEY','OPENROUTER_MODEL','GEMINI_API_KEY','OPENAI_API_KEY','OPENAI_MODEL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL'];
+  const keys = ['AI_LOCAL_ONLY','AI_PROVIDER','SCREEN_VISION_PROVIDER','SCREEN_VISION_MODEL','OPENROUTER_API_KEY','OPENROUTER_MODEL','GEMINI_API_KEY','OPENAI_API_KEY','OPENAI_MODEL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL'];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   const previousFetch = global.fetch;
   for (const key of keys) delete process.env[key];
+  process.env.AI_LOCAL_ONLY = 'false';
+  process.env.AI_LOCAL_ONLY = 'false';
   process.env.AI_PROVIDER = 'auto';
   process.env.SCREEN_VISION_PROVIDER = 'auto';
   process.env.OPENROUTER_API_KEY = 'test-key';
@@ -61,7 +63,7 @@ test('uses a dedicated OpenRouter vision model instead of the text-only free ali
 });
 
 test('does not treat the generic openrouter/free text alias as a verified vision model', async t => {
-  const keys = ['AI_PROVIDER','SCREEN_VISION_PROVIDER','SCREEN_VISION_MODEL','OPENROUTER_VISION_MODEL','OPENROUTER_API_KEY','OPENROUTER_MODEL','GEMINI_API_KEY','OPENAI_API_KEY','OPENAI_MODEL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL'];
+  const keys = ['AI_LOCAL_ONLY','AI_PROVIDER','SCREEN_VISION_PROVIDER','SCREEN_VISION_MODEL','OPENROUTER_VISION_MODEL','OPENROUTER_API_KEY','OPENROUTER_MODEL','GEMINI_API_KEY','OPENAI_API_KEY','OPENAI_MODEL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL'];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   const previousFetch = global.fetch;
   for (const key of keys) delete process.env[key];
