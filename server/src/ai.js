@@ -237,9 +237,9 @@ async function generate(system, messages, providerOverride, onProviderUsed) {
 }
 export async function chat({messages,agent='Head',mode='balanced',prompt,onRuntime,skillProfile='sonnet'}) {
   const profile = getModelStyleProfile(skillProfile);
-  const skillContext = buildSkillContext(prompt, { agent, mode }) + '\\n\\n' + profile.instructions;
+  const skillContext = buildSkillContext(prompt, { agent, mode }) + '\n\n' + profile.instructions;
   const history=Array.isArray(messages)?messages.slice(-16):[];
-  history.push({role:'user',content:String(prompt || '') + '\\n\\n' + skillContext});
+  history.push({role:'user',content:String(prompt || '') + '\n\n' + skillContext});
   return generate(`${personas[agent] || personas.Head}\n${modes[mode] || modes.balanced}\nBe transparent about uncertainty. Never claim to have performed external actions that you did not perform.`,history,undefined,onRuntime);
 }
 export async function council(prompt,mode='deep') {
@@ -251,7 +251,7 @@ export async function council(prompt,mode='deep') {
   for (let index=0; index<names.length; index++) {
     const name=names[index];
     const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`;
-    const input=[{role:'user',content:prompt + '\\n\\n' + buildSkillContext(prompt, { agent: name, mode })}];
+    const input=[{role:'user',content:prompt + '\n\n' + buildSkillContext(prompt, { agent: name, mode })}];
     const preferred=providerPool.length?providerPool[index % providerPool.length]:undefined;
     let answer;
     try { answer=await generate(system,input,preferred); }
