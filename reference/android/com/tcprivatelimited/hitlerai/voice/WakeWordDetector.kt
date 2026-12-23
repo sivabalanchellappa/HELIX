@@ -2,7 +2,7 @@ package com.tcprivatelimited.hitlerai.voice
 
 /**
  * Shared wake-word matcher for Hitler AI's eight trigger names:
- * 'Hitler' (Five-AI Council), 'Vision', 'Ultron', 'Jarvis', 'Friday', and 'Edith'.
+ * 'AgentX', 'Mobius', 'Hitler' (Five-AI Council), 'Vision', 'Ultron', 'Jarvis', 'Friday', and 'Edith'.
  *
  * Includes high-recall phonetic aliases for common Android SpeechRecognizer transcriptions.
  */
