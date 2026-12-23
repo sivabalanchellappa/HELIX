@@ -88,6 +88,15 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible({ timeout: 20000 });
     await expect(page.getByText('Automated AGENTX plan')).toBeVisible();
     await expect(page.getByRole('button', { name: /Approve plan & execute/ })).toBeVisible();
+
+    // The plan must remain available after navigation/reload; this also guards
+    // against the initial cloud-history request replacing a newly-created plan.
+    await page.reload();
+    await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText('Automated AGENTX plan')).toBeVisible();
   });
 
   test('Skydive Control opens without requesting camera permission automatically', async ({ page }, testInfo) => {
