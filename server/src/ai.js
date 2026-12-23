@@ -204,7 +204,8 @@ function runtimeInfo(provider, attemptedProviders = [], requestedProvider = null
   };
 }
 async function generate(system, messages, providerOverride, onProviderUsed) {
-  const requestedProvider = String(providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
+  const localOnly = (process.env.AI_LOCAL_ONLY || 'true').toLowerCase() !== 'false';
+  const requestedProvider = localOnly ? 'ollama' : String(providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
   if (!providerOverride && requestedProvider === 'vertex' && (process.env.AI_LOCAL_ONLY || 'true').toLowerCase() === 'false') {
     const { VertexAI } = await import('@google-cloud/vertexai');
     const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
