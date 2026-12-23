@@ -134,7 +134,8 @@ async function generateOpenRouter(system, messages, onModelResolved) {
   return answer;
 }
 async function generateOllama(system, messages, onModelResolved) {
-  const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\/+$/, '');
+  let baseUrl = process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1';
+  while (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
   const model = process.env.OLLAMA_MODEL;
   if (!model) throw Object.assign(new Error('Ollama requires OLLAMA_MODEL. Install Ollama and pull a model, or configure a hosted OpenAI-compatible endpoint.'), { status: 503 });
   const headers = { 'Content-Type': 'application/json' };
@@ -384,7 +385,8 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
     try {
       let response, raw, data;
       if (selected === 'ollama') {
-        const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\/+$/, '');
+        let baseUrl = process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1';
+  while (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
         const model = process.env.SCREEN_VISION_MODEL;
         if (!model) fail('Local-only mode is enabled. Configure SCREEN_VISION_MODEL with a local vision-capable model; text-only Qwen3-4B cannot analyse screenshots.', 503);
         const headers = { 'Content-Type': 'application/json' };
