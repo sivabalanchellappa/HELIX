@@ -4,6 +4,7 @@ import './MobiusControl.css';
 import WebScreenAgent from './WebScreenAgent';
 import FreefallBridge from './FreefallBridge';
 import {apiUrl} from '../lib/apiBase';
+import {parseWakeWord} from '../lib/wakeWords';
 
 const WASM='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
@@ -52,10 +53,10 @@ export default function MobiusControl({getAuthToken,notify=()=>{}}){
  };
  const runCommand=useCallback(async(text)=>{
    const q=text.toLowerCase().trim();setTranscript(text);let targetAgent=voiceAgent;
-   const wake=/^(?:hey\\s+|ok\\s+|okay\\s+|hello\\s+)?(agent\\s*x|agentx|mobius|hitler|ultron|vision|jarvis|friday|edith)\\b[,.! ]*(.*)$/i.exec(q);
+   const wake=parseWakeWord(q);
    if(wake){
-     const spokenName=wake[1].replace(/\\s+/g,'').toLowerCase();
-     const inlineCommand=(wake[2]||'').trim();
+     const spokenName=wake.name.toLowerCase();
+     const inlineCommand=wake.command;
      if(spokenName==='agentx'){window.dispatchEvent(new CustomEvent('hitler:navigate',{detail:'AGENTX'}));setReply('AGENTX activated. Tell me the task you want planned and executed.');speak('AGENTX activated. What should I work on?');return;}
      if(spokenName==='mobius'){setReply('Mobius voice interface activated. I’m listening.');speak('Mobius activated. How can I help?');if(!inlineCommand)return;}
      if(spokenName==='hitler'){window.dispatchEvent(new CustomEvent('hitler:navigate',{detail:'AI Council'}));setReply('HITLER AI is listening.');speak('HITLER AI is listening.');if(!inlineCommand)return;}
