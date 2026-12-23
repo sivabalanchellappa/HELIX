@@ -65,8 +65,8 @@ function providerStatus() {
                 ? Boolean(process.env.OLLAMA_MODEL)
                 : Boolean(process.env.OPENROUTER_API_KEY || (process.env.OLLAMA_MODEL && (process.env.OLLAMA_API_KEY || !String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').toLowerCase().startsWith('https://'))) || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY);
   const model = provider === 'astra' ? (process.env.ASTRA_MODEL || 'gpt-6.3-astra')
-    : provider === 'vertex' ? (process.env.VERTEX_MODEL || 'gemini-2.5-flash')
-      : provider === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash')
+    : provider === 'vertex' ? (process.env.VERTEX_MODEL || 'gemini-3.5-flash-lite')
+      : provider === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite')
         : provider === 'ollama' ? (process.env.OLLAMA_MODEL || 'unconfigured')
           : provider === 'openrouter' ? (process.env.OPENROUTER_MODEL || 'openrouter/free')
             : provider === 'openai' ? (process.env.OPENAI_MODEL || 'unconfigured')
@@ -78,8 +78,8 @@ function providerStatus() {
   const visionProvider = requestedVisionProvider === 'auto'
     ? (provider === 'vertex' ? 'vertex' : process.env.GEMINI_API_KEY ? 'gemini' : process.env.OPENAI_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL) ? 'openai' : process.env.OPENROUTER_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL && process.env.OPENROUTER_MODEL !== 'openrouter/free')) ? 'openrouter' : process.env.ANTHROPIC_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL) ? 'anthropic' : 'none')
     : requestedVisionProvider;
-  const visionModel = visionProvider === 'vertex' ? (process.env.SCREEN_VISION_MODEL || process.env.VERTEX_MODEL || 'gemini-2.5-flash')
-    : visionProvider === 'gemini' ? (process.env.SCREEN_VISION_MODEL || process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash')
+  const visionModel = visionProvider === 'vertex' ? (process.env.SCREEN_VISION_MODEL || process.env.VERTEX_MODEL || 'gemini-3.5-flash-lite')
+    : visionProvider === 'gemini' ? (process.env.SCREEN_VISION_MODEL || process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite')
       : visionProvider === 'openai' ? (process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL || null)
         : visionProvider === 'openrouter' ? (process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL !== 'openrouter/free' ? process.env.OPENROUTER_MODEL : null))
           : visionProvider === 'anthropic' ? (process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL || null) : null;
