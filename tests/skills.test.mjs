@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { availableSkills, buildSkillContext, selectSkills } from '../server/src/skills.js';
+
+test('skill registry exposes all requested capability areas', () => {
+  assert.deepEqual(availableSkills(), ['reasoning', 'coding', 'design', '3d', 'skydive']);
+});
+
+test('coding and reasoning requests select relevant guidance', () => {
+  const selected = selectSkills('Reason through this coding bug and add regression tests');
+  assert.ok(selected.includes('reasoning'));
+  assert.ok(selected.includes('coding'));
+});
+
+test('design and 3D requests select visual implementation guidance', () => {
+  const selected = selectSkills('Design a responsive 3D scene with Three.js materials and lighting');
+  assert.ok(selected.includes('design'));
+  assert.ok(selected.includes('3d'));
+});
+
+test('Skydive guidance includes explicit capture and control permission', () => {
+  const context = buildSkillContext('Enable Skydive screen share and microphone voice control');
+  assert.match(context, /SKYDIVE SKILL/);
+  assert.match(context, /explicit user permission/);
+});
+
+test('unrelated requests do not load specialist skill modules', () => {
+  assert.deepEqual(selectSkills('Tell me a short greeting'), []);
+});
