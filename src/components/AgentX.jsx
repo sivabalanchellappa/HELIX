@@ -64,9 +64,13 @@ export default function AgentX({ user, getAuthToken, notify }) {
   const persist = useCallback(async nextTask => {
     setTasks(current => [nextTask, ...current.filter(task => task.id !== nextTask.id)].slice(0, 30));
     try { localStorage.setItem(localKey(user?.uid), JSON.stringify([nextTask, ...tasks.filter(task => task.id !== nextTask.id)].slice(0, 30))); } catch {}
+    // Render and activate the plan from local state immediately. Firestore is a
+    // background sync; waiting for its network round-trip can leave the planner
+    // stuck on the empty state even after the plan API has returned successfully.
     if (user?.uid) {
-      try { await saveAgentTask(user.uid, nextTask); }
-      catch (error) { notify?.('Cloud sync issue: ' + error.message); }
+      void saveAgentTask(user.uid, nextTask).catch(error => {
+        notify?.('Cloud sync issue: ' + error.message);
+      });
     }
   }, [tasks, user?.uid, notify]);
 
