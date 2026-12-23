@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { chat } from '../server/src/ai.js';
 
 test('uses opt-in Ollama fallback only when Astra has no API key', async t => {
-  const names = ['AI_PROVIDER', 'OPENAI_API_KEY', 'AI_FALLBACK_PROVIDER', 'OLLAMA_MODEL', 'OLLAMA_BASE_URL', 'AI_REQUEST_TIMEOUT_MS'];
+  const names = ['AI_LOCAL_ONLY', 'AI_PROVIDER', 'OPENAI_API_KEY', 'AI_FALLBACK_PROVIDER', 'OLLAMA_MODEL', 'OLLAMA_BASE_URL', 'AI_REQUEST_TIMEOUT_MS'];
   const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
   const originalFetch = global.fetch;
+  process.env.AI_LOCAL_ONLY = 'false';
   process.env.AI_PROVIDER = 'astra';
   delete process.env.OPENAI_API_KEY;
   process.env.AI_FALLBACK_PROVIDER = 'ollama';
@@ -15,7 +16,7 @@ test('uses opt-in Ollama fallback only when Astra has no API key', async t => {
     assert.equal(url, 'http://127.0.0.1:11434/v1/chat/completions');
     const body = JSON.parse(options.body);
     assert.equal(body.model, 'qwen-local');
-    assert.equal(body.messages.at(-1).content, 'Test local fallback');
+    assert.match(body.messages.at(-1).content, /^Test local fallback\\n\\n/);
     return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: 'Qwen fallback response' } }] }) };
   };
   t.after(() => {
