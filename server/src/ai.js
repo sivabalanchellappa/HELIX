@@ -28,8 +28,7 @@ function providerConfig() {
     provider, model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-6",
     configured: Boolean(process.env.ANTHROPIC_API_KEY)
   };
-  if (provider === "ollama" || provider === "local") return { provider: "ollama", model: process.env.OLLAMA_MODEL || "Qwen3-4B-GGUF", configured: Boolean(process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL) };
-  if (provider === "vertex") return {
+  if (provider === "ollama" || provider === "local") return { provider: "ollama", model: process.env.OLLAMA_MODEL || "Qwen3-4B-GGUF", configured: Boolean(process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL) };\n  if (provider === "vertex") return {
     provider, model: process.env.VERTEX_MODEL || "gemini-2.5-flash",
     configured: Boolean(process.env.GOOGLE_CLOUD_PROJECT || process.env.GOOGLE_APPLICATION_CREDENTIALS)
   };
@@ -43,13 +42,10 @@ function providerChain(system, messages, providerOverride) {
   const localOnly = (process.env.AI_LOCAL_ONLY || 'true').toLowerCase() !== 'false';
   const requested = localOnly ? 'ollama' : (providerOverride || process.env.AI_PROVIDER || 'ollama').toLowerCase();
   if (requested !== 'auto') {
-    // Local-only mode is strict: no hosted-provider fallback is permitted.
+    // Local-only mode is strict: paid or hosted provider overrides are ignored.
     return [requested === 'local' ? 'ollama' : requested];
   }
   const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
-  if ((process.env.AI_LOCAL_ONLY || 'true').toLowerCase() !== 'false') {
-    return process.env.OLLAMA_MODEL ? ['ollama'] : [];
-  }
   const available = ['openrouter','ollama','openai','anthropic','gemini'].filter(p => {
     if (p === 'openrouter') return !!process.env.OPENROUTER_API_KEY;
     if (p === 'ollama') return !!process.env.OLLAMA_MODEL && (!!process.env.OLLAMA_API_KEY || !/^https:\/\//i.test(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1'));
@@ -124,9 +120,7 @@ async function generateOpenAI(system, messages) {
   const key = process.env.OPENAI_API_KEY;
   const model = process.env.OPENAI_MODEL;
   if (!key || !model) throw Object.assign(new Error('OpenAI routing requires OPENAI_API_KEY and OPENAI_MODEL.'), { status: 503 });
-  const input = messages.map(m => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${String(m.content || '').slice(0, 12000)}`).join('
-
-');
+  const input = messages.map(m => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${String(m.content || '').slice(0, 12000)}`).join('\n\n');
   const response = await fetch(process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/responses', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model, instructions: system, input, max_output_tokens: 4096 })
@@ -230,15 +224,12 @@ export function getAIStatus() {
   };
 }
 
-export async function chat({messages,agent='Head',mode='balanced',prompt}) {
-  const skillContext = buildSkillContext(prompt, { agent, mode });
+export async function chat({messages,agent='Head',mode='balanced',prompt,skillProfile='sonnet'}) {
+  const profile = getModelStyleProfile(skillProfile);
+  const skillContext = buildSkillContext(prompt, { agent, mode }) + '\n\n' + profile.instructions;
   const history=Array.isArray(messages)?messages.slice(-16):[];
-  history.push({role:'user',content:String(prompt || '') + '
-
-' + skillContext});
-  return generate(`${personas[agent] || personas.Head}
-${modes[mode] || modes.balanced}
-Be transparent about uncertainty. Never claim to have performed external actions that you did not perform.`,history);
+  history.push({role:'user',content:String(prompt || '') + '\n\n' + skillContext});
+  return generate(`${personas[agent] || personas.Head}\n${modes[mode] || modes.balanced}\nBe transparent about uncertainty. Never claim to have performed external actions that you did not perform.`,history);
 }
 export async function council(prompt,mode='deep') {
   const names=['Vision','Ultron','Jarvis','Friday','Edith'];
@@ -248,27 +239,16 @@ export async function council(prompt,mode='deep') {
   const turns=[];
   for (let index=0; index<names.length; index++) {
     const name=names[index];
-    const system=`${personas[name]}
-${modes[mode] || modes.deep}
-Give a distinct specialist perspective in 3-5 concise bullets.`;
-    const input=[{role:'user',content:prompt + '
-
-' + buildSkillContext(prompt, { agent: name, mode })}];
+    const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`;
+    const input=[{role:'user',content:prompt + '\n\n' + buildSkillContext(prompt, { agent: name, mode })}];
     const preferred=providerPool.length?providerPool[index % providerPool.length]:undefined;
     let answer;
     try { answer=await generate(system,input,preferred); }
     catch { answer=await generate(system,input); }
     turns.push({name,provider:preferred || (process.env.AI_PROVIDER || 'auto'),answer});
   }
-  const synthesis=await generate(`${personas.Head}
-Synthesize the five specialist perspectives into a single executive answer. Identify consensus, disagreements, risks, and a prioritized action plan.`,[
-    {role:'user',content:`User request: ${prompt}
-
-Specialist perspectives:
-${turns.map(t=>`## ${t.name}
-${t.answer}`).join('
-
-')}`}
+  const synthesis=await generate(`${personas.Head}\nSynthesize the five specialist perspectives into a single executive answer. Identify consensus, disagreements, risks, and a prioritized action plan.`,[
+    {role:'user',content:`User request: ${prompt}\n\nSpecialist perspectives:\n${turns.map(t=>`## ${t.name}\n${t.answer}`).join('\n\n')}`}
   ]);
   return {turns,synthesis};
 }
@@ -301,12 +281,7 @@ export async function planAgentX({ prompt, mode = 'deep' }) {
     'Do not claim external web research, tool access, code execution, file changes, deployments, or other side effects. Research can use only provided context and model knowledge.',
     'Keep descriptions concrete and focused on deliverables. Do not expose hidden reasoning; provide concise plans and verifiable criteria.'
   ].join(' ');
-  const raw = await generate(system, [{ role: 'user', content: 'Objective:
-' + objective + '
-
-Mode: ' + mode + '
-
-Create the four-stage plan.' }]);
+  const raw = await generate(system, [{ role: 'user', content: 'Objective:\n' + objective + '\n\nMode: ' + mode + '\n\nCreate the four-stage plan.' }]);
   let parsed;
   try { parsed = parseModelJson(raw); } catch { parsed = {}; }
   const planned = Array.isArray(parsed.tasks) ? parsed.tasks : [];
