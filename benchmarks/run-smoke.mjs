@@ -23,7 +23,7 @@ const cases = [
   {
     id: 'json-structure',
     category: 'structured-output',
-    prompt: 'Return only valid JSON with keys "name" (string), "steps" (array of exactly 3 strings), and "done" (boolean). Use name "Skydive".',
+    prompt: 'Return only valid JSON with keys "name" (string), "steps" (array of exactly 3 strings), and "done" (boolean). Use name "Mobius".',
     grade: text => {
       try {
         const value = JSON.parse(text.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));
