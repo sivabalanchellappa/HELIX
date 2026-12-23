@@ -67,7 +67,7 @@ async function click(button = 'left', count = 1) {
 }
 async function mouse(down) {
   if (platform === 'darwin') await command('cliclick', [down ? 'dd:.' : 'du:.']);
-  else await command('xdotool', ['mousedown' , '1']);
+  else await command('xdotool', [down ? 'mousedown' : 'mouseup', '1']);
   return { ok: true };
 }
 async function scroll(delta) {
@@ -80,7 +80,8 @@ async function scroll(delta) {
 async function key(key) {
   const name = keyName(key);
   if (platform === 'darwin') {
-    const script = `tell application "System Events" to key code ${({enter:36,escape:53,tab:48,space:49,backspace:51,up:126,down:125,left:123,right:124,delete:117,home:115,end:119,pageup:116,pagedown:121})[name] ?? (name.length === 1 ? name.charCodeAt(0) : -1)}`;
+    const code = ({return:36,escape:53,tab:48,space:49,backspace:51,up:126,down:125,left:123,right:124,delete:117,home:115,end:119,pageup:116,pagedown:121})[name] ?? (name.length === 1 ? name.toUpperCase().charCodeAt(0) : -1);
+    const script = `tell application "System Events" to key code ${code}`;
     if (script.endsWith('-1')) throw new Error('This macOS key is not supported by the current adapter.');
     await command('osascript', ['-e', script]);
   } else await command('xdotool', ['key', name]);
