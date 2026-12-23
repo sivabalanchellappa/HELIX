@@ -40,7 +40,7 @@ private const val SERVICE_TAG = "WakeWordService"
 /**
  * Invisible, resilient background foreground microphone service using Android's [SpeechRecognizer]
  * (preferring on-device recognition on Android 12+ with automatic standard fallback) to listen
- * silently for: 'Hitler', 'Vision', 'Ultron', 'Jarvis', 'Friday', and 'Edith'.
+ * silently for: 'AgentX', 'Mobius', 'Hitler', 'Vision', 'Ultron', 'Jarvis', 'Friday', and 'Edith'.
  *
  * Reliability improvements:
  * - Reuses the SpeechRecognizer instance across normal cycles instead of thrashing destroy/create.
@@ -838,7 +838,7 @@ class WakeWordForegroundService : Service() {
             return
         }
 
-        // Boss called the AI name solo ("Hitler", "Jarvis", "Vision", "Ultron", "Friday", "Edith")
+        // Boss called the AI name solo ("AgentX", "Mobius", "Hitler", "Jarvis", "Vision", "Ultron", "Friday", "Edith")
         // 1. Surface the luminous ambient edge-glow overlay immediately!
         WakeWordEventBus.showOverlay(
             phase = WakeOverlayPhase.GREETING,
