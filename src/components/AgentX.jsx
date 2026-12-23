@@ -85,11 +85,20 @@ export default function AgentX({ user, getAuthToken, notify }) {
         try {
           const cloud = await loadAgentTasks(user.uid);
           if (!cancelled && cloud.length) {
-            const merged = new Map(local.map(task => [task.id, task]));
-            cloud.forEach(task => merged.set(task.id, { ...merged.get(task.id), ...task, id: task.id }));
-            const sorted = [...merged.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 30);
-            setTasks(sorted);
-            setActiveId(current => current || sorted[0]?.id || null);
+            // A plan may be created while this initial cloud read is still in flight.
+            // Merge against the latest state instead of replacing it, so a stale
+            // history response cannot erase the newly-created local plan.
+            const cloudById = new Map(cloud.map(task => [task.id, task]));
+            const localById = new Map(local.map(task => [task.id, task]));
+            setTasks(current => {
+              const merged = new Map(cloudById);
+              localById.forEach((task, id) => merged.set(id, { ...merged.get(id), ...task, id }));
+              current.forEach(task => merged.set(task.id, { ...merged.get(task.id), ...task, id: task.id }));
+              return [...merged.values()]
+                .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+                .slice(0, 30);
+            });
+            setActiveId(current => current || local[0]?.id || cloud[0]?.id || null);
           }
         } catch (error) {
           if (!cancelled) setLocalError('Cloud task history could not be loaded: ' + error.message);
