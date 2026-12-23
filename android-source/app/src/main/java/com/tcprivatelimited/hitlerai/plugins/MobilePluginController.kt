@@ -294,7 +294,7 @@ object MobilePluginController {
     }
 
     private fun parseDeviceControlCommand(text: String, lower: String): MobilePluginCommand? {
-        // Skydive global navigation. Requires the user-enabled accessibility service.
+        // Mobius global navigation. Requires the user-enabled accessibility service.
         when {
             lower in setOf("go home", "home screen", "show home screen") -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_HOME)
             lower in setOf("go back", "press back", "back") -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_BACK)
@@ -536,25 +536,25 @@ object MobilePluginController {
             DeviceControlAction.OPEN_CALCULATOR -> launchCategoryApp(context, Intent.CATEGORY_APP_CALCULATOR, "Calculator")
             DeviceControlAction.OPEN_CALENDAR -> launchCategoryApp(context, Intent.CATEGORY_APP_CALENDAR, "Calendar")
             DeviceControlAction.OPEN_CLOCK -> launchSystemAction(context, AlarmClock.ACTION_SHOW_ALARMS, "Clock")
-            DeviceControlAction.MOBIUS_HOME -> runSkydiveAction("home", "Going to your home screen.")
-            DeviceControlAction.MOBIUS_BACK -> runSkydiveAction("back", "Going back.")
-            DeviceControlAction.MOBIUS_RECENTS -> runSkydiveAction("recents", "Showing recent apps.")
-            DeviceControlAction.MOBIUS_NOTIFICATIONS -> runSkydiveAction("notifications", "Opening notifications.")
-            DeviceControlAction.MOBIUS_QUICK_SETTINGS -> runSkydiveAction("quick_settings", "Opening quick settings.")
-            DeviceControlAction.MOBIUS_SCROLL_UP -> runSkydiveAction("scroll_up", "Scrolling up.")
-            DeviceControlAction.MOBIUS_SCROLL_DOWN -> runSkydiveAction("scroll_down", "Scrolling down.")
-            DeviceControlAction.MOBIUS_TAP_CENTER -> runSkydiveAction("tap_center", "Tapping the center of the screen.")
-            DeviceControlAction.MOBIUS_SWIPE_UP -> runSkydiveAction("swipe_up", "Swiping up.")
-            DeviceControlAction.MOBIUS_SWIPE_DOWN -> runSkydiveAction("swipe_down", "Swiping down.")
-            DeviceControlAction.MOBIUS_SWIPE_LEFT -> runSkydiveAction("swipe_left", "Swiping left.")
-            DeviceControlAction.MOBIUS_SWIPE_RIGHT -> runSkydiveAction("swipe_right", "Swiping right.")
+            DeviceControlAction.MOBIUS_HOME -> runMobiusAction("home", "Going to your home screen.")
+            DeviceControlAction.MOBIUS_BACK -> runMobiusAction("back", "Going back.")
+            DeviceControlAction.MOBIUS_RECENTS -> runMobiusAction("recents", "Showing recent apps.")
+            DeviceControlAction.MOBIUS_NOTIFICATIONS -> runMobiusAction("notifications", "Opening notifications.")
+            DeviceControlAction.MOBIUS_QUICK_SETTINGS -> runMobiusAction("quick_settings", "Opening quick settings.")
+            DeviceControlAction.MOBIUS_SCROLL_UP -> runMobiusAction("scroll_up", "Scrolling up.")
+            DeviceControlAction.MOBIUS_SCROLL_DOWN -> runMobiusAction("scroll_down", "Scrolling down.")
+            DeviceControlAction.MOBIUS_TAP_CENTER -> runMobiusAction("tap_center", "Tapping the center of the screen.")
+            DeviceControlAction.MOBIUS_SWIPE_UP -> runMobiusAction("swipe_up", "Swiping up.")
+            DeviceControlAction.MOBIUS_SWIPE_DOWN -> runMobiusAction("swipe_down", "Swiping down.")
+            DeviceControlAction.MOBIUS_SWIPE_LEFT -> runMobiusAction("swipe_left", "Swiping left.")
+            DeviceControlAction.MOBIUS_SWIPE_RIGHT -> runMobiusAction("swipe_right", "Swiping right.")
         }
     }
 
-    private fun runSkydiveAction(action: String, confirmation: String): PluginExecutionResult {
+    private fun runMobiusAction(action: String, confirmation: String): PluginExecutionResult {
         val ok = MobiusAccessibilityService.execute(action)
         return if (ok) PluginExecutionResult(true, confirmation, confirmation)
-        else PluginExecutionResult(false, "Enable HITLER AI Skydive in Android Settings → Accessibility first.", "Please enable Skydive device control in Android Accessibility settings first, Boss.")
+        else PluginExecutionResult(false, "Enable HITLER AI Mobius in Android Settings → Accessibility first.", "Please enable Mobius device control in Android Accessibility settings first, Boss.")
     }
 
     private fun launchDialer(context: Context, target: String?): PluginExecutionResult {
