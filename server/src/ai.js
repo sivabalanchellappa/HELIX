@@ -229,6 +229,7 @@ export function getAIStatus() {
 }
 
 export async function chat({messages,agent='Head',mode='balanced',prompt}) {
+  const skillContext = buildSkillContext(prompt, { agent, mode });
   const history=Array.isArray(messages)?messages.slice(-16):[];
   history.push({role:'user',content:prompt});
   return generate(`${personas[agent] || personas.Head}\n${modes[mode] || modes.balanced}\nBe transparent about uncertainty. Never claim to have performed external actions that you did not perform.`,history);
