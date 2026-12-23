@@ -144,19 +144,19 @@ test.describe('authenticated workspace', () => {
   });
 
   test('account menu opens Settings and signs out', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'mobile-chromium', 'Account menu is tested on desktop; mobile drawer layout is covered separately.');
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Open account menu' }).click();
     await expect(page.getByText('SIGNED IN AS')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await page.getByRole('button', { name: 'Settings', exact: true }).last().click();
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Open account menu' }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible({ timeout: 15000 });
   });
 
-  test('mobile layout has no horizontal overflow', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile-chromium', 'Mobile viewport assertion runs in the Pixel 7 project.');
+  test('layout has no horizontal overflow', async ({ page }) => {
     const dimensions = await page.evaluate(() => ({
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: document.documentElement.clientWidth,
