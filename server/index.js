@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
-import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, getAIStatus } from './src/ai.js';
+import { chat, modelName, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, getAIStatus } from './src/ai.js';
 import { getFirebaseAuth } from './src/firebaseAdmin.js';
 import { getNeuraleseStatus, relayNeuraleseEnvelope } from './src/neuralese.js';
 
@@ -29,7 +29,7 @@ const requestLimit = Math.max(1, Number(process.env.AI_REQUESTS_PER_15_MIN || 18
 
 async function requireFirebaseUser(req, res, next) {
   try {
-    const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+    const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!token) return res.status(401).json({ error: 'Sign in is required.' });
     req.firebaseUser = await getFirebaseAuth().verifyIdToken(token);
     const now = Date.now();
@@ -90,11 +90,11 @@ app.post('/api/vision', requireFirebaseUser, async (req, res) => {
 
 app.post('/api/chat', requireFirebaseUser, async (req, res) => {
   try {
-    const { messages = [], agent = 'Head', mode = 'balanced', prompt = '' } = req.body || {};
+    const { messages = [], agent = 'Head', mode = 'balanced', prompt = '', skill = 'auto', model = 'auto' } = req.body || {};
     if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'A prompt is required.' });
     if (prompt.length > 20000) return res.status(413).json({ error: 'Prompt is too long. Maximum is 20,000 characters.' });
-    const answer = await chat({ messages, agent, mode, prompt: prompt.trim() });
-    res.json({ answer, model: getAIStatus().model });
+    const answer = await chat({ messages, agent, mode, prompt: prompt.trim(), skill, model });
+    res.json({ answer, model: modelName(model) || getAIStatus().model });
   } catch (error) {
     console.error('Chat request failed:', error);
     res.status(error.status || 500).json({ error: error.message || 'AI request failed.' });

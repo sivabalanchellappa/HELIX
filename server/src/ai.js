@@ -1,3 +1,14 @@
+import { skillPrompt } from './skills.js';
+
+const MODEL_CHOICES = {
+  'claude-sonnet': { provider: 'anthropic', model: 'claude-sonnet-5-6' },
+  'claude-opus': { provider: 'anthropic', model: 'claude-opus-5-6' },
+  astra: { provider: 'astra' }
+};
+export function modelName(choice) {
+  if (!Object.hasOwn(MODEL_CHOICES, choice)) return undefined;
+  return MODEL_CHOICES[choice].model || process.env.ASTRA_MODEL || 'gpt-6.3-astra';
+}
 const personas = {
   Head: 'You are the lead intelligence assistant. Synthesize clearly, accurately, and actionably.',
   Vision: 'You are Vision, focused on analysis, foresight, scenarios, trade-offs, and long-term outcomes.',
@@ -173,14 +184,15 @@ async function generateOllama(system, messages) {
   if (!answer) throw Object.assign(new Error('Ollama returned no text content.'), { status: 502 });
   return answer;
 }
-async function generateAnthropic(system, messages) {
+async function generateAnthropic(system, messages, options = {}) {
   const key = process.env.ANTHROPIC_API_KEY;
-  const model = process.env.ANTHROPIC_MODEL;
+  const model = options.model || process.env.ANTHROPIC_MODEL;
   if (!key || !model) throw Object.assign(new Error('Anthropic routing requires ANTHROPIC_API_KEY and ANTHROPIC_MODEL.'), { status: 503 });
   const input = messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }));
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model, system, messages: input, max_tokens: 4096 })
+    signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 180000)),
+    body: JSON.stringify({ model, system, messages: input, max_tokens: 16000, ...(options.effort ? { output_config: { effort: options.effort } } : {}) })
   });
   const raw = await response.text();
   let data = {};
@@ -190,7 +202,7 @@ async function generateAnthropic(system, messages) {
   if (!answer) throw Object.assign(new Error('Anthropic returned no text content.'), { status: 502 });
   return answer;
 }
-async function generate(system, messages, providerOverride) {
+async function generate(system, messages, providerOverride, options) {
   if (!providerOverride && process.env.AI_PROVIDER === 'vertex') {
     const { VertexAI } = await import('@google-cloud/vertexai');
     const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
@@ -204,7 +216,7 @@ async function generate(system, messages, providerOverride) {
   const providers = { astra: generateAstra, openrouter: generateOpenRouter, ollama: generateOllama, gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
   const failures = [];
   for (const provider of chain) {
-    try { return await providers[provider](system, messages); }
+    try { return await providers[provider](system, messages, options); }
     catch (error) {
       failures.push(`${provider}: ${error.message}`);
       if (providerOverride || (process.env.AI_PROVIDER || 'auto') !== 'auto') break;
@@ -222,10 +234,13 @@ export function getAIStatus() {
   };
 }
 
-export async function chat({messages,agent='Head',mode='balanced',prompt}) {
+export async function chat({messages,agent='Head',mode='balanced',prompt,skill='auto',model='auto'}) {
   const history=Array.isArray(messages)?messages.slice(-16):[];
   history.push({role:'user',content:prompt});
-  return generate(`${personas[agent] || personas.Head}\n${modes[mode] || modes.balanced}\nBe transparent about uncertainty. Never claim to have performed external actions that you did not perform.`,history);
+  const system=[personas[agent] || personas.Head, modes[mode] || modes.balanced, skillPrompt(skill, prompt), 'Be transparent about uncertainty. Never claim to have performed external actions that you did not perform.'].filter(Boolean).join('\n');
+  const choice=Object.hasOwn(MODEL_CHOICES, model) ? MODEL_CHOICES[model] : undefined;
+  const effort={fast:'low',balanced:'medium',deep:'high'}[mode] || 'medium';
+  return generate(system,history,choice?.provider,choice?.model ? {model:choice.model,effort} : undefined);
 }
 export async function council(prompt,mode='deep') {
   const names=['Vision','Ultron','Jarvis','Friday','Edith'];

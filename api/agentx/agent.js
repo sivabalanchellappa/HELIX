@@ -1,3 +1,4 @@
+import { allowRequest } from '../../server/src/guard.js';
 import { runAgentXAgent } from '../../server/src/ai.js';
 import { authenticateApiRequest } from '../../server/src/firebaseAdmin.js';
 
@@ -5,6 +6,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   const user = await authenticateApiRequest(req, res);
   if (!user) return;
+  if (!allowRequest(user.uid, res)) return;
   try {
     const body = req.body || {};
     const allowedAgents = ['Researcher', 'Analyst', 'Developer', 'Documentation'];
