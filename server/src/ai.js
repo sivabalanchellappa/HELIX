@@ -198,7 +198,7 @@ function runtimeInfo(provider, attemptedProviders = [], requestedProvider = null
     modelSource: resolvedModel ? 'provider_response' : 'deployment_configuration',
     requestedProvider: requestedProvider || String(process.env.AI_PROVIDER || 'auto').toLowerCase(),
     routingMode: String(process.env.AI_PROVIDER || 'auto').toLowerCase(),
-    fallbackUsed: attemptedProviders.length > 1 || (requestedProvider && requestedProvider !== provider),
+    fallbackUsed: attemptedProviders.length > 1 || (requestedProvider && requestedProvider !== 'auto' && requestedProvider !== provider),
     attemptedProviders,
     contextWindow: configuredContext && Number.isFinite(Number(configuredContext)) ? Number(configuredContext) : null,
     contextWindowSource: configuredContext ? 'deployment_configuration' : 'not_configured'
