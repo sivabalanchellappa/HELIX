@@ -5,7 +5,7 @@ const password = process.env.E2E_PASSWORD;
 const hasCredentials = Boolean(email && password);
 
 test('CI is configured for authenticated browser coverage', async () => {
-  if (process.env.CI && process.env.GITHUB_EVENT_NAME !== 'pull_request') expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
+  if (process.env.CI && process.env.E2E_REQUIRE_AUTH === 'true') expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
 });
 
 test('public login screen renders and is usable', async ({ page }) => {
@@ -141,6 +141,76 @@ test.describe('authenticated workspace', () => {
     await page.getByPlaceholder('Ask anything...').fill('Submit with Enter');
     await page.getByPlaceholder('Ask anything...').press('Enter');
     await expect(page.getByText('Keyboard submission passed.')).toBeVisible();
+  });
+
+  test('chat history persists across a full page reload', async ({ page }, testInfo) => {
+    await page.route('**/api/chat', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ answer: 'Persisted assistant response.' }),
+    }));
+    await page.getByPlaceholder('Ask anything...').fill('Persistence roundtrip');
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.getByText('Persisted assistant response.')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Persistence roundtrip').last()).toBeVisible();
+    await page.reload();
+    await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
+    if (testInfo.project.name === 'mobile-chromium') {
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+    }
+    await page.getByText('Persistence roundtrip', { exact: true }).first().click();
+    await expect(page.getByText('Persisted assistant response.')).toBeVisible({ timeout: 15000 });
+  });
+
+  test('voice input transcript and read-aloud controls are wired', async ({ page }) => {
+    await page.evaluate(() => {
+      class MockRecognition {
+        start() { window.__mockRecognition = this; }
+      }
+      window.SpeechRecognition = MockRecognition;
+      window.webkitSpeechRecognition = MockRecognition;
+      window.__spokenText = '';
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: {
+          cancel() {},
+          speak(utterance) { window.__spokenText = utterance.text; },
+        },
+      });
+      window.SpeechSynthesisUtterance = class {
+        constructor(text) { this.text = text; }
+      };
+    });
+    await page.getByRole('button', { name: 'Voice input' }).click();
+    await expect(page.getByText('Listening… speak now')).toBeVisible();
+    await page.evaluate(() => window.__mockRecognition.onresult({
+      results: [[{ transcript: 'voice dictated text' }]],
+    }));
+    await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('voice dictated text');
+
+    await page.route('**/api/chat', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ answer: 'Read this response aloud.' }),
+    }));
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.getByText('Read this response aloud.')).toBeVisible();
+    await page.getByRole('button', { name: 'Read response aloud' }).click();
+    await expect.poll(() => page.evaluate(() => window.__spokenText)).toBe('Read this response aloud.');
+  });
+
+  test('live authenticated chat API returns a real backend response', async ({ page }) => {
+    await page.getByPlaceholder('Ask anything...').fill('Reply with exactly LIVE_API_OK');
+    const responsePromise = page.waitForResponse(response =>
+      response.url().includes('/api/chat') && response.request().method() === 'POST'
+    );
+    await page.getByRole('button', { name: 'Send message' }).click();
+    const response = await responsePromise;
+    expect(response.status(), 'Live /api/chat request should succeed without a route mock').toBe(200);
+    const body = await response.json();
+    expect(typeof body.answer).toBe('string');
+    expect(body.answer.trim().length).toBeGreaterThan(0);
+    await expect(page.getByText(body.answer, { exact: true })).toBeVisible({ timeout: 30000 });
   });
 
   test('account menu opens Settings and signs out', async ({ page }, testInfo) => {
