@@ -90,10 +90,10 @@ app.post('/api/vision', requireFirebaseUser, async (req, res) => {
 
 app.post('/api/chat', requireFirebaseUser, async (req, res) => {
   try {
-    const { messages = [], agent = 'Head', mode = 'balanced', prompt = '' } = req.body || {};
+    const { messages = [], agent = 'Head', mode = 'balanced', prompt = '', skillProfile = 'sonnet' } = req.body || {};
     if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'A prompt is required.' });
     if (prompt.length > 20000) return res.status(413).json({ error: 'Prompt is too long. Maximum is 20,000 characters.' });
-    const answer = await chat({ messages, agent, mode, prompt: prompt.trim() });
+    const answer = await chat({ messages, agent, mode, prompt: prompt.trim(), skillProfile: ['sonnet', 'opus', 'astra'].includes(skillProfile) ? skillProfile : 'sonnet' });
     res.json({ answer, model: getAIStatus().model });
   } catch (error) {
     console.error('Chat request failed:', error);

@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chat } from '../server/src/ai.js';
 
-test('uses opt-in Ollama fallback only when Astra has no API key', async t => {
-  const names = ['AI_PROVIDER', 'OPENAI_API_KEY', 'AI_FALLBACK_PROVIDER', 'OLLAMA_MODEL', 'OLLAMA_BASE_URL', 'AI_REQUEST_TIMEOUT_MS'];
+test('uses Ollama when explicitly selected in hosted-provider mode', async t => {
+  const names = ['AI_LOCAL_ONLY', 'AI_PROVIDER', 'OPENAI_API_KEY', 'AI_FALLBACK_PROVIDER', 'OLLAMA_MODEL', 'OLLAMA_BASE_URL', 'AI_REQUEST_TIMEOUT_MS'];
   const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
   const originalFetch = global.fetch;
-  process.env.AI_PROVIDER = 'astra';
+  process.env.AI_LOCAL_ONLY = 'false';
+  process.env.AI_PROVIDER = 'ollama';
   delete process.env.OPENAI_API_KEY;
   process.env.AI_FALLBACK_PROVIDER = 'ollama';
   process.env.OLLAMA_MODEL = 'qwen-local';
@@ -15,7 +16,8 @@ test('uses opt-in Ollama fallback only when Astra has no API key', async t => {
     assert.equal(url, 'http://127.0.0.1:11434/v1/chat/completions');
     const body = JSON.parse(options.body);
     assert.equal(body.model, 'qwen-local');
-    assert.equal(body.messages.at(-1).content, 'Test local fallback');
+    assert.ok(body.messages.at(-1).content.startsWith('Test local fallback'));
+    assert.match(body.messages.at(-1).content, /FAST EXECUTION PROFILE/);
     return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: 'Qwen fallback response' } }] }) };
   };
   t.after(() => {
@@ -31,9 +33,10 @@ test('uses opt-in Ollama fallback only when Astra has no API key', async t => {
 });
 
 test('does not route away from Astra when the Astra key exists', async t => {
-  const names = ['AI_PROVIDER', 'OPENAI_API_KEY', 'AI_FALLBACK_PROVIDER', 'OLLAMA_MODEL', 'ASTRA_MODEL'];
+  const names = ['AI_LOCAL_ONLY', 'AI_PROVIDER', 'OPENAI_API_KEY', 'AI_FALLBACK_PROVIDER', 'OLLAMA_MODEL', 'ASTRA_MODEL'];
   const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
   const originalFetch = global.fetch;
+  process.env.AI_LOCAL_ONLY = 'false';
   process.env.AI_PROVIDER = 'astra';
   process.env.OPENAI_API_KEY = 'test-astra-key';
   process.env.AI_FALLBACK_PROVIDER = 'ollama';

@@ -1,3 +1,5 @@
+import { buildSkillContext, getModelStyleProfile } from './skills.js';
+
 const personas = {
   Head: 'You are the lead intelligence assistant. Synthesize clearly, accurately, and actionably.',
   Vision: 'You are Vision, focused on analysis, foresight, scenarios, trade-offs, and long-term outcomes.',
@@ -12,7 +14,7 @@ const modes = {
   deep: 'Reason rigorously, surface assumptions and edge cases, and provide a thorough actionable result.'
 };
 function providerConfig() {
-  const provider = (process.env.AI_PROVIDER || "vertex").toLowerCase();
+  const provider = (process.env.AI_LOCAL_ONLY || "true").toLowerCase() !== "false" ? "ollama" : (process.env.AI_PROVIDER || "ollama").toLowerCase();
   if (provider === "astra" || provider === "openai") {
     return {
       provider: "astra",
@@ -22,6 +24,11 @@ function providerConfig() {
       maxOutputTokens: Math.min(128000, Math.max(256, Number.isFinite(Number(process.env.ASTRA_MAX_OUTPUT_TOKENS)) && process.env.ASTRA_MAX_OUTPUT_TOKENS ? Number(process.env.ASTRA_MAX_OUTPUT_TOKENS) : 4096))
     };
   }
+  if (provider === "anthropic") return {
+    provider, model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-6",
+    configured: Boolean(process.env.ANTHROPIC_API_KEY)
+  };
+  if (provider === "ollama" || provider === "local") return { provider: "ollama", model: process.env.OLLAMA_MODEL || "Qwen3-4B-GGUF", configured: Boolean(process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL) };
   if (provider === "vertex") return {
     provider, model: process.env.VERTEX_MODEL || "gemini-2.5-flash",
     configured: Boolean(process.env.GOOGLE_CLOUD_PROJECT || process.env.GOOGLE_APPLICATION_CREDENTIALS)
@@ -32,23 +39,19 @@ function providerConfig() {
 function lastPrompt(messages) {
   return String(messages?.[messages.length - 1]?.content || '').toLowerCase();
 }
-function providerChain(system, messages, providerOverride) {
-  const requested = (providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
+export function providerChain(system, messages, providerOverride) {
+  const localOnly = (process.env.AI_LOCAL_ONLY || 'true').toLowerCase() !== 'false';
+  const requested = localOnly ? 'ollama' : (providerOverride || process.env.AI_PROVIDER || 'ollama').toLowerCase();
   if (requested !== 'auto') {
-    // Keep Astra as the primary/reference provider. Qwen/Ollama is an opt-in
-    // runtime fallback only when Astra has no credential; never use it when
-    // an Astra key is present, so Astra benchmark runs remain unchanged.
-    if (requested === 'astra' && !process.env.OPENAI_API_KEY &&
-        (process.env.AI_FALLBACK_PROVIDER || '').toLowerCase() === 'ollama' &&
-        process.env.OLLAMA_MODEL) return ['ollama'];
-    return [requested];
+    // Local-only mode is strict: paid or hosted provider overrides are ignored.
+    return [requested === 'local' ? 'ollama' : requested];
   }
   const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
   const available = ['openrouter','ollama','openai','anthropic','gemini'].filter(p => {
     if (p === 'openrouter') return !!process.env.OPENROUTER_API_KEY;
     if (p === 'ollama') return !!process.env.OLLAMA_MODEL && (!!process.env.OLLAMA_API_KEY || !/^https:\/\//i.test(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1'));
     if (p === 'openai') return !!process.env.OPENAI_API_KEY && !!process.env.OPENAI_MODEL;
-    if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY && !!process.env.ANTHROPIC_MODEL;
+    if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY;
     return !!process.env.GEMINI_API_KEY;
   });
   const preferred = /\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\b/.test(prompt)
@@ -175,8 +178,8 @@ async function generateOllama(system, messages) {
 }
 async function generateAnthropic(system, messages) {
   const key = process.env.ANTHROPIC_API_KEY;
-  const model = process.env.ANTHROPIC_MODEL;
-  if (!key || !model) throw Object.assign(new Error('Anthropic routing requires ANTHROPIC_API_KEY and ANTHROPIC_MODEL.'), { status: 503 });
+  const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-6';
+  if (!key) throw Object.assign(new Error('Anthropic routing requires ANTHROPIC_API_KEY.'), { status: 503 });
   const input = messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }));
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
@@ -191,7 +194,7 @@ async function generateAnthropic(system, messages) {
   return answer;
 }
 async function generate(system, messages, providerOverride) {
-  if (!providerOverride && process.env.AI_PROVIDER === 'vertex') {
+  if (!providerOverride && process.env.AI_PROVIDER === 'vertex' && (process.env.AI_LOCAL_ONLY || 'true').toLowerCase() === 'false') {
     const { VertexAI } = await import('@google-cloud/vertexai');
     const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
     const model = vertex.getGenerativeModel({ model: process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
@@ -222,9 +225,11 @@ export function getAIStatus() {
   };
 }
 
-export async function chat({messages,agent='Head',mode='balanced',prompt}) {
+export async function chat({messages,agent='Head',mode='balanced',prompt,skillProfile='sonnet'}) {
+  const profile = getModelStyleProfile(skillProfile);
+  const skillContext = buildSkillContext(prompt, { agent, mode }) + '\n\n' + profile.instructions;
   const history=Array.isArray(messages)?messages.slice(-16):[];
-  history.push({role:'user',content:prompt});
+  history.push({role:'user',content:String(prompt || '') + '\n\n' + skillContext});
   return generate(`${personas[agent] || personas.Head}\n${modes[mode] || modes.balanced}\nBe transparent about uncertainty. Never claim to have performed external actions that you did not perform.`,history);
 }
 export async function council(prompt,mode='deep') {
@@ -236,7 +241,7 @@ export async function council(prompt,mode='deep') {
   for (let index=0; index<names.length; index++) {
     const name=names[index];
     const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`;
-    const input=[{role:'user',content:prompt}];
+    const input=[{role:'user',content:prompt + '\n\n' + buildSkillContext(prompt, { agent: name, mode })}];
     const preferred=providerPool.length?providerPool[index % providerPool.length]:undefined;
     let answer;
     try { answer=await generate(system,input,preferred); }
@@ -309,7 +314,8 @@ export async function runAgentXAgent({ agent, objective, task, plan, priorOutput
     'Return a useful, self-contained deliverable, not private chain-of-thought. Be specific, transparent about uncertainty, and do not pretend to complete external actions.',
     modes[mode] || modes.balanced
   ].join(' ');
-  const context = { objective: String(objective || '').slice(0, 4000), assignedTask: task || {}, approvedPlan: plan || {}, previousAgentDeliverables: priorOutputs || {} };
+  const skillContext = buildSkillContext([objective, task?.title, task?.description].filter(Boolean).join(' '), { agent, mode });
+  const context = { objective: String(objective || '').slice(0, 4000), assignedTask: task || {}, approvedPlan: plan || {}, previousAgentDeliverables: priorOutputs || {}, skillInstructions: skillContext };
   return generate(system, [{ role: 'user', content: JSON.stringify(context).slice(0, 18000) }]);
 }
 
@@ -354,16 +360,37 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
     throw Object.assign(new Error('Screen image must be JPEG, PNG, or WebP.'), { status: 400 });
   }
   const question = String(prompt || '').trim().slice(0, 1200) || 'Describe what is visible on this screen.';
-  const provider = (process.env.SCREEN_VISION_PROVIDER || process.env.AI_PROVIDER || 'auto').toLowerCase();
-  const candidates = provider === 'auto'
-    ? (process.env.AI_PROVIDER === 'vertex' ? ['vertex'] : process.env.GEMINI_API_KEY ? ['gemini'] : process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL ? ['openai'] : process.env.OPENROUTER_API_KEY ? ['openrouter'] : process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_MODEL ? ['anthropic'] : [])
-    : [provider];
+  const localOnly = (process.env.AI_LOCAL_ONLY || 'true').toLowerCase() !== 'false';
+  const provider = localOnly ? 'ollama' : (process.env.SCREEN_VISION_PROVIDER || process.env.AI_PROVIDER || 'auto').toLowerCase();
+  const candidates = localOnly
+    ? (process.env.SCREEN_VISION_MODEL ? ['ollama'] : [])
+    : provider === 'auto'
+      ? (process.env.AI_PROVIDER === 'vertex' ? ['vertex'] : process.env.GEMINI_API_KEY ? ['gemini'] : process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL ? ['openai'] : process.env.OPENROUTER_API_KEY ? ['openrouter'] : process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_MODEL ? ['anthropic'] : [])
+      : [provider];
   const dataUrl = 'data:' + mimeType + ';base64,' + encoded;
   const system = SCREEN_VISION_PROMPT;
   const fail = (message, status = 502) => { throw Object.assign(new Error(message), { status }); };
   for (const selected of candidates) {
     try {
       let response, raw, data;
+      if (selected === 'ollama') {
+        const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\/+$/, '');
+        const model = process.env.SCREEN_VISION_MODEL;
+        if (!model) fail('Local-only mode is enabled. Configure SCREEN_VISION_MODEL with a local vision-capable model; the current text-only Qwen model cannot analyse screenshots.', 503);
+        const headers = { 'Content-Type': 'application/json' };
+        if (process.env.OLLAMA_API_KEY) headers.Authorization = `Bearer ${process.env.OLLAMA_API_KEY}`;
+        response = await fetch(`${baseUrl}/chat/completions`, {
+          method: 'POST', headers,
+          body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content: [{ type: 'text', text: question }, { type: 'image_url', image_url: { url: dataUrl } }] }], temperature: 0.2, max_tokens: 1200 }),
+          signal: AbortSignal.timeout(60000)
+        });
+        raw = await response.text(); data = raw ? JSON.parse(raw) : {};
+        if (!response.ok) fail(data.error?.message || `Local vision failed (HTTP ${response.status}). Check that SCREEN_VISION_MODEL supports image input.`, response.status);
+        const answer = data.choices?.[0]?.message?.content;
+        if (typeof answer === 'string' && answer) return answer;
+        if (Array.isArray(answer)) return answer.map(part => part.text || '').join('');
+        fail('The local vision model returned no screen analysis.');
+      }
       if (selected === 'vertex') {
         const { VertexAI } = await import('@google-cloud/vertexai');
         const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
@@ -437,5 +464,6 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
       throw Object.assign(new Error(`Screen vision provider ${selected} failed: ${error.message}`), { status: 502 });
     }
   }
-  fail('No vision-capable AI provider is configured. Add a server-side GEMINI_API_KEY, OPENAI_API_KEY + OPENAI_MODEL, OPENROUTER_API_KEY, or ANTHROPIC_API_KEY + ANTHROPIC_MODEL.', 503);
+  if (localOnly) fail('Local-only mode is enabled, but no local vision model is configured. Set SCREEN_VISION_MODEL to a vision-capable model served by your phone. Text-only Qwen3-4B cannot analyse images.', 503);
+  fail('No vision-capable AI provider is configured. Configure a supported server-side vision provider.', 503);
 }

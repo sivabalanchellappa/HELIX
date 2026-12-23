@@ -424,3 +424,25 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985);filter:bright
  .conversation-mode .topbar{height:58px}
 }
 @media(prefers-reduced-motion:reduce){.app-shell,.main-area,.hero-layout,.hand-logo{transition:none!important}}
+
+
+/* Local model skill selector stays visible in both home and conversation modes. */
+.composer-profile{display:flex;align-items:center;gap:9px;padding:0 6px 8px;color:#a9c5c6}
+.composer-profile label{font-size:9px;font-weight:800;letter-spacing:.13em;white-space:nowrap}
+.composer-profile select{max-width:100%;min-height:30px;padding:4px 28px 4px 10px;border-radius:12px;border:1px solid rgba(133,206,209,.25);background:rgba(133,206,209,.10);color:#e8ffff;font-size:11px;font-weight:600;font-family:inherit;outline:none}
+.composer-profile select:focus-visible{outline:2px solid #a8e6e5;outline-offset:2px}
+.composer-profile option{background:#10282d;color:#efffff}
+
+/* Mobile navigation drawer and composer stacking correction */
+@media(max-width:760px){
+  .sidebar{
+    width:min(82vw,300px)!important;
+    max-width:calc(100vw - 48px)!important;
+    box-sizing:border-box;
+    z-index:80!important;
+  }
+  .sidebar.open{transform:translateX(0)!important}
+  .scrim{z-index:70!important}
+  .main-area{position:relative;z-index:1;min-width:0;width:100%;box-sizing:border-box}
+  .composer-zone,.composer{position:relative;z-index:1}
+}
