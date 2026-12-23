@@ -57,8 +57,8 @@ Outputs are under `app/build/outputs/apk/release/` and `app/build/outputs/bundle
 - Firebase API configuration in a client app is not a substitute for Firestore security rules. Review and deploy the included rules before production.
 
 
-## Skydive phone control (optional)
+## Mobius phone control (optional)
 
-The native app now declares an optional accessibility service for Skydive voice navigation. After installing the app, open **Settings → Accessibility → HITLER AI Skydive Control** and enable it only if you want system navigation commands. Android will show its standard accessibility disclosure. You can turn it off again at any time from the same screen.
+The native app now declares an optional accessibility service for Mobius voice navigation. After installing the app, open **Settings → Accessibility → HITLER AI Mobius Control** and enable it only if you want system navigation commands. Android will show its standard accessibility disclosure. You can turn it off again at any time from the same screen.
 
 Supported voice navigation commands include: “go home”, “go back”, “show recent apps”, “open notifications”, “quick settings”, “scroll up/down”, “tap center”, and “swipe up/down/left/right”. The service does not silently monitor screen content or execute arbitrary scripts. Camera-based touch gestures still require a separate on-device vision integration and are not claimed as complete by this service foundation.
