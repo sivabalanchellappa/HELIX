@@ -424,3 +424,33 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985);filter:bright
  .conversation-mode .topbar{height:58px}
 }
 @media(prefers-reduced-motion:reduce){.app-shell,.main-area,.hero-layout,.hand-logo{transition:none!important}}
+
+
+/* Production mobile drawer: keep the drawer above the fixed composer. */
+@media (max-width: 760px) {
+  .sidebar {
+    width: min(82vw, 300px) !important;
+    max-width: calc(100vw - 48px) !important;
+    z-index: 90 !important;
+  }
+  .sidebar.open {
+    transform: translateX(0) !important;
+  }
+  .scrim {
+    z-index: 80 !important;
+  }
+  .main-area {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    width: 100%;
+  }
+  .conversation-mode .composer-zone,
+  .home-mode .composer-zone {
+    z-index: 20;
+  }
+  .sidebar.open ~ .main-area,
+  .sidebar.open ~ .main-area .composer-zone {
+    z-index: 1;
+  }
+}
