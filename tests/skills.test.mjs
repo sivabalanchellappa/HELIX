@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { availableSkills, availableModelStyleProfiles, buildSkillContext, getModelStyleProfile, selectSkills } from '../server/src/skills.js';
+import { providerChain } from '../server/src/ai.js';
 
 test('skill registry exposes all requested capability areas', () => {
   assert.deepEqual(availableSkills(), ['reasoning', 'coding', 'design', '3d', 'skydive']);
@@ -34,4 +35,23 @@ test('local model style profiles are selectable and describe distinct workflows'
   assert.match(getModelStyleProfile('sonnet').instructions, /FAST EXECUTION PROFILE/);
   assert.match(getModelStyleProfile('opus').instructions, /DEEP AGENT PROFILE/);
   assert.match(getModelStyleProfile('astra').instructions, /ADVANCED ANALYSIS PROFILE/);
+});
+
+
+test('local-only mode forces local inference even when a hosted provider is requested', () => {
+  const previous = {
+    localOnly: process.env.AI_LOCAL_ONLY,
+    model: process.env.OLLAMA_MODEL,
+    anthropic: process.env.ANTHROPIC_API_KEY
+  };
+  try {
+    process.env.AI_LOCAL_ONLY = 'true';
+    process.env.OLLAMA_MODEL = 'Qwen3-4B-GGUF';
+    process.env.ANTHROPIC_API_KEY = 'test-only-placeholder';
+    assert.deepEqual(providerChain('test', [{ role: 'user', content: 'write code' }], 'anthropic'), ['ollama']);
+  } finally {
+    if (previous.localOnly === undefined) delete process.env.AI_LOCAL_ONLY; else process.env.AI_LOCAL_ONLY = previous.localOnly;
+    if (previous.model === undefined) delete process.env.OLLAMA_MODEL; else process.env.OLLAMA_MODEL = previous.model;
+    if (previous.anthropic === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = previous.anthropic;
+  }
 });
