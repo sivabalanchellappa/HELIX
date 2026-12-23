@@ -1,16 +1,18 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Camera,CameraOff,Hand,Mic,MicOff,MousePointer2,PenLine,Play,Square,Trash2,Volume2,VolumeX,Wifi,WifiOff} from 'lucide-react';
-import './SkydiveControl.css';
+import './MobiusControl.css';
 import WebScreenAgent from './WebScreenAgent';
 import FreefallBridge from './FreefallBridge';
 import {apiUrl} from '../lib/apiBase';
+import {parseWakeWord} from '../lib/wakeWords';
 
 const WASM='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webkitSpeechRecognition):null;
 
-export default function SkydiveControl({getAuthToken,notify=()=>{}}){
+export default function MobiusControl({getAuthToken,notify=()=>{}}){
  const videoRef=useRef(null),overlayRef=useRef(null),boardRef=useRef(null),streamRef=useRef(null),landmarkerRef=useRef(null),rafRef=useRef(0),lastClickRef=useRef(0),lastPointRef=useRef(null),recognitionRef=useRef(null),drawingRef=useRef(false),desktopMouseRef=useRef(false),lastDesktopMoveRef=useRef(0),desktopControlRef=useRef(false),desktopMoveBusyRef=useRef(false);
+ const [voiceAgent,setVoiceAgent]=useState('Jarvis');
  const [camera,setCamera]=useState(false),[loading,setLoading]=useState(false),[cameraError,setCameraError]=useState(''),[tracking,setTracking]=useState(false),[gesture,setGesture]=useState('Show your hand to the camera'),[drawing,setDrawing]=useState(false),[voice,setVoice]=useState(false),[speaking,setSpeaking]=useState(false),[transcript,setTranscript]=useState(''),[reply,setReply]=useState(''),[busy,setBusy]=useState(false),[muted,setMuted]=useState(false),[mode,setMode]=useState('pointer'),[desktopControl,setDesktopControl]=useState(false);
  useEffect(()=>{drawingRef.current=drawing},[drawing]);
  useEffect(()=>{desktopControlRef.current=desktopControl},[desktopControl]);
@@ -50,8 +52,20 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
    }catch(e){stopCamera();setCameraError(e.message||'Could not start camera. Check permission and try again.')}finally{setLoading(false)}
  };
  const runCommand=useCallback(async(text)=>{
-   const q=text.toLowerCase().trim();setTranscript(text);
-   if(q==='jarvis'||q==='hey jarvis'){setReply('I’m listening. Tap Push to talk again and tell me what you need.');speak('I’m listening. What can I do for you?');return;}
+   const q=text.toLowerCase().trim();setTranscript(text);let targetAgent=voiceAgent;
+   const wake=parseWakeWord(q);
+   if(wake){
+     const spokenName=wake.name.toLowerCase();
+     const inlineCommand=wake.command;
+     if(spokenName==='agentx'){window.dispatchEvent(new CustomEvent('hitler:navigate',{detail:'AGENTX'}));setReply('AGENTX activated. Tell me the task you want planned and executed.');speak('AGENTX activated. What should I work on?');return;}
+     if(spokenName==='mobius'){setReply('Mobius voice interface activated. I’m listening.');speak('Mobius activated. How can I help?');if(!inlineCommand)return;}
+     if(spokenName==='hitler'){window.dispatchEvent(new CustomEvent('hitler:navigate',{detail:'AI Council'}));setReply('HITLER AI is listening.');speak('HITLER AI is listening.');if(!inlineCommand)return;}
+     const canonical={ultron:'Ultron',vision:'Vision',jarvis:'Jarvis',friday:'Friday',edith:'Edith',mobius:'Jarvis',hitler:'Head'}[spokenName]||'Jarvis';
+     targetAgent=canonical;setVoiceAgent(canonical);
+     if(!inlineCommand){setReply(`${canonical} activated. I’m listening.`);speak(`${canonical} activated. How can I help?`);return;}
+     text=inlineCommand;
+   }
+   if(!wake&&(q==='jarvis'||q==='hey jarvis')){setReply('I’m listening. Tap Push to talk again and tell me what you need.');speak('I’m listening. What can I do for you?');return;}
    if(/\b(draw|drawing) mode\b/.test(q)){setDrawing(true);setMode('draw');speak('Drawing mode enabled. Pinch and move your finger to draw.');return}
    if(/\b(pointer|cursor) mode\b/.test(q)){setDrawing(false);setMode('pointer');lastPointRef.current=null;speak('Pointer mode enabled.');return}
    if(/\b(clear|erase) (the )?(canvas|board|drawing)\b/.test(q)){clearBoard();speak('Canvas cleared.');return}
@@ -72,43 +86,43 @@ export default function SkydiveControl({getAuthToken,notify=()=>{}}){
    setBusy(true);setReply('');
    try{
      const token=await getAuthToken();
-     if(!token)throw new Error('Your sign-in session is missing or expired. Sign in again, then retry Jarvis.');
-     const res=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:[],agent:'Jarvis',mode:'balanced',prompt:text})});
+     if(!token)throw new Error('Your sign-in session is missing or expired. Sign in again, then retry the voice assistant.');
+     const res=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:[],agent:targetAgent,mode:'balanced',prompt:text})});
      const raw=await res.text();let data;try{data=raw?JSON.parse(raw):{}}catch{throw new Error(`The AI backend returned an invalid response (HTTP ${res.status}). Check the configured API base URL and backend logs.`)}
      if(!res.ok){if(res.status===503&&/No AI provider is configured/i.test(data.error||''))throw new Error('The selected AI backend has no usable provider credentials. Check the Render service environment and verify the Qwen tunnel is online.');throw new Error(data.error||`Jarvis request failed (HTTP ${res.status}).`)}
      const answer=data.answer||'The AI backend returned an empty answer.';setReply(answer);speak(answer);
    }catch(e){setReply(e.message||'Jarvis request failed.');}
    finally{setBusy(false)}
- },[getAuthToken,speak,stopCamera]);
+ },[getAuthToken,speak,stopCamera,voiceAgent]);
  const startVoice=()=>{
    if(!Speech){setCameraError('Speech recognition is not supported in this browser. Try Chrome on Android or desktop.');return}
    try{const rec=new Speech();rec.lang='en-US';rec.continuous=false;rec.interimResults=true;recognitionRef.current=rec;rec.onresult=e=>{const result=Array.from(e.results).map(r=>r[0].transcript).join('');setTranscript(result);if(e.results[e.results.length-1].isFinal)runCommand(result)};rec.onerror=e=>{setVoice(false);setCameraError(`Voice input: ${e.error}`)};rec.onend=()=>setVoice(false);rec.start();setVoice(true);setCameraError('')}catch(e){setCameraError(e.message)}
  };
  const resizeCanvas=()=>{for(const ref of [boardRef,overlayRef]){const c=ref.current;if(!c)continue;const r=c.getBoundingClientRect();const d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));c.getContext('2d').setTransform(d,0,0,d,0,0)}};
  useEffect(()=>{resizeCanvas();window.addEventListener('resize',resizeCanvas);return()=>window.removeEventListener('resize',resizeCanvas)},[]);
- return <section className="skydive-page">
-  <div className="skydive-heading"><div><span className="section-kicker">HANDS-FREE COMPUTER INTERFACE · EXPERIMENTAL</span><h1>SKYDIVE <span>CONTROL</span></h1><p>Talk naturally. Move your hand. Control this workspace with camera gestures.</p></div><div className="skydive-hero-orb" aria-hidden="true"><div className="hero-orbit orbit-a"/><div className="hero-orbit orbit-b"/><div className="hero-orbit orbit-c"/><div className="hero-orb-core"><span>H</span></div></div><div className="skydive-live"><i className={tracking?'live-dot':''}/>{tracking?'VISION ACTIVE':'STANDBY'}</div></div>
-  <div className="skydive-grid">
-   <div className="skydive-panel vision-panel"><div className="skydive-panel-head"><div><span className="section-kicker">01 / COMPUTER VISION</span><h2>Motion tracking</h2></div><span className="skydive-chip"><Hand size={13}/> ONE-HAND TRACKING</span></div>
+ return <section className="mobius-page">
+  <div className="mobius-heading"><div><span className="section-kicker">HANDS-FREE COMPUTER INTERFACE · EXPERIMENTAL</span><h1>MOBIUS <span>CONTROL</span></h1><p>Talk naturally. Move your hand. Control this workspace with camera gestures.</p></div><div className="mobius-hero-orb" aria-hidden="true"><div className="hero-orbit orbit-a"/><div className="hero-orbit orbit-b"/><div className="hero-orbit orbit-c"/><div className="hero-orb-core"><span>H</span></div></div><div className="mobius-live"><i className={tracking?'live-dot':''}/>{tracking?'VISION ACTIVE':'STANDBY'}</div></div>
+  <div className="mobius-grid">
+   <div className="mobius-panel vision-panel"><div className="mobius-panel-head"><div><span className="section-kicker">01 / COMPUTER VISION</span><h2>Motion tracking</h2></div><span className="mobius-chip"><Hand size={13}/> ONE-HAND TRACKING</span></div>
     <div className="camera-stage">{camera?<><video ref={videoRef} playsInline muted/><canvas ref={overlayRef}/></>:<div className="camera-placeholder"><Camera size={34}/><b>Camera is off</b><small>Enable camera to track your index finger and pinch gestures.</small></div>}</div>
     <div className="gesture-status"><span className="live-dot"/>{gesture}</div>
-    <div className="skydive-actions">{!camera?<button className="skydive-primary" onClick={startCamera} disabled={loading}>{loading?'Loading vision model…':<><Camera size={16}/> Enable camera</>}</button>:<button className="skydive-secondary" onClick={stopCamera}><CameraOff size={16}/> Stop camera</button>}<button className={drawing?'skydive-primary':'skydive-secondary'} onClick={()=>{setDrawing(v=>!v);setMode(drawing?'pointer':'draw');lastPointRef.current=null}}><PenLine size={16}/>{drawing?'Drawing on':'Draw mode'}</button>{window.hitlerDesktop?.available&&<button className={desktopControl?'skydive-primary':'skydive-secondary'} onClick={()=>{setDesktopControl(v=>{if(v&&desktopMouseRef.current){window.hitlerDesktop.mouseUp().catch(()=>{});desktopMouseRef.current=false}return !v})}}><MousePointer2 size={16}/>{desktopControl?'Desktop control ON':'Control Windows PC'}</button>}</div>
-    <p className="skydive-note">Camera frames are processed locally in this browser. Windows cursor actions are sent only when you explicitly enable desktop control.</p>
+    <div className="mobius-actions">{!camera?<button className="mobius-primary" onClick={startCamera} disabled={loading}>{loading?'Loading vision model…':<><Camera size={16}/> Enable camera</>}</button>:<button className="mobius-secondary" onClick={stopCamera}><CameraOff size={16}/> Stop camera</button>}<button className={drawing?'mobius-primary':'mobius-secondary'} onClick={()=>{setDrawing(v=>!v);setMode(drawing?'pointer':'draw');lastPointRef.current=null}}><PenLine size={16}/>{drawing?'Drawing on':'Draw mode'}</button>{window.hitlerDesktop?.available&&<button className={desktopControl?'mobius-primary':'mobius-secondary'} onClick={()=>{setDesktopControl(v=>{if(v&&desktopMouseRef.current){window.hitlerDesktop.mouseUp().catch(()=>{});desktopMouseRef.current=false}return !v})}}><MousePointer2 size={16}/>{desktopControl?'Desktop control ON':'Control Windows PC'}</button>}</div>
+    <p className="mobius-note">Camera frames are processed locally in this browser. Windows cursor actions are sent only when you explicitly enable desktop control.</p>
    </div>
-   <div className="skydive-panel voice-panel"><div className="skydive-panel-head"><div><span className="section-kicker">02 / VOICE COMMAND</span><h2>Talk to Jarvis</h2></div><span className="skydive-chip"><Wifi size={13}/> AI LINK</span></div>
+   <div className="mobius-panel voice-panel"><div className="mobius-panel-head"><div><span className="section-kicker">02 / VOICE COMMAND</span><h2>Talk to Mobius</h2></div><span className="mobius-chip"><Wifi size={13}/> AI LINK</span></div>
     <div className="voice-orb-wrap"><div className={voice||speaking?'voice-orb active':'voice-orb'}><div className="voice-orb-core"><Mic size={29}/></div></div><span>{voice?'LISTENING':speaking?'SPEAKING':busy?'THINKING':'READY WHEN YOU ARE'}</span></div>
-    <button className={voice?'skydive-stop':'skydive-primary'} onClick={()=>voice?recognitionRef.current?.stop():startVoice()} disabled={busy}>{voice?<><Square size={15}/> Stop listening</>:<><Mic size={16}/> Push to talk</>}</button>
+    <button className={voice?'mobius-stop':'mobius-primary'} onClick={()=>voice?recognitionRef.current?.stop():startVoice()} disabled={busy}>{voice?<><Square size={15}/> Stop listening</>:<><Mic size={16}/> Push to talk</>}</button>
     <div className="voice-transcript"><label>YOU SAID</label><p>{transcript||'Your voice command will appear here.'}</p></div>
-    <div className="voice-transcript ai-reply"><label>JARVIS RESPONSE</label><p>{busy?'Thinking…':reply||'AI responses will appear here.'}</p></div>
+    <div className="voice-transcript ai-reply"><label>MOBIUS RESPONSE</label><p>{busy?'Thinking…':reply||'AI responses will appear here.'}</p></div>
     <button className="mute-toggle" onClick={()=>setMuted(v=>!v)}>{muted?<VolumeX size={14}/>:<Volume2 size={14}/>} {muted?'Voice output muted':'Voice output enabled'}</button>
    </div>
   </div>
   {window.hitlerDesktop?.freefallAvailable?<FreefallBridge notify={notify}/>:<WebScreenAgent getAuthToken={getAuthToken}/>}
-  <div className="skydive-panel workspace-panel"><div className="skydive-panel-head"><div><span className="section-kicker">03 / GESTURE WORKSPACE</span><h2>Pointer & drawing canvas</h2></div><div className="canvas-tools"><span className="skydive-chip"><MousePointer2 size={13}/>{mode.toUpperCase()}</span><button className="skydive-icon-btn" onClick={clearBoard} title="Clear canvas"><Trash2 size={15}/></button></div></div>
+  <div className="mobius-panel workspace-panel"><div className="mobius-panel-head"><div><span className="section-kicker">03 / GESTURE WORKSPACE</span><h2>Pointer & drawing canvas</h2></div><div className="canvas-tools"><span className="mobius-chip"><MousePointer2 size={13}/>{mode.toUpperCase()}</span><button className="mobius-icon-btn" onClick={clearBoard} title="Clear canvas"><Trash2 size={15}/></button></div></div>
    <div className="gesture-board"><canvas ref={boardRef} onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(!drawing){const ctx=e.currentTarget.getContext('2d');ctx.fillStyle='#78d9ff';ctx.beginPath();ctx.arc(x*r.width,y*r.height,7,0,Math.PI*2);ctx.fill();return}lastPointRef.current={x,y}}} /></div>
    <div className="gesture-legend"><span><i className="legend-dot pointer-dot"/> Point with index finger to move pointer</span><span><i className="legend-dot pinch-dot"/> Pinch thumb + index to click or draw</span><span><i className="legend-dot voice-dot"/> Say “draw mode” or “pointer mode”</span></div>
   </div>
-  {cameraError&&<div className="skydive-error">{cameraError}</div>}
-  <div className="skydive-safety"><b>Permission & safety boundary</b><span>This web version can draw and click only inside its own canvas. A Vercel webpage cannot directly move the operating-system cursor, close other apps, or control Android system UI. Those require a separately installed desktop companion or an Android Accessibility Service with explicit user permission.</span></div>
+  {cameraError&&<div className="mobius-error">{cameraError}</div>}
+  <div className="mobius-safety"><b>Permission & safety boundary</b><span>This web version can draw and click only inside its own canvas. A Vercel webpage cannot directly move the operating-system cursor, close other apps, or control Android system UI. Those require a separately installed desktop companion or an Android Accessibility Service with explicit user permission.</span></div>
  </section>
 }

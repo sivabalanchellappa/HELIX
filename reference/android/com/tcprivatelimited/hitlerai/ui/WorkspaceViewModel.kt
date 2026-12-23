@@ -501,6 +501,16 @@ class WorkspaceViewModel(
     }
 
     fun onAgentCalledByVoice(agentName: String) {
+        when (agentName.trim().lowercase()) {
+            "agentx" -> {
+                _uiState.update { it.copy(destination = WorkspaceDestination.AGENTX, statusMessage = "AGENTX activated. What should I plan and execute?") }
+                return
+            }
+            "mobius" -> {
+                _uiState.update { it.copy(destination = WorkspaceDestination.VOICE_ASSISTANT, statusMessage = "Mobius voice and vision activated.") }
+                return
+            }
+        }
         val specialist = WorkspaceCatalog.specialistByName(agentName) ?: return
         _uiState.update { current ->
             val targetDest = if (current.destination == WorkspaceDestination.VOICE_ASSISTANT) {
@@ -532,6 +542,17 @@ class WorkspaceViewModel(
     }
 
     fun submitWakeCommand(agentName: String, command: String) {
+        when (agentName.trim().lowercase()) {
+            "agentx" -> {
+                _uiState.update { it.copy(destination = WorkspaceDestination.AGENTX, promptInput = command, statusMessage = "AGENTX task received.") }
+                return
+            }
+            "mobius" -> {
+                _uiState.update { it.copy(destination = WorkspaceDestination.VOICE_ASSISTANT) }
+                sendPrompt(command)
+                return
+            }
+        }
         val specialist = WorkspaceCatalog.specialistByName(agentName)
         _uiState.update { current ->
             val targetDest = if (current.destination == WorkspaceDestination.VOICE_ASSISTANT) {
