@@ -384,7 +384,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
     try {
       let response, raw, data;
       if (selected === 'ollama') {
-        const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\\/+$/, '');
+        const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').replace(/\/+$/, '');
         const model = process.env.SCREEN_VISION_MODEL;
         if (!model) fail('Local-only mode is enabled. Configure SCREEN_VISION_MODEL with a local vision-capable model; text-only Qwen3-4B cannot analyse screenshots.', 503);
         const headers = { 'Content-Type': 'application/json' };
