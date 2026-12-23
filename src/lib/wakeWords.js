@@ -16,8 +16,7 @@ export function parseWakeWord(input) {
   if (!text) return null;
   for (const [name, aliases] of WAKE_ALIASES) {
     for (const alias of aliases) {
-      const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\ /g, "\\s+");
-      const pattern = new RegExp("^(?:(?:hey|ok|okay|hello)\\s+)?(" + escaped + ")\\b[,.! ]*(.*)$", "i");
+      const pattern = new RegExp("^(?:(?:hey|ok|okay|hello)\\s+)?(" + alias.replace(/ /g, "\\s+") + ")\\b[,.! ]*(.*)$", "i");
       const match = pattern.exec(text);
       if (match) return { name, command: (match[2] || "").trim(), matchedAlias: alias };
     }
