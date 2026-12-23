@@ -28,7 +28,8 @@ function providerConfig() {
     provider, model: process.env.ANTHROPIC_MODEL || "claude-sonnet-5-6",
     configured: Boolean(process.env.ANTHROPIC_API_KEY)
   };
-  if (provider === "ollama" || provider === "local") return { provider: "ollama", model: process.env.OLLAMA_MODEL || "Qwen3-4B-GGUF", configured: Boolean(process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL) };\n  if (provider === "vertex") return {
+  if (provider === "ollama" || provider === "local") return { provider: "ollama", model: process.env.OLLAMA_MODEL || "Qwen3-4B-GGUF", configured: Boolean(process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL) };
+  if (provider === "vertex") return {
     provider, model: process.env.VERTEX_MODEL || "gemini-2.5-flash",
     configured: Boolean(process.env.GOOGLE_CLOUD_PROJECT || process.env.GOOGLE_APPLICATION_CREDENTIALS)
   };
