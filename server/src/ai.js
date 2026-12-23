@@ -1,3 +1,5 @@
+import { buildSkillContext } from './skills.js';
+
 const personas = {
   Head: 'You are the lead intelligence assistant. Synthesize clearly, accurately, and actionably.',
   Vision: 'You are Vision, focused on analysis, foresight, scenarios, trade-offs, and long-term outcomes.',
