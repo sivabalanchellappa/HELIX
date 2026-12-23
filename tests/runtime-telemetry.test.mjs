@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chat } from '../server/src/ai.js';
 
 const envKeys = [
-  'AI_PROVIDER', 'OPENROUTER_API_KEY', 'OPENROUTER_MODEL',
+  'AI_LOCAL_ONLY', 'AI_PROVIDER', 'OPENROUTER_API_KEY', 'OPENROUTER_MODEL',
   'OLLAMA_API_KEY', 'OLLAMA_BASE_URL', 'OLLAMA_MODEL',
   'OLLAMA_CONTEXT_WINDOW', 'GEMINI_API_KEY', 'OPENAI_API_KEY',
   'OPENAI_MODEL', 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL'
@@ -25,6 +25,7 @@ function withRuntimeEnv(values, run) {
 
 test('chat reports the provider that successfully served the request', async () => {
   await withRuntimeEnv({
+    AI_LOCAL_ONLY: 'false',
     AI_PROVIDER: 'auto',
     OPENROUTER_API_KEY: 'test-only',
     OPENROUTER_MODEL: 'openrouter/free'
@@ -42,12 +43,12 @@ test('chat reports the provider that successfully served the request', async () 
     assert.equal(runtime.modelSource, 'provider_response');
     assert.equal(runtime.fallbackUsed, false);
     assert.deepEqual(runtime.attemptedProviders, ['openrouter']);
-    assert.equal(runtime.modelSource, 'deployment_configuration');
   });
 });
 
 test('chat reports fallback provider and configured context window after primary failure', async () => {
   await withRuntimeEnv({
+    AI_LOCAL_ONLY: 'false',
     AI_PROVIDER: 'auto',
     OPENROUTER_API_KEY: 'test-only',
     OPENROUTER_MODEL: 'openrouter/free',

@@ -9,8 +9,9 @@ test('rejects missing or invalid screen images before calling a provider', async
 });
 
 test('sends an authenticated server-side Gemini multimodal request and returns its text', async t => {
-  const previous = { key: process.env.GEMINI_API_KEY, provider: process.env.AI_PROVIDER, fetch: global.fetch };
+  const previous = { key: process.env.GEMINI_API_KEY, localOnly: process.env.AI_LOCAL_ONLY, provider: process.env.AI_PROVIDER, fetch: global.fetch };
   process.env.GEMINI_API_KEY = 'test-key';
+  process.env.AI_LOCAL_ONLY = 'false';
   process.env.AI_PROVIDER = 'auto';
   let sent;
   global.fetch = async (url, options) => {
@@ -19,6 +20,7 @@ test('sends an authenticated server-side Gemini multimodal request and returns i
   };
   t.after(() => {
     if (previous.key === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = previous.key;
+    if (previous.localOnly === undefined) delete process.env.AI_LOCAL_ONLY; else process.env.AI_LOCAL_ONLY = previous.localOnly;
     if (previous.provider === undefined) delete process.env.AI_PROVIDER; else process.env.AI_PROVIDER = previous.provider;
     global.fetch = previous.fetch;
   });
@@ -31,10 +33,11 @@ test('sends an authenticated server-side Gemini multimodal request and returns i
 
 
 test('uses a dedicated OpenRouter vision model instead of the text-only free alias', async t => {
-  const keys = ['AI_PROVIDER','SCREEN_VISION_PROVIDER','SCREEN_VISION_MODEL','OPENROUTER_API_KEY','OPENROUTER_MODEL','GEMINI_API_KEY','OPENAI_API_KEY','OPENAI_MODEL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL'];
+  const keys = ['AI_LOCAL_ONLY','AI_PROVIDER','SCREEN_VISION_PROVIDER','SCREEN_VISION_MODEL','OPENROUTER_API_KEY','OPENROUTER_MODEL','GEMINI_API_KEY','OPENAI_API_KEY','OPENAI_MODEL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL'];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   const previousFetch = global.fetch;
   for (const key of keys) delete process.env[key];
+  process.env.AI_LOCAL_ONLY = 'false';
   process.env.AI_PROVIDER = 'auto';
   process.env.SCREEN_VISION_PROVIDER = 'auto';
   process.env.OPENROUTER_API_KEY = 'test-key';
@@ -59,10 +62,11 @@ test('uses a dedicated OpenRouter vision model instead of the text-only free ali
 });
 
 test('does not treat the generic openrouter/free text alias as a verified vision model', async t => {
-  const keys = ['AI_PROVIDER','SCREEN_VISION_PROVIDER','SCREEN_VISION_MODEL','OPENROUTER_VISION_MODEL','OPENROUTER_API_KEY','OPENROUTER_MODEL','GEMINI_API_KEY','OPENAI_API_KEY','OPENAI_MODEL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL'];
+  const keys = ['AI_LOCAL_ONLY','AI_PROVIDER','SCREEN_VISION_PROVIDER','SCREEN_VISION_MODEL','OPENROUTER_VISION_MODEL','OPENROUTER_API_KEY','OPENROUTER_MODEL','GEMINI_API_KEY','OPENAI_API_KEY','OPENAI_MODEL','ANTHROPIC_API_KEY','ANTHROPIC_MODEL'];
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   const previousFetch = global.fetch;
   for (const key of keys) delete process.env[key];
+  process.env.AI_LOCAL_ONLY = 'false';
   process.env.AI_PROVIDER = 'auto';
   process.env.SCREEN_VISION_PROVIDER = 'auto';
   process.env.OPENROUTER_API_KEY = 'test-key';

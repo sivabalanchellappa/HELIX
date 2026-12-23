@@ -48,8 +48,9 @@ async function requireFirebaseUser(req, res, next) {
 }
 
 function providerStatus() {
-  const provider = String(process.env.AI_PROVIDER || 'auto').toLowerCase();
-  const configured = provider === 'astra'
+  const localOnly = (process.env.AI_LOCAL_ONLY || 'true').toLowerCase() !== 'false';
+  const provider = localOnly ? 'ollama' : String(process.env.AI_PROVIDER || 'auto').toLowerCase();
+  const configured = localOnly ? Boolean(process.env.OLLAMA_MODEL && process.env.OLLAMA_BASE_URL) : provider === 'astra'
     ? Boolean(process.env.OPENAI_API_KEY)
     : provider === 'vertex'
       ? Boolean(process.env.GOOGLE_CLOUD_PROJECT)
@@ -64,31 +65,33 @@ function providerStatus() {
               : provider === 'ollama'
                 ? Boolean(process.env.OLLAMA_MODEL)
                 : Boolean(process.env.OPENROUTER_API_KEY || (process.env.OLLAMA_MODEL && (process.env.OLLAMA_API_KEY || !String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').toLowerCase().startsWith('https://'))) || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY);
-  const model = provider === 'astra' ? (process.env.ASTRA_MODEL || 'gpt-6.3-astra')
+  const model = localOnly ? (process.env.OLLAMA_MODEL || 'unconfigured') : provider === 'astra' ? (process.env.ASTRA_MODEL || 'gpt-6.3-astra')
     : provider === 'vertex' ? (process.env.VERTEX_MODEL || 'gemini-2.5-flash')
       : provider === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash')
         : provider === 'ollama' ? (process.env.OLLAMA_MODEL || 'unconfigured')
           : provider === 'openrouter' ? (process.env.OPENROUTER_MODEL || 'openrouter/free')
             : provider === 'openai' ? (process.env.OPENAI_MODEL || 'unconfigured')
               : provider === 'anthropic' ? (process.env.ANTHROPIC_MODEL || 'unconfigured') : 'automatic';
-  const fallbackProvider = String(process.env.AI_FALLBACK_PROVIDER || '').toLowerCase();
-  const fallbackConfigured = fallbackProvider === 'ollama' && Boolean(process.env.OLLAMA_MODEL) &&
+  const fallbackProvider = localOnly ? '' : String(process.env.AI_FALLBACK_PROVIDER || '').toLowerCase();
+  const fallbackConfigured = !localOnly && fallbackProvider === 'ollama' && Boolean(process.env.OLLAMA_MODEL) &&
     (Boolean(process.env.OLLAMA_API_KEY) || !String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').toLowerCase().startsWith('https://'));
-  const requestedVisionProvider = String(process.env.SCREEN_VISION_PROVIDER || provider).toLowerCase();
+  const requestedVisionProvider = localOnly ? 'ollama' : String(process.env.SCREEN_VISION_PROVIDER || provider).toLowerCase();
   const visionProvider = requestedVisionProvider === 'auto'
     ? (provider === 'vertex' ? 'vertex' : process.env.GEMINI_API_KEY ? 'gemini' : process.env.OPENAI_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL) ? 'openai' : process.env.OPENROUTER_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL && process.env.OPENROUTER_MODEL !== 'openrouter/free')) ? 'openrouter' : process.env.ANTHROPIC_API_KEY && (process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL) ? 'anthropic' : 'none')
     : requestedVisionProvider;
-  const visionModel = visionProvider === 'vertex' ? (process.env.SCREEN_VISION_MODEL || process.env.VERTEX_MODEL || 'gemini-2.5-flash')
+  const visionModel = visionProvider === 'ollama' ? (process.env.SCREEN_VISION_MODEL || null)
+    : visionProvider === 'vertex' ? (process.env.SCREEN_VISION_MODEL || process.env.VERTEX_MODEL || 'gemini-2.5-flash')
     : visionProvider === 'gemini' ? (process.env.SCREEN_VISION_MODEL || process.env.GEMINI_VISION_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash')
       : visionProvider === 'openai' ? (process.env.SCREEN_VISION_MODEL || process.env.OPENAI_VISION_MODEL || process.env.OPENAI_MODEL || null)
         : visionProvider === 'openrouter' ? (process.env.SCREEN_VISION_MODEL || process.env.OPENROUTER_VISION_MODEL || (process.env.OPENROUTER_MODEL !== 'openrouter/free' ? process.env.OPENROUTER_MODEL : null))
           : visionProvider === 'anthropic' ? (process.env.SCREEN_VISION_MODEL || process.env.ANTHROPIC_VISION_MODEL || process.env.ANTHROPIC_MODEL || null) : null;
-  const visionConfigured = visionProvider === 'vertex' ? Boolean(process.env.GOOGLE_CLOUD_PROJECT)
+  const visionConfigured = visionProvider === 'ollama' ? Boolean(process.env.SCREEN_VISION_MODEL)
+    : visionProvider === 'vertex' ? Boolean(process.env.GOOGLE_CLOUD_PROJECT)
     : visionProvider === 'gemini' ? Boolean(process.env.GEMINI_API_KEY)
       : visionProvider === 'openai' ? Boolean(process.env.OPENAI_API_KEY && visionModel)
         : visionProvider === 'openrouter' ? Boolean(process.env.OPENROUTER_API_KEY && visionModel)
           : visionProvider === 'anthropic' ? Boolean(process.env.ANTHROPIC_API_KEY && visionModel) : false;
-  return { provider, model, configured, fallbackProvider: fallbackProvider || null, fallbackConfigured, visionProvider, visionModel, visionConfigured };
+  return { provider, model, configured, localOnly, fallbackProvider: fallbackProvider || null, fallbackConfigured, visionProvider, visionModel, visionConfigured };
 }
 
 app.get('/api/health', (_req, res) => {
@@ -116,7 +119,7 @@ app.post('/api/vision', requireFirebaseUser, async (req, res) => {
   try {
     const { imageBase64, mimeType, prompt } = req.body || {};
     const answer = await analyzeScreen({ imageBase64, mimeType, prompt });
-    res.json({ answer, model: process.env.GEMINI_MODEL || process.env.OPENAI_MODEL || process.env.OPENROUTER_MODEL || process.env.ANTHROPIC_MODEL || 'configured-vision-model' });
+    res.json({ answer, model: process.env.SCREEN_VISION_MODEL || process.env.GEMINI_MODEL || process.env.OPENAI_MODEL || process.env.OPENROUTER_MODEL || process.env.ANTHROPIC_MODEL || 'configured-vision-model' });
   } catch (error) {
     console.error('Vision request failed:', error);
     res.status(error.status || 500).json({ error: error.message || 'Screen analysis failed.' });
@@ -124,12 +127,12 @@ app.post('/api/vision', requireFirebaseUser, async (req, res) => {
 });
 app.post('/api/chat', requireFirebaseUser, async (req, res) => {
   try {
-    const { messages = [], agent = 'Head', mode = 'balanced', prompt = '' } = req.body || {};
+    const { messages = [], agent = 'Head', mode = 'balanced', prompt = '', skillProfile = 'sonnet' } = req.body || {};
     if (typeof prompt !== 'string' || !prompt.trim()) return res.status(400).json({ error: 'A prompt is required.' });
     if (prompt.length > 12000) return res.status(413).json({ error: 'Prompt is too long. Maximum is 12,000 characters.' });
     let runtime = null;
     const answer = await chat({
-      messages, agent, mode, prompt: prompt.trim(),
+      messages, agent, mode, prompt: prompt.trim(), skillProfile: ['sonnet', 'opus', 'astra'].includes(skillProfile) ? skillProfile : 'sonnet',
       onRuntime: details => {
         runtime = { ...details, observedAt: new Date().toISOString() };
         latestRuntimeByUser.set(req.firebaseUser.uid, runtime);
