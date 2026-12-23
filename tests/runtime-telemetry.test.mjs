@@ -42,7 +42,6 @@ test('chat reports the provider that successfully served the request', async () 
     assert.equal(runtime.modelSource, 'provider_response');
     assert.equal(runtime.fallbackUsed, false);
     assert.deepEqual(runtime.attemptedProviders, ['openrouter']);
-    assert.equal(runtime.modelSource, 'deployment_configuration');
   });
 });
 
