@@ -243,7 +243,7 @@ export async function council(prompt,mode='deep') {
   for (let index=0; index<names.length; index++) {
     const name=names[index];
     const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`;
-    const input=[{role:'user',content:prompt}];
+    const input=[{role:'user',content:prompt + '\n\n' + buildSkillContext(prompt, { agent: name, mode })}];
     const preferred=providerPool.length?providerPool[index % providerPool.length]:undefined;
     let answer;
     try { answer=await generate(system,input,preferred); }
