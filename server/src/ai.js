@@ -140,7 +140,7 @@ async function generateNvidia(system, messages, onModelResolved) {
   const key = process.env.NVIDIA_API_KEY;
   if (!key) throw Object.assign(new Error('NVIDIA NIM requires NVIDIA_API_KEY.'), { status: 503 });
   const model = process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b';
-  const baseUrl = (process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\\/+$/, '');
+  const baseUrl = (process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/+$/, '');
   const input = [
     { role: 'system', content: String(system || '').slice(0, 12000) },
     ...messages.slice(-16).map(m => ({
