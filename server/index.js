@@ -51,26 +51,29 @@ function providerStatus() {
   const provider = String(process.env.AI_PROVIDER || 'auto').toLowerCase();
   const configured = provider === 'astra'
     ? Boolean(process.env.OPENAI_API_KEY)
-    : provider === 'vertex'
-      ? Boolean(process.env.GOOGLE_CLOUD_PROJECT)
-      : provider === 'gemini'
-        ? Boolean(process.env.GEMINI_API_KEY)
-        : provider === 'openai'
-          ? Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL)
-          : provider === 'anthropic'
-            ? Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_MODEL)
-            : provider === 'openrouter'
-              ? Boolean(process.env.OPENROUTER_API_KEY)
-              : provider === 'ollama'
-                ? Boolean(process.env.OLLAMA_MODEL)
-                : Boolean(process.env.OPENROUTER_API_KEY || (process.env.OLLAMA_MODEL && (process.env.OLLAMA_API_KEY || !String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').toLowerCase().startsWith('https://'))) || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY);
+    : provider === 'nvidia'
+      ? Boolean(process.env.NVIDIA_API_KEY)
+      : provider === 'vertex'
+        ? Boolean(process.env.GOOGLE_CLOUD_PROJECT)
+        : provider === 'gemini'
+          ? Boolean(process.env.GEMINI_API_KEY)
+          : provider === 'openai'
+            ? Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL)
+            : provider === 'anthropic'
+              ? Boolean(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_MODEL)
+              : provider === 'openrouter'
+                ? Boolean(process.env.OPENROUTER_API_KEY)
+                : provider === 'ollama'
+                  ? Boolean(process.env.OLLAMA_MODEL)
+                  : Boolean(process.env.NVIDIA_API_KEY || process.env.OPENROUTER_API_KEY || (process.env.OLLAMA_MODEL && (process.env.OLLAMA_API_KEY || !String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').toLowerCase().startsWith('https://'))) || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY);
   const model = provider === 'astra' ? (process.env.ASTRA_MODEL || 'gpt-6.3-astra')
-    : provider === 'vertex' ? (process.env.VERTEX_MODEL || 'gemini-2.5-flash')
-      : provider === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash')
-        : provider === 'ollama' ? (process.env.OLLAMA_MODEL || 'unconfigured')
-          : provider === 'openrouter' ? (process.env.OPENROUTER_MODEL || 'openrouter/free')
-            : provider === 'openai' ? (process.env.OPENAI_MODEL || 'unconfigured')
-              : provider === 'anthropic' ? (process.env.ANTHROPIC_MODEL || 'unconfigured') : 'automatic';
+    : provider === 'nvidia' ? (process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b')
+      : provider === 'vertex' ? (process.env.VERTEX_MODEL || 'gemini-2.5-flash')
+        : provider === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash')
+          : provider === 'ollama' ? (process.env.OLLAMA_MODEL || 'unconfigured')
+            : provider === 'openrouter' ? (process.env.OPENROUTER_MODEL || 'openrouter/free')
+              : provider === 'openai' ? (process.env.OPENAI_MODEL || 'unconfigured')
+                : provider === 'anthropic' ? (process.env.ANTHROPIC_MODEL || 'unconfigured') : 'automatic';
   const fallbackProvider = String(process.env.AI_FALLBACK_PROVIDER || '').toLowerCase();
   const fallbackConfigured = fallbackProvider === 'ollama' && Boolean(process.env.OLLAMA_MODEL) &&
     (Boolean(process.env.OLLAMA_API_KEY) || !String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1').toLowerCase().startsWith('https://'));
