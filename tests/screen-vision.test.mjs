@@ -38,7 +38,6 @@ test('uses a dedicated OpenRouter vision model instead of the text-only free ali
   const previousFetch = global.fetch;
   for (const key of keys) delete process.env[key];
   process.env.AI_LOCAL_ONLY = 'false';
-  process.env.AI_LOCAL_ONLY = 'false';
   process.env.AI_PROVIDER = 'auto';
   process.env.SCREEN_VISION_PROVIDER = 'auto';
   process.env.OPENROUTER_API_KEY = 'test-key';
@@ -67,6 +66,7 @@ test('does not treat the generic openrouter/free text alias as a verified vision
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   const previousFetch = global.fetch;
   for (const key of keys) delete process.env[key];
+  process.env.AI_LOCAL_ONLY = 'false';
   process.env.AI_PROVIDER = 'auto';
   process.env.SCREEN_VISION_PROVIDER = 'auto';
   process.env.OPENROUTER_API_KEY = 'test-key';
