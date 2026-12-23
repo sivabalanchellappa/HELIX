@@ -424,7 +424,7 @@ fun SettingsScreen(
                                 HorizontalDivider(color = dividerColor, thickness = 0.8.dp)
                                 SettingsActionRow(
                                     icon = Icons.Outlined.AdminPanelSettings,
-                                    title = "Skydive device control",
+                                    title = "Mobius device control",
                                     subtitle = "Enable accessibility permission for gestures and navigation",
                                     onClick = {
                                         runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
