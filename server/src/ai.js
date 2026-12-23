@@ -14,7 +14,7 @@ const modes = {
   deep: 'Reason rigorously, surface assumptions and edge cases, and provide a thorough actionable result.'
 };
 function providerConfig() {
-  const provider = (process.env.AI_PROVIDER || "ollama").toLowerCase();
+  const provider = (process.env.AI_LOCAL_ONLY || "true").toLowerCase() !== "false" ? "ollama" : (process.env.AI_PROVIDER || "ollama").toLowerCase();
   if (provider === "astra" || provider === "openai") {
     return {
       provider: "astra",
@@ -39,15 +39,11 @@ function lastPrompt(messages) {
   return String(messages?.[messages.length - 1]?.content || '').toLowerCase();
 }
 function providerChain(system, messages, providerOverride) {
-  const requested = (providerOverride || process.env.AI_PROVIDER || 'ollama').toLowerCase();
+  const localOnly = (process.env.AI_LOCAL_ONLY || 'true').toLowerCase() !== 'false';
+  const requested = localOnly ? 'ollama' : (providerOverride || process.env.AI_PROVIDER || 'ollama').toLowerCase();
   if (requested !== 'auto') {
-    // Keep Astra as the primary/reference provider. Qwen/Ollama is an opt-in
-    // runtime fallback only when Astra has no credential; never use it when
-    // an Astra key is present, so Astra benchmark runs remain unchanged.
-    if (requested === 'astra' && !process.env.OPENAI_API_KEY &&
-        (process.env.AI_FALLBACK_PROVIDER || '').toLowerCase() === 'ollama' &&
-        process.env.OLLAMA_MODEL) return ['ollama'];
-    return [requested];
+    // Local-only mode is strict: no hosted-provider fallback is permitted.
+    return [requested === 'local' ? 'ollama' : requested];
   }
   const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();\n  if ((process.env.AI_LOCAL_ONLY || 'true').toLowerCase() !== 'false') {\n    return process.env.OLLAMA_MODEL ? ['ollama'] : [];\n  }
   const available = ['openrouter','ollama','openai','anthropic','gemini'].filter(p => {
@@ -197,7 +193,7 @@ async function generateAnthropic(system, messages) {
   return answer;
 }
 async function generate(system, messages, providerOverride) {
-  if (!providerOverride && process.env.AI_PROVIDER === 'vertex') {
+  if (!providerOverride && process.env.AI_PROVIDER === 'vertex' && (process.env.AI_LOCAL_ONLY || 'true').toLowerCase() === 'false') {
     const { VertexAI } = await import('@google-cloud/vertexai');
     const vertex = new VertexAI({ project: process.env.GOOGLE_CLOUD_PROJECT || 'gen-lang-client-0422625744', location: process.env.VERTEX_LOCATION || 'asia-south1' });
     const model = vertex.getGenerativeModel({ model: process.env.VERTEX_MODEL || 'gemini-2.5-flash', systemInstruction: { parts: [{ text: system }] } });
