@@ -20,9 +20,13 @@ function providerChain(system, messages, providerOverride) {
     // Keep Astra as the primary/reference provider. Qwen/Ollama is an opt-in
     // runtime fallback only when Astra has no credential; never use it when
     // an Astra key is present, so Astra benchmark runs remain unchanged.
-    if (requested === 'astra' && !process.env.OPENAI_API_KEY &&
-        (process.env.AI_FALLBACK_PROVIDER || '').toLowerCase() === 'ollama' &&
-        process.env.OLLAMA_MODEL) return ['ollama'];
+    if (requested === 'astra') {
+      const fallback = (process.env.AI_FALLBACK_PROVIDER || '').toLowerCase();
+      if (fallback === 'nvidia' && process.env.NVIDIA_API_KEY) {
+        return process.env.OPENAI_API_KEY ? ['astra', 'nvidia'] : ['nvidia'];
+      }
+      if (!process.env.OPENAI_API_KEY && fallback === 'ollama' && process.env.OLLAMA_MODEL) return ['ollama'];
+    }
     return [requested];
   }
   const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
@@ -257,6 +261,9 @@ async function generate(system, messages, providerOverride, onProviderUsed) {
   const providers = { astra: generateAstra, nvidia: generateNvidia, openrouter: generateOpenRouter, ollama: generateOllama, gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
   const failures = [];
   const attemptedProviders = [];
+  const allowExplicitNvidiaFallback = requestedProvider === 'astra' &&
+    (process.env.AI_FALLBACK_PROVIDER || '').toLowerCase() === 'nvidia' &&
+    Boolean(process.env.NVIDIA_API_KEY);
   for (const provider of chain) {
     attemptedProviders.push(provider);
     try {
@@ -266,7 +273,7 @@ async function generate(system, messages, providerOverride, onProviderUsed) {
       return answer;
     } catch (error) {
       failures.push(`${provider}: ${error.message}`);
-      if (providerOverride || requestedProvider !== 'auto') break;
+      if (providerOverride || (requestedProvider !== 'auto' && !allowExplicitNvidiaFallback)) break;
     }
   }
   throw Object.assign(new Error(`All configured AI providers failed. ${failures.join(' | ')}`), { status: 502 });
