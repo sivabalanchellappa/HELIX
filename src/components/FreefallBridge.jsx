@@ -8,10 +8,10 @@ function printable(result){
 }
 
 export default function FreefallBridge({notify=()=>{}}){
- const desktop=typeof window!=='undefined'?window.hitlerDesktop:null;
+ const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
  const [status,setStatus]=useState(null),[loading,setLoading]=useState(false),[task,setTask]=useState(''),[output,setOutput]=useState('Freefall has not been checked yet.'),[preview,setPreview]=useState('');
  const check=useCallback(async()=>{
-  if(!desktop?.freefallAvailable){setStatus({connected:false,message:'Open HITLER AI in its Electron desktop app to connect to the local Freefall service.'});return}
+  if(!desktop?.freefallAvailable){setStatus({connected:false,message:'Open HELIX in its Electron desktop app to connect to the local Freefall service.'});return}
   setLoading(true);try{const result=await desktop.freefallStatus();setStatus(result);setOutput(result.connected?'Connected to Freefall MCP. Screen capture remains controlled by Freefall permissions.':'Freefall is not connected.');}
   catch(error){setStatus({connected:false,message:error.message});setOutput(error.message)}finally{setLoading(false)}
  },[desktop]);
