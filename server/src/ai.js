@@ -138,7 +138,7 @@ async function generateOpenRouter(system, messages) {
   if (!key) throw Object.assign(new Error('OpenRouter requires OPENROUTER_API_KEY.'), { status: 503 });
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HELIX' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://helix-ai.vercel.app', 'X-Title': 'HELIX' },
     signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 90000)),
     body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }))], temperature: 0.4, max_tokens: 4096 })
   });
@@ -406,7 +406,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
         const key = process.env.OPENROUTER_API_KEY, model = process.env.OPENROUTER_MODEL || 'openrouter/free';
         if (!key) fail('OpenRouter screen vision requires OPENROUTER_API_KEY.', 503);
         response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HELIX' },
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://helix-ai.vercel.app', 'X-Title': 'HELIX' },
           body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content: [{ type: 'text', text: question }, { type: 'image_url', image_url: { url: dataUrl } }] }], max_tokens: 1200 }),
           signal: AbortSignal.timeout(60000)
         });
