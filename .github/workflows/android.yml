@@ -1,4 +1,4 @@
-name: HITLER AI Android build
+name: Helix Android build
 
 on:
   workflow_dispatch:

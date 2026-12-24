@@ -116,11 +116,11 @@ test.describe('authenticated workspace', () => {
     await page.route('**/api/chat', route => route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ answer: 'Automated test response from HITLER AI.' }),
+      body: JSON.stringify({ answer: 'Automated test response from Helix.' }),
     }));
     await page.getByPlaceholder('Ask anything...').fill('Run the browser smoke test');
     await page.getByRole('button', { name: 'Send message' }).click();
-    await expect(page.getByText('Automated test response from HITLER AI.')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Automated test response from Helix.')).toBeVisible({ timeout: 15000 });
     for (const label of ['Copy response', 'Like response', 'Dislike response', 'Read response aloud', 'Share response', 'More response actions']) {
       await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     }

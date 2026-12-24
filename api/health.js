@@ -3,7 +3,7 @@ export default function handler(_req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({
     ok: true,
-    service: 'hitler-ai-web-api',
+    service: 'helix-web-api',
     inference: 'phone-hosted',
     configured: Boolean(process.env.VITE_API_BASE_URL)
   });

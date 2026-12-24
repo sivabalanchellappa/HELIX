@@ -1,4 +1,4 @@
-name: HITLER AI source validation
+name: Helix source validation
 
 on:
   push:

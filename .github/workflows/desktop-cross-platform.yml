@@ -1,4 +1,4 @@
-name: HITLER AI macOS and Linux desktop builds
+name: Helix macOS and Linux desktop builds
 
 on:
   workflow_dispatch:

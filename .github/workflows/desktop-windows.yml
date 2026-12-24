@@ -1,4 +1,4 @@
-name: HITLER AI Windows desktop build
+name: Helix Windows desktop build
 
 on:
   workflow_dispatch:
