@@ -63,6 +63,7 @@ test.describe('authenticated workspace', () => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'AI Council', exact: true }).click();
     await expect(page.getByLabel('Council question')).toBeVisible();
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'HELIX home — new chat' }).click();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
   });
