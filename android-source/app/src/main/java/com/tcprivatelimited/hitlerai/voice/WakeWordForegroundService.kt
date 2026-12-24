@@ -236,7 +236,7 @@ class WakeWordForegroundService : Service() {
                 .orEmpty()
             val phrase = matches.firstOrNull().orEmpty()
 
-            // Follow-up command after "Hitler" greeted Boss
+            // Follow-up command after "Helix" greeted Boss
             if (pendingCouncilCommand) {
                 pendingCouncilCommand = false
                 if (phrase.isNotEmpty()) {
@@ -478,7 +478,7 @@ class WakeWordForegroundService : Service() {
         isCouncil: Boolean,
         command: String?
     ) {
-        val label = if (isCouncil) "Hitler AI Council" else agentName
+        val label = if (isCouncil) "HELIX AI Council" else agentName
         val launchIntent = buildLaunchSessionIntent(eventId, agentName, isCouncil, command)
         val pendingLaunch = PendingIntent.getActivity(
             this,
@@ -820,7 +820,7 @@ class WakeWordForegroundService : Service() {
 
     private fun handleWakeTrigger(match: WakeTriggerMatch) {
         cancelHideOverlayTimer()
-        val label = if (match.isCouncil) "Hitler AI Council" else match.agentName
+        val label = if (match.isCouncil) "HELIX AI Council" else match.agentName
 
         if (match.inlineCommand.isNotEmpty()) {
             // Boss spoke wake trigger + command in one breath ("Hey Jarvis open YouTube play sad song")
@@ -838,7 +838,7 @@ class WakeWordForegroundService : Service() {
             return
         }
 
-        // Boss called the AI name solo ("Hitler", "Jarvis", "Vision", "Ultron", "Friday", "Edith")
+        // Boss called the AI name solo ("AgentX", "Mobius", "Helix", "Ultron", "Vision", "Jarvis", "Friday", "Edith")
         // 1. Surface the luminous ambient edge-glow overlay immediately!
         WakeWordEventBus.showOverlay(
             phase = WakeOverlayPhase.GREETING,
@@ -892,7 +892,7 @@ class WakeWordForegroundService : Service() {
     }
 
     private fun showExecutingOverlay(agentName: String, isCouncil: Boolean, command: String) {
-        val label = if (isCouncil) "Hitler AI Council" else agentName
+        val label = if (isCouncil) "HELIX AI Council" else agentName
         WakeWordEventBus.showOverlay(
             phase = WakeOverlayPhase.EXECUTING,
             agentName = agentName,
@@ -940,7 +940,7 @@ class WakeWordForegroundService : Service() {
 
     private fun updateActivePhaseLabel() {
         val label = when {
-            pendingCouncilCommand -> "Hitler AI Council · Listening to Boss…"
+            pendingCouncilCommand -> "HELIX AI Council · Listening to Boss…"
             pendingCommandAgent != null -> "$pendingCommandAgent · Listening to Boss…"
             else -> DEFAULT_LISTENING_STATUS
         }
@@ -1111,7 +1111,7 @@ class WakeWordForegroundService : Service() {
         private const val REQ_LAUNCH_SESSION = 4105
 
         private const val DEFAULT_LISTENING_STATUS =
-            "Silent standby · Hitler, Vision, Ultron, Jarvis, Friday, Edith"
+            "Silent standby · AgentX, Mobius, Helix, Ultron, Vision, Jarvis, Friday, Edith"
 
         fun start(context: Context): Boolean {
             return try {
