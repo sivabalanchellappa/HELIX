@@ -38,15 +38,15 @@ test.describe('authenticated workspace', () => {
 
   test('workspace starts and new conversation is available', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
-    await expect(page.getByRole('button', { name: 'New conversation' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New Chat' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start temporary chat' })).toBeVisible();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
-    await page.getByRole('button', { name: 'New conversation' }).click();
+    await page.getByRole('button', { name: 'New Chat' }).click();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
   });
 
   test('all standard navigation modules open', async ({ page }, testInfo) => {
-    const modules = ['My AI Team', 'Projects', 'Library', 'Work Studio', 'Discover', 'Plugins', 'Connectors', 'Remote Desktop', 'Global Shield', 'Capability Engines', 'Settings'];
+    const modules = ['My AI Team', 'Projects', 'Library', 'Connectors', 'Mobius'];
     for (const module of modules) {
       if (testInfo.project.name === 'mobile-chromium') {
         await page.getByRole('button', { name: 'Open navigation' }).click();
@@ -77,7 +77,8 @@ test.describe('authenticated workspace', () => {
         ],
       } }),
     }));
-    await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
+    await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
+    await page.getByRole('button', { name: 'AGENTX planner', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'AGENTX' })).toBeVisible();
     await expect(page.getByText('What should the team accomplish?')).toBeVisible();
     await page.getByLabel('TASK OBJECTIVE').fill('Validate the AGENTX planning experience');
@@ -94,15 +95,16 @@ test.describe('authenticated workspace', () => {
     await page.reload();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
-    await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
+    await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
+    await page.getByRole('button', { name: 'AGENTX planner', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible({ timeout: 20000 });
     await expect(page.getByText('Automated AGENTX plan')).toBeVisible();
   });
 
-  test('Skydive Control opens without requesting camera permission automatically', async ({ page }, testInfo) => {
+  test('Mobius opens without requesting camera permission automatically', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
-    await page.getByRole('button', { name: 'Skydive Control', exact: true }).click();
-    await expect(page.getByRole('heading', { name: /SKYDIVE/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Mobius', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /MOBIUS/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Enable camera/ })).toBeVisible();
     await expect(page.getByText('Camera is off')).toBeVisible();
   });
