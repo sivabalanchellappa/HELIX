@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mobius_accessibility_description">Allows HELIX Mobius to perform user-requested taps, swipes, navigation and scrolling. Actions are initiated by the user.</string>
+</resources>
