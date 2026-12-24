@@ -160,7 +160,7 @@ In the Vercel project that builds the Helix frontend:
 The branch now routes chat, council and AGENTX requests through this configurable base URL. Firebase Authentication remains the identity layer. The phone's Express API must set `CLIENT_ORIGIN` to the exact Vercel origin(s), comma-separated, for example:
 
 ```bash
-export CLIENT_ORIGIN="https://hitler-ai.vercel.app,https://YOUR-PREVIEW.vercel.app"
+export CLIENT_ORIGIN="https://helix-ai.vercel.app,https://YOUR-PREVIEW.vercel.app"
 ```
 
 If your actual production hostname differs, use that exact hostname. Restart the Node API after changing it. Never set `VITE_API_BASE_URL` to `127.0.0.1` for a remote browser: that would point to the visitor's own device.
