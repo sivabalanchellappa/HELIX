@@ -265,7 +265,7 @@ class AiRepository {
                 )
             )
 
-            // Stream all 5 specialists concurrently on ultra-fast gemini-3.5-flash-lite so tokens
+            // Stream all six specialists concurrently on ultra-fast gemini-3.5-flash-lite so tokens
             // appear almost immediately across Vision, Ultron, Jarvis, Friday, and Edith!
             var firstFailure: Throwable? = null
             coroutineScope {
