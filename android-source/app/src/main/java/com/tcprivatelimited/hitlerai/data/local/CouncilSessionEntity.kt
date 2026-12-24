@@ -1,5 +1,6 @@
 package com.tcprivatelimited.hitlerai.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -19,6 +20,7 @@ data class CouncilSessionEntity(
     val ultronResponse: String,
     val fridayResponse: String,
     val jarvisResponse: String,
+    @ColumnInfo(defaultValue = "''") val agentXResponse: String = "",
     val synthesis: String,
     val createdAtMillis: Long = System.currentTimeMillis()
 ) {
@@ -27,6 +29,7 @@ data class CouncilSessionEntity(
         "Vision" to visionResponse,
         "Ultron" to ultronResponse,
         "Friday" to fridayResponse,
-        "Jarvis" to jarvisResponse
+        "Jarvis" to jarvisResponse,
+        "AgentX" to agentXResponse
     )
 }
