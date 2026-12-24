@@ -589,9 +589,10 @@ class WorkspaceViewModel(
         val rawText = (overrideText ?: _uiState.value.promptInput).trim()
         if (rawText.isEmpty()) return
 
-        // 1. Typing "Hitler ..." or "Hey Hitler ..." activates the Five-AI Council!
-        val hitlerPrefix = Regex("^(?:hey\\s+|ok\\s+|hi\\s+)?hitler\\b[,.:!\\s]*", RegexOption.IGNORE_CASE)
-        if (hitlerPrefix.containsMatchIn(rawText)) {
+        // 1. Typing "Helix ..." activates the Five-AI Council; keep the legacy alias for compatibility.
+        val helixPrefix = Regex("^(?:hey\\s+|ok\\s+|hi\\s+)?(?:helix|hitler)\\b[,.:!\\s]*", RegexOption.IGNORE_CASE)
+        val remainder = rawText.replaceFirst(helixPrefix, "").trim()
+        if (helixPrefix.containsMatchIn(rawText)) {
             val remainder = rawText.replaceFirst(hitlerPrefix, "").trim()
             _uiState.update {
                 it.copy(
