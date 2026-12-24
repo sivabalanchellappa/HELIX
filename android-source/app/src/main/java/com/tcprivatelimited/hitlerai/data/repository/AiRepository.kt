@@ -83,9 +83,9 @@ class AiRepository {
         effectiveProfile: AiCapabilityProfile
     ): String {
         val identity = if (specialist != null) {
-            "You are ${specialist.name} (${specialist.role}) in Hitler AI by TC Private Limited."
+            "You are ${specialist.name} (${specialist.role}) in HELIX by TC Private Limited."
         } else {
-            "You are Hitler AI by TC Private Limited, Boss's ultra-fast personal assistant."
+            "You are HELIX by TC Private Limited, Boss's ultra-fast personal assistant."
         }
 
         val styleRule = when (effectiveProfile) {
@@ -135,7 +135,7 @@ class AiRepository {
         effectiveProfile: AiCapabilityProfile,
         modelName: String = LIGHT_SPEED_MODEL
     ): GenerativeModel {
-        val headPrompt = "You are Head of the Five-AI Council (Vision, Ultron, Jarvis, Friday, Edith) in Hitler AI. " +
+        val headPrompt = "You are Helix, Head of the AI Council (Ultron, Vision, Jarvis, Friday, Edith, AgentX) in HELIX. " +
             "Synthesize the specialists into one crisp, direct action plan for Boss with zero fluff. " +
             when (effectiveProfile) {
                 AiCapabilityProfile.DEEP_REASONING_CODE -> "Focus on exact architecture and code steps."
@@ -218,7 +218,7 @@ class AiRepository {
                 }
             }
             if (accumulated.isBlank()) {
-                throw IllegalStateException("Hitler AI returned an empty response. Please try again.")
+                throw IllegalStateException("HELIX returned an empty response. Please try again.")
             }
         } catch (e: TimeoutCancellationException) {
             if (accumulated.isNotBlank()) {
@@ -377,9 +377,9 @@ class AiRepository {
                 val err = firstFailure
                 if (err is TimeoutCancellationException) {
                     Log.e(AI_TAG, "Council generation timed out", err)
-                    throw IllegalStateException("Five-AI Council timed out. Please check your connection and retry.", err)
+                    throw IllegalStateException("AI Council timed out. Please check your connection and retry.", err)
                 }
-                throw (err ?: IllegalStateException("Five-AI Council did not receive any specialist responses."))
+                throw (err ?: IllegalStateException("AI Council did not receive any specialist responses."))
             }
 
             onProgress(
@@ -397,7 +397,7 @@ class AiRepository {
                 orderedTurns.forEach { (agent, reply) ->
                     append("$agent: $reply\n")
                 }
-                append("\nGive a fast, executive synthesis with concrete next steps.")
+                append("\nAs Helix, produce exactly five distinct, prioritized suggestions, then state consensus, disagreements, risks and the first recommended action.")
             }
 
             // Stream Head's synthesis live on ultra-fast gemini-3.5-flash-lite for near-instant finish
@@ -441,7 +441,7 @@ class AiRepository {
             finalProgress
         } catch (e: TimeoutCancellationException) {
             Log.e(AI_TAG, "Council generation timed out", e)
-            throw IllegalStateException("Five-AI Council timed out. Please retry.", e)
+            throw IllegalStateException("AI Council timed out. Please retry.", e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
