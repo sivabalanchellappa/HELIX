@@ -56,6 +56,19 @@ test.describe('authenticated workspace', () => {
     }
   });
 
+
+  test('drawer search and profile settings stay inside the drawer', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'Search conversations' }).click();
+    await expect(page.getByPlaceholder('Search conversations')).toBeVisible();
+    await page.getByPlaceholder('Search conversations').fill('test');
+    await page.getByRole('button', { name: 'Close search' }).click();
+    await page.getByRole('button', { name: 'Open profile and settings' }).click();
+    await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  });
+
   test('AGENTX execution planner is mounted and can create a plan', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.route('**/api/neuralese/status', route => route.fulfill({
