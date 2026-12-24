@@ -26,7 +26,7 @@ Set these in **Render → service → Environment**:
 | `AI_REQUEST_TIMEOUT_MS` | `90000` |
 | `GOOGLE_CLOUD_PROJECT` | `gen-lang-client-0422625744` |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Full Firebase Admin service-account JSON (secret) |
-| `CLIENT_ORIGIN` | `https://hitler-ai.vercel.app` |
+| `CLIENT_ORIGIN` | `https://helix-ai.vercel.app` |
 
 Use Render's secret environment value field for `OPENAI_API_KEY` and `FIREBASE_SERVICE_ACCOUNT_JSON`. Never add either value to GitHub, a Vercel `VITE_*` variable, or browser code.
 

@@ -61,7 +61,7 @@
         },
         "senderLabel": {
           "type": "string",
-          "description": "Display label such as YOU, HITLER AI, or specialist name."
+          "description": "Display label such as YOU, HELIX, or specialist name."
         },
         "content": {
           "type": "string",

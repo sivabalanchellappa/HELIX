@@ -14,7 +14,7 @@ if [ ! -s "$HOME/.config/hitler-ai/firebase-service-account.json" ]; then
 fi
 
 if tmux has-session -t "$SESSION" 2>/dev/null; then
-  echo "HITLER AI session already exists. Attach with: tmux attach -t $SESSION"
+  echo "HELIX session already exists. Attach with: tmux attach -t $SESSION"
   exit 0
 fi
 
@@ -32,7 +32,7 @@ for i in $(seq 1 180); do
 done
 
 tmux new-window -t "$SESSION" -n api "bash '$ROOT/scripts/mobile-ai/start-api.sh' 2>&1 | tee '$HOME/logs/api.log'"
-echo "Waiting for HITLER AI API..."
+echo "Waiting for HELIX API..."
 for i in $(seq 1 60); do
   if curl -fsS http://127.0.0.1:8787/api/health >/dev/null 2>&1; then break; fi
   if [ "$i" -eq 60 ]; then echo "API did not become ready. Check ~/logs/api.log"; exit 1; fi
@@ -41,6 +41,6 @@ done
 
 tmux new-window -t "$SESSION" -n tunnel "bash '$ROOT/scripts/mobile-ai/start-quick-tunnel.sh' 2>&1 | tee '$HOME/logs/tunnel.log'"
 tmux select-window -t "$SESSION:tunnel"
-echo "HITLER AI services started. Keep this Termux session alive."
+echo "HELIX services started. Keep this Termux session alive."
 echo "Use Ctrl+B then 0/1/2 to switch between model, API and tunnel."
 exec tmux attach -t "$SESSION"

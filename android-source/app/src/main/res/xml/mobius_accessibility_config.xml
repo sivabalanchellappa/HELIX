@@ -5,5 +5,5 @@
     android:notificationTimeout="80"
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true"
-    android:description="@string/skydive_accessibility_description"
+    android:description="@string/mobius_accessibility_description"
     android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows" />

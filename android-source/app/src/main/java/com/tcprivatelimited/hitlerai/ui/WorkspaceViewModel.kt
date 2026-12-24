@@ -501,7 +501,32 @@ class WorkspaceViewModel(
     }
 
     fun onAgentCalledByVoice(agentName: String) {
-        val specialist = WorkspaceCatalog.specialistByName(agentName) ?: return
+        val specialist = WorkspaceCatalog.specialistByName(agentName)
+        if (specialist == null && agentName.equals("AgentX", ignoreCase = true)) {
+            _uiState.update { current ->
+                current.copy(
+                    destination = WorkspaceDestination.AGENTX,
+                    activeSpecialist = null,
+                    statusMessage = "AGENTX planner ready. What should the team accomplish?"
+                )
+            }
+            return
+        }
+        if (specialist == null && agentName.equals("Mobius", ignoreCase = true)) {
+            _uiState.update { current ->
+                current.copy(
+                    destination = if (current.destination == WorkspaceDestination.VOICE_ASSISTANT) {
+                        WorkspaceDestination.VOICE_ASSISTANT
+                    } else {
+                        WorkspaceDestination.CHAT
+                    },
+                    activeSpecialist = null,
+                    statusMessage = "Mobius is listening. How can I help you?"
+                )
+            }
+            return
+        }
+        if (specialist == null) return
         _uiState.update { current ->
             val targetDest = if (current.destination == WorkspaceDestination.VOICE_ASSISTANT) {
                 WorkspaceDestination.VOICE_ASSISTANT
@@ -564,10 +589,10 @@ class WorkspaceViewModel(
         val rawText = (overrideText ?: _uiState.value.promptInput).trim()
         if (rawText.isEmpty()) return
 
-        // 1. Typing "Hitler ..." or "Hey Hitler ..." activates the Five-AI Council!
-        val hitlerPrefix = Regex("^(?:hey\\s+|ok\\s+|hi\\s+)?hitler\\b[,.:!\\s]*", RegexOption.IGNORE_CASE)
-        if (hitlerPrefix.containsMatchIn(rawText)) {
-            val remainder = rawText.replaceFirst(hitlerPrefix, "").trim()
+        // 1. Typing "Helix ..." activates the Five-AI Council; keep the legacy alias for compatibility.
+        val helixPrefix = Regex("^(?:hey\\s+|ok\\s+|hi\\s+)?(?:helix|hitler)\\b[,.:!\\s]*", RegexOption.IGNORE_CASE)
+        if (helixPrefix.containsMatchIn(rawText)) {
+            val remainder = rawText.replaceFirst(helixPrefix, "").trim()
             _uiState.update {
                 it.copy(
                     destination = WorkspaceDestination.COUNCIL,
@@ -994,7 +1019,7 @@ class WorkspaceViewModel(
                 statusMessage = if (config.isUsingCustomKey) {
                     "${config.agentName} connected to ${config.provider.displayName}."
                 } else {
-                    "${config.agentName} set to built-in Hitler AI Neural Core."
+                    "${config.agentName} set to built-in HELIX Neural Core."
                 }
             )
         }

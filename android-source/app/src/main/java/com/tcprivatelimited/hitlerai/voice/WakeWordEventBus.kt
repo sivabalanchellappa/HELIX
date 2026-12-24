@@ -21,7 +21,7 @@ enum class WakeOverlayPhase {
 
 data class WakeOverlayState(
     val phase: WakeOverlayPhase = WakeOverlayPhase.HIDDEN,
-    val agentName: String = "Hitler AI",
+    val agentName: String = "HELIX",
     val isCouncil: Boolean = false,
     val liveTranscript: String = "",
     val statusLine: String = ""

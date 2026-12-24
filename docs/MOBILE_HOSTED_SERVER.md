@@ -31,7 +31,7 @@ Grant storage permission when Android asks. Keep the model under Termux's privat
 
 ```bash
 pkg install -y git
-git clone --branch feature/skydive-voice-vision https://github.com/sivabalanchellappa/HELIX.git ~/HITLER-AI
+git clone --branch feat/helix-mobius-sidebar-wakewords https://github.com/sivabalanchellappa/HELIX.git ~/HITLER-AI
 cd ~/HITLER-AI
 bash scripts/mobile-ai/setup-termux.sh
 ```
@@ -154,13 +154,13 @@ In the Vercel project that builds the Helix frontend:
 
 1. Open Settings → Environment Variables.
 2. Add `VITE_API_BASE_URL` with the full stable origin, for example `https://ai-api.YOUR-DOMAIN` (no trailing slash).
-3. For this unmerged feature branch, set the target to **Preview only** and set Git Branch to `feature/skydive-voice-vision`. Do not change Production yet.
+3. For this unmerged feature branch, set the target to **Preview only** and set Git Branch to `feat/helix-mobius-sidebar-wakewords`. Do not change Production yet.
 4. Redeploy the feature branch so Vite bakes the value into the browser bundle. The Termux API script allows the production domain and stable feature-branch preview domain by default; override `CLIENT_ORIGIN` if your Vercel branch domain differs.
 
 The branch now routes chat, council and AGENTX requests through this configurable base URL. Firebase Authentication remains the identity layer. The phone's Express API must set `CLIENT_ORIGIN` to the exact Vercel origin(s), comma-separated, for example:
 
 ```bash
-export CLIENT_ORIGIN="https://hitler-ai.vercel.app,https://YOUR-PREVIEW.vercel.app"
+export CLIENT_ORIGIN="https://helix-ai.vercel.app,https://YOUR-PREVIEW.vercel.app"
 ```
 
 If your actual production hostname differs, use that exact hostname. Restart the Node API after changing it. Never set `VITE_API_BASE_URL` to `127.0.0.1` for a remote browser: that would point to the visitor's own device.

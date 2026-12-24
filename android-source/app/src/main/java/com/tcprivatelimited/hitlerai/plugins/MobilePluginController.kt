@@ -11,7 +11,7 @@ import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
-import com.tcprivatelimited.hitlerai.accessibility.SkydiveAccessibilityService
+import com.tcprivatelimited.hitlerai.accessibility.MobiusAccessibilityService
 import com.tcprivatelimited.hitlerai.data.model.MobilePluginId
 import java.net.URLEncoder
 import java.util.Locale
@@ -39,18 +39,18 @@ enum class DeviceControlAction {
     OPEN_CALCULATOR,
     OPEN_CALENDAR,
     OPEN_CLOCK,
-    SKYDIVE_HOME,
-    SKYDIVE_BACK,
-    SKYDIVE_RECENTS,
-    SKYDIVE_NOTIFICATIONS,
-    SKYDIVE_QUICK_SETTINGS,
-    SKYDIVE_SCROLL_UP,
-    SKYDIVE_SCROLL_DOWN,
-    SKYDIVE_TAP_CENTER,
-    SKYDIVE_SWIPE_UP,
-    SKYDIVE_SWIPE_DOWN,
-    SKYDIVE_SWIPE_LEFT,
-    SKYDIVE_SWIPE_RIGHT
+    MOBIUS_HOME,
+    MOBIUS_BACK,
+    MOBIUS_RECENTS,
+    MOBIUS_NOTIFICATIONS,
+    MOBIUS_QUICK_SETTINGS,
+    MOBIUS_SCROLL_UP,
+    MOBIUS_SCROLL_DOWN,
+    MOBIUS_TAP_CENTER,
+    MOBIUS_SWIPE_UP,
+    MOBIUS_SWIPE_DOWN,
+    MOBIUS_SWIPE_LEFT,
+    MOBIUS_SWIPE_RIGHT
 }
 
 data class MobilePluginCommand(
@@ -294,20 +294,20 @@ object MobilePluginController {
     }
 
     private fun parseDeviceControlCommand(text: String, lower: String): MobilePluginCommand? {
-        // Skydive global navigation. Requires the user-enabled accessibility service.
+        // Mobius global navigation. Requires the user-enabled accessibility service.
         when {
-            lower in setOf("go home", "home screen", "show home screen") -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_HOME)
-            lower in setOf("go back", "press back", "back") -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_BACK)
-            lower.contains("recent apps") || lower == "show recents" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_RECENTS)
-            lower.contains("open notifications") || lower == "show notifications" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_NOTIFICATIONS)
-            lower.contains("quick settings") || lower == "show control center" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_QUICK_SETTINGS)
-            lower == "scroll up" || lower == "page up" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SCROLL_UP)
-            lower == "scroll down" || lower == "page down" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SCROLL_DOWN)
-            lower in setOf("tap center", "tap screen center", "click center") -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_TAP_CENTER)
-            lower == "swipe up" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SWIPE_UP)
-            lower == "swipe down" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SWIPE_DOWN)
-            lower == "swipe left" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SWIPE_LEFT)
-            lower == "swipe right" -> return MobilePluginCommand(deviceAction = DeviceControlAction.SKYDIVE_SWIPE_RIGHT)
+            lower in setOf("go home", "home screen", "show home screen") -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_HOME)
+            lower in setOf("go back", "press back", "back") -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_BACK)
+            lower.contains("recent apps") || lower == "show recents" -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_RECENTS)
+            lower.contains("open notifications") || lower == "show notifications" -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_NOTIFICATIONS)
+            lower.contains("quick settings") || lower == "show control center" -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_QUICK_SETTINGS)
+            lower == "scroll up" || lower == "page up" -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_SCROLL_UP)
+            lower == "scroll down" || lower == "page down" -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_SCROLL_DOWN)
+            lower in setOf("tap center", "tap screen center", "click center") -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_TAP_CENTER)
+            lower == "swipe up" -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_SWIPE_UP)
+            lower == "swipe down" -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_SWIPE_DOWN)
+            lower == "swipe left" -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_SWIPE_LEFT)
+            lower == "swipe right" -> return MobilePluginCommand(deviceAction = DeviceControlAction.MOBIUS_SWIPE_RIGHT)
         }
         // Phone Call / Dialer (zero-permission ACTION_DIAL)
         if (lower.startsWith("call ") || lower.startsWith("dial ") ||
@@ -536,25 +536,25 @@ object MobilePluginController {
             DeviceControlAction.OPEN_CALCULATOR -> launchCategoryApp(context, Intent.CATEGORY_APP_CALCULATOR, "Calculator")
             DeviceControlAction.OPEN_CALENDAR -> launchCategoryApp(context, Intent.CATEGORY_APP_CALENDAR, "Calendar")
             DeviceControlAction.OPEN_CLOCK -> launchSystemAction(context, AlarmClock.ACTION_SHOW_ALARMS, "Clock")
-            DeviceControlAction.SKYDIVE_HOME -> runSkydiveAction("home", "Going to your home screen.")
-            DeviceControlAction.SKYDIVE_BACK -> runSkydiveAction("back", "Going back.")
-            DeviceControlAction.SKYDIVE_RECENTS -> runSkydiveAction("recents", "Showing recent apps.")
-            DeviceControlAction.SKYDIVE_NOTIFICATIONS -> runSkydiveAction("notifications", "Opening notifications.")
-            DeviceControlAction.SKYDIVE_QUICK_SETTINGS -> runSkydiveAction("quick_settings", "Opening quick settings.")
-            DeviceControlAction.SKYDIVE_SCROLL_UP -> runSkydiveAction("scroll_up", "Scrolling up.")
-            DeviceControlAction.SKYDIVE_SCROLL_DOWN -> runSkydiveAction("scroll_down", "Scrolling down.")
-            DeviceControlAction.SKYDIVE_TAP_CENTER -> runSkydiveAction("tap_center", "Tapping the center of the screen.")
-            DeviceControlAction.SKYDIVE_SWIPE_UP -> runSkydiveAction("swipe_up", "Swiping up.")
-            DeviceControlAction.SKYDIVE_SWIPE_DOWN -> runSkydiveAction("swipe_down", "Swiping down.")
-            DeviceControlAction.SKYDIVE_SWIPE_LEFT -> runSkydiveAction("swipe_left", "Swiping left.")
-            DeviceControlAction.SKYDIVE_SWIPE_RIGHT -> runSkydiveAction("swipe_right", "Swiping right.")
+            DeviceControlAction.MOBIUS_HOME -> runMobiusAction("home", "Going to your home screen.")
+            DeviceControlAction.MOBIUS_BACK -> runMobiusAction("back", "Going back.")
+            DeviceControlAction.MOBIUS_RECENTS -> runMobiusAction("recents", "Showing recent apps.")
+            DeviceControlAction.MOBIUS_NOTIFICATIONS -> runMobiusAction("notifications", "Opening notifications.")
+            DeviceControlAction.MOBIUS_QUICK_SETTINGS -> runMobiusAction("quick_settings", "Opening quick settings.")
+            DeviceControlAction.MOBIUS_SCROLL_UP -> runMobiusAction("scroll_up", "Scrolling up.")
+            DeviceControlAction.MOBIUS_SCROLL_DOWN -> runMobiusAction("scroll_down", "Scrolling down.")
+            DeviceControlAction.MOBIUS_TAP_CENTER -> runMobiusAction("tap_center", "Tapping the center of the screen.")
+            DeviceControlAction.MOBIUS_SWIPE_UP -> runMobiusAction("swipe_up", "Swiping up.")
+            DeviceControlAction.MOBIUS_SWIPE_DOWN -> runMobiusAction("swipe_down", "Swiping down.")
+            DeviceControlAction.MOBIUS_SWIPE_LEFT -> runMobiusAction("swipe_left", "Swiping left.")
+            DeviceControlAction.MOBIUS_SWIPE_RIGHT -> runMobiusAction("swipe_right", "Swiping right.")
         }
     }
 
-    private fun runSkydiveAction(action: String, confirmation: String): PluginExecutionResult {
-        val ok = SkydiveAccessibilityService.execute(action)
+    private fun runMobiusAction(action: String, confirmation: String): PluginExecutionResult {
+        val ok = MobiusAccessibilityService.execute(action)
         return if (ok) PluginExecutionResult(true, confirmation, confirmation)
-        else PluginExecutionResult(false, "Enable HITLER AI Skydive in Android Settings → Accessibility first.", "Please enable Skydive device control in Android Accessibility settings first, Boss.")
+        else PluginExecutionResult(false, "Enable HITLER AI Mobius in Android Settings → Accessibility first.", "Please enable Mobius device control in Android Accessibility settings first, Boss.")
     }
 
     private fun launchDialer(context: Context, target: String?): PluginExecutionResult {

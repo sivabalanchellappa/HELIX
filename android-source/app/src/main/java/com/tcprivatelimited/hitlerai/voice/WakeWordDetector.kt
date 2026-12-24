@@ -1,8 +1,8 @@
 package com.tcprivatelimited.hitlerai.voice
 
 /**
- * Shared wake-word matcher for Helix's six trigger personas:
- * 'Helix' (Five-AI Council), 'Vision', 'Ultron', 'Jarvis', 'Friday', and 'Edith'.
+ * Shared wake-word matcher for Helix's eight trigger names:
+ * 'AgentX', 'Mobius', 'Helix' (Five-AI Council), 'Ultron', 'Vision', 'Jarvis', 'Friday', and 'Edith'.
  *
  * Includes high-recall phonetic aliases for common Android SpeechRecognizer transcriptions.
  */
@@ -16,15 +16,17 @@ data class WakeTriggerMatch(
 object WakeWordDetector {
 
     val SUPPORTED_TRIGGERS: List<String> = listOf(
-        "Helix", "Vision", "Ultron", "Jarvis", "Friday", "Edith"
+        "AgentX", "Mobius", "Helix", "Ultron", "Vision", "Jarvis", "Friday", "Edith"
     )
 
     private val COUNCIL_ALIASES: List<String> = listOf(
-        "helix", "he lix", "hellix", "hitler", "hit lar", "hitlar", "hittler", "hetler", "hitla", "hedler", "hidler",
+        "helix", "he lix", "hellix", "hitler", "hit lar", "hitlar", "hittler", "hetler", "hitla", "hedler", "hidler", "he licks",
         "hit ler", "hitler ai", "ai council", "five ai"
     )
 
     private val AGENT_ALIASES: List<Pair<String, List<String>>> = listOf(
+        "AgentX" to listOf("agentx", "agent x", "agent ex", "a gent x"),
+        "Mobius" to listOf("mobius", "moebius", "mobious", "mobeus", "mobis"),
         "Vision" to listOf("vision", "vishan", "vison", "vission", "vizion", "vijon"),
         "Ultron" to listOf("ultron", "altron", "ultran", "oltron", "ultro", "ultra on", "all tron"),
         "Jarvis" to listOf("jarvis", "jarviz", "jarves", "jarvish", "charvis", "javis", "jarviss", "garvis", "darvis"),

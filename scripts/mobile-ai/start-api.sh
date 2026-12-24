@@ -4,7 +4,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 export NODE_ENV=production
 export PORT="${PORT:-8787}"
-export CLIENT_ORIGIN="${CLIENT_ORIGIN:-https://hitler-ai.vercel.app,https://hitler-ai-git-feature-skydive-voice-vision-sivabalanchellappa.vercel.app}"
+export CLIENT_ORIGIN="${CLIENT_ORIGIN:-https://helix-git-main-sivabalanchellappa.vercel.app,https://helix-git-feat-helix-mobius-sidebar-w-d185f1-sivabalanchellappa.vercel.app}"
 export AI_PROVIDER="${AI_PROVIDER:-ollama}"
 export OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://127.0.0.1:8080/v1}"
 export OLLAMA_MODEL="${OLLAMA_MODEL:-hitler-local}"

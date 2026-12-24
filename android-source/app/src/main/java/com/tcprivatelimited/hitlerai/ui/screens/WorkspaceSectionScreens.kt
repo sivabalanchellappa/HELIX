@@ -541,7 +541,7 @@ fun WorkspaceSettingsDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Hitler AI Neural Core", style = MaterialTheme.typography.titleSmall)
+                            Text("HELIX Neural Core", style = MaterialTheme.typography.titleSmall)
                             Text(
                                 "Built-in Five-AI Intelligence",
                                 style = MaterialTheme.typography.bodySmall,

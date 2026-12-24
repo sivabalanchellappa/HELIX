@@ -15,6 +15,7 @@ test('public login screen renders and is usable', async ({ page }) => {
   await expect(page.getByPlaceholder('Password (6+ characters)')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in with email' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await expect(page.getByText(/PRIVATE INTELLIGENCE SYSTEM.*V5/i)).toHaveCount(0);
 });
 
 test('public API health endpoint responds', async ({ request }) => {
@@ -22,7 +23,7 @@ test('public API health endpoint responds', async ({ request }) => {
   expect(response.status()).toBe(200);
   const body = await response.json();
   expect(body.ok).toBe(true);
-  expect(body.service).toBe('hitler-ai-web-api');
+  expect(['helix-api', 'helix-web-api']).toContain(body.service);
 });
 
 test.describe('authenticated workspace', () => {
@@ -38,22 +39,49 @@ test.describe('authenticated workspace', () => {
 
   test('workspace starts and new conversation is available', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
-    await expect(page.getByRole('button', { name: 'New conversation' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New Chat' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start temporary chat' })).toBeVisible();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
-    await page.getByRole('button', { name: 'New conversation' }).click();
+    await page.getByRole('button', { name: 'New Chat' }).click();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
   });
 
   test('all standard navigation modules open', async ({ page }, testInfo) => {
-    const modules = ['My AI Team', 'Projects', 'Library', 'Work Studio', 'Discover', 'Plugins', 'Connectors', 'Remote Desktop', 'Global Shield', 'Capability Engines', 'Settings'];
+    const modules = ['AI Council', 'My AI Team', 'Projects', 'Library', 'Plugins', 'AGENTX', 'Mobius'];
     for (const module of modules) {
       if (testInfo.project.name === 'mobile-chromium') {
         await page.getByRole('button', { name: 'Open navigation' }).click();
       }
       await page.getByRole('button', { name: module, exact: true }).click();
-      await expect(page.getByRole('heading', { name: module, exact: true })).toBeVisible();
+      if (module === 'Mobius') await expect(page.getByRole('heading', { name: /MOBIUS CONTROL/i })).toBeVisible();
+      else await expect(page.getByRole('heading', { name: module, exact: true })).toBeVisible();
     }
+  });
+
+
+  test('drawer hides the removed navigation entries and section labels', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    const drawer = page.locator('.sidebar');
+    for (const label of ['Overview', 'Capability Engines', 'New chat', 'Settings', 'Workspace', 'Execution', 'Organize', 'Intelligence', 'System', 'Neural Core', 'READY']) {
+      await expect(drawer.getByText(label, { exact: true })).toHaveCount(0);
+    }
+    for (const label of ['Plugins', 'AGENTX', 'Work Studio', 'Discover', 'Remote Desktop', 'Global Shield']) {
+      await expect(drawer.getByText(label, { exact: true })).toBeVisible();
+    }
+    await expect(drawer.getByRole('button', { name: 'New Chat' })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'Open profile and settings' })).toBeVisible();
+  });
+
+  test('drawer search and profile settings stay inside the drawer', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'Search conversations' }).click();
+    await expect(page.getByPlaceholder('Search conversations')).toBeVisible();
+    await page.getByPlaceholder('Search conversations').fill('test');
+    await page.getByRole('button', { name: 'Close search' }).click();
+    await page.getByRole('button', { name: 'Open profile and settings' }).click();
+    await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
   });
 
   test('AGENTX execution planner is mounted and can create a plan', async ({ page }, testInfo) => {
@@ -99,10 +127,47 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByText('Automated AGENTX plan')).toBeVisible();
   });
 
-  test('Skydive Control opens without requesting camera permission automatically', async ({ page }, testInfo) => {
+
+  test('My AI Team starts a dedicated specialist chat', async ({ page }) => {
+    let receivedAgent = null;
+    await page.route('**/api/chat', async route => {
+      receivedAgent = route.request().postDataJSON().agent;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ answer: 'Ultron specialist response.' }) });
+    });
+    await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
+    await page.getByRole('button', { name: /Ultron/ }).click();
+    await page.getByPlaceholder('Ask anything...').fill('Review my authorized security checklist');
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.getByText('Ultron specialist response.')).toBeVisible();
+    expect(receivedAgent).toBe('Ultron');
+  });
+
+  test('AI Council displays six specialists and Helix synthesis', async ({ page }) => {
+    const turns = ['Ultron','Vision','Jarvis','Friday','Edith','AgentX'].map(name => ({ name, provider: 'test', answer: name + ' recommendation.' }));
+    await page.route('**/api/council', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ head: 'Helix', turns, synthesis: 'Five prioritized suggestions from Helix.' }),
+    }));
+    await page.getByRole('button', { name: 'AI Council', exact: true }).click();
+    await page.getByLabel('Council question').fill('Compare these six viewpoints');
+    await page.getByRole('button', { name: 'Ask the Council' }).click();
+    for (const name of ['Ultron','Vision','Jarvis','Friday','Edith','AgentX']) await expect(page.getByText(name, { exact: true })).toBeVisible();
+    await expect(page.getByText('HELIX · HEAD OF COUNCIL')).toBeVisible();
+    await expect(page.getByText('Five prioritized suggestions from Helix.')).toBeVisible();
+  });
+
+  test('Settings exposes all eight wake-up words', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open profile and settings' }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    await expect(page.getByText('AgentX · Mobius · Helix · Ultron · Vision · Jarvis · Friday · Edith')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enable wake words' })).toBeVisible();
+  });
+
+  test('Mobius opens without requesting camera permission automatically', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
-    await page.getByRole('button', { name: 'Skydive Control', exact: true }).click();
-    await expect(page.getByRole('heading', { name: /SKYDIVE/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Mobius', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /MOBIUS/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /Enable camera/ })).toBeVisible();
     await expect(page.getByText('Camera is off')).toBeVisible();
   });
@@ -145,7 +210,7 @@ test.describe('authenticated workspace', () => {
 
   test('account menu opens Settings and signs out', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile-chromium', 'Account menu is tested on desktop; mobile drawer layout is covered separately.');
-    await page.getByRole('button', { name: 'Open account menu' }).click();
+    await page.getByRole('button', { name: 'Open profile and settings' }).click();
     await expect(page.getByText('SIGNED IN AS')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await page.getByRole('button', { name: 'Settings', exact: true }).last().click();

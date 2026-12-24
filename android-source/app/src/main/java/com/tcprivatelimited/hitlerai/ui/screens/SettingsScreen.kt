@@ -204,7 +204,7 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Info,
-                        contentDescription = "About Hitler AI",
+                        contentDescription = "About HELIX",
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(22.dp)
                     )
@@ -288,7 +288,7 @@ fun SettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "Hitler AI Workspace",
+                                text = "HELIX Workspace",
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 19.sp
@@ -296,7 +296,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Configure Capability Engines, Global Shield Status, and Remote Desktop inside Plugins.",
+                                text = "Configure Plugins, AGENTX workflows, Global Shield status, and Remote Desktop.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -371,13 +371,13 @@ fun SettingsScreen(
                                     onClick = {
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
-                                            putExtra(Intent.EXTRA_SUBJECT, "Hitler AI by TC Private Limited")
+                                            putExtra(Intent.EXTRA_SUBJECT, "HELIX by TC Private Limited")
                                             putExtra(
                                                 Intent.EXTRA_TEXT,
-                                                "Hitler AI by TC Private Limited — Five-AI Personal Workspace with Voice Assistant, Global Shield & Remote Desktop."
+                                                "HELIX by TC Private Limited — Five-AI Personal Workspace with Voice Assistant, Global Shield & Remote Desktop."
                                             )
                                         }
-                                        context.startActivity(Intent.createChooser(shareIntent, "Share Hitler AI"))
+                                        context.startActivity(Intent.createChooser(shareIntent, "Share HELIX"))
                                     },
                                     tag = "settings_row_sharing"
                                 )
@@ -424,12 +424,12 @@ fun SettingsScreen(
                                 HorizontalDivider(color = dividerColor, thickness = 0.8.dp)
                                 SettingsActionRow(
                                     icon = Icons.Outlined.AdminPanelSettings,
-                                    title = "Skydive device control",
+                                    title = "Mobius device control",
                                     subtitle = "Enable accessibility permission for gestures and navigation",
                                     onClick = {
                                         runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                                     },
-                                    tag = "settings_skydive_accessibility"
+                                    tag = "settings_mobius_accessibility"
                                 )
                                 HorizontalDivider(color = dividerColor, thickness = 0.8.dp)
                                 SettingsToggleRow(
@@ -447,9 +447,9 @@ fun SettingsScreen(
                                 HorizontalDivider(color = dividerColor, thickness = 0.8.dp)
                                 SettingsToggleRow(
                                     icon = Icons.Outlined.RecordVoiceOver,
-                                    title = "Background wake word",
+                                    title = "Wake-up words",
                                     subtitle = if (wakeWordEnabled) {
-                                        "Invisible standby · Hitler, Vision, Ultron, Jarvis, Friday, Edith"
+                                        "AgentX · Mobius · Helix · Ultron · Vision · Jarvis · Friday · Edith"
                                     } else {
                                         "Off"
                                     },

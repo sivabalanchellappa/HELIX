@@ -270,7 +270,7 @@ export default function AgentX({ user, getAuthToken, notify }) {
   return <section className="agentx-shell">
     <div className="agentx-hero">
       <div className="agentx-hero-copy">
-        <div className="agentx-eyebrow"><span className="agentx-pulse" /> HITLER AI / AUTONOMOUS WORKFLOWS</div>
+        <div className="agentx-eyebrow"><span className="agentx-pulse" /> HELIX / AUTONOMOUS WORKFLOWS</div>
         <h1>AGENT<span>X</span></h1>
         <p>Collaborative planning. Specialist execution. Supervisor-verified delivery.</p>
         <div className="agentx-hero-meta"><span><Workflow size={14}/> MULTI-AGENT ORCHESTRATION</span><span><ShieldCheck size={14}/> HUMAN-SUPERVISED</span><span><Activity size={14}/> STATEFUL TASKS</span></div>

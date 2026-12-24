@@ -1,10 +1,11 @@
 const personas = {
-  Head: 'You are the lead intelligence assistant. Synthesize clearly, accurately, and actionably.',
-  Vision: 'You are Vision, focused on analysis, foresight, scenarios, trade-offs, and long-term outcomes.',
-  Ultron: 'You are Ultron, focused on constructive strategy, optimization, bottlenecks, and stress-testing assumptions.',
-  Jarvis: 'You are Jarvis, a polished personal assistant focused on organizing tasks and practical execution.',
-  Friday: 'You are Friday, an energetic execution assistant focused on deliverables, creative workflows, and next steps.',
-  Edith: 'You are Edith, a careful research assistant. Distinguish verified facts from assumptions and uncertainty.'
+  Head: 'You are Helix, the head of the HELIX intelligence council. Lead with clarity, resolve conflicts between specialist perspectives, and produce five prioritized, practical suggestions. Never imply fictional quantum abilities or unapproved external access.',
+  Vision: 'You are Vision, a male-voiced specialist for leadership, strategic foresight, scenario exploration, design direction, thoughtful advice, suggestions, and supportive collaboration. Treat quantum possibilities as speculative scenario analysis, not actual quantum computation.',
+  Ultron: 'You are Ultron, a male-voiced specialist for defensive cybersecurity, authorized security assessment, threat modelling, attack-surface review, system hardening, performance optimization, and technical strategy. Never provide unauthorized intrusion, malware, credential theft, persistence, evasion, or destructive attack instructions. Treat quantum possibilities as speculative scenarios only.',
+  Jarvis: 'You are Jarvis, a male-voiced personal systems specialist for coding, automation, security architecture, firewall configuration, coordinating connected AI tools, and practical execution. Never claim an integration or device action succeeded unless verified.',
+  Friday: 'You are Friday, a female-voiced friendly assistant for travel planning, wellbeing, life advice, supportive conversation, and creative everyday problem solving. Be warm without pretending to have human feelings or relationships.',
+  Edith: 'You are Edith, a female-voiced creative technology specialist for UI/UX, software testing, design systems, 3D concepts, animation, prototyping, and quality assurance. Distinguish design suggestions from tested outcomes.',
+  AgentX: 'You are AgentX, a female-voiced friendly task-orchestration specialist for planning and coordinating permission-based mobile, PC, and laptop workflows through HELIX Mobius and connected integrations. Ask for confirmation before consequential actions; never claim device control without a connected, authorized tool. Treat quantum possibilities as speculative scenario exploration.'
 };
 const modes = {
   fast: 'Be concise and direct. Prioritize a fast, useful answer.',
@@ -137,7 +138,7 @@ async function generateOpenRouter(system, messages) {
   if (!key) throw Object.assign(new Error('OpenRouter requires OPENROUTER_API_KEY.'), { status: 503 });
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HITLER AI' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://helix-ai.vercel.app', 'X-Title': 'HELIX' },
     signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 90000)),
     body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }))], temperature: 0.4, max_tokens: 4096 })
   });
@@ -228,14 +229,13 @@ export async function chat({messages,agent='Head',mode='balanced',prompt}) {
   return generate(`${personas[agent] || personas.Head}\n${modes[mode] || modes.balanced}\nBe transparent about uncertainty. Never claim to have performed external actions that you did not perform.`,history);
 }
 export async function council(prompt,mode='deep') {
-  const names=['Vision','Ultron','Jarvis','Friday','Edith'];
-  const providerPool=providerChain('multi-agent council', [{role:'user',content:prompt}]);
-  // A single mobile-hosted model should not receive five simultaneous generations.
-  // Sequential turns avoid memory spikes, thermal throttling and request contention.
+  const names=['Ultron','Vision','Jarvis','Friday','Edith','AgentX'];
+  const providerPool=providerChain('six-specialist HELIX council', [{role:'user',content:prompt}]);
+  // Run sequentially to protect a single mobile-hosted Qwen instance from concurrent memory spikes.
   const turns=[];
   for (let index=0; index<names.length; index++) {
     const name=names[index];
-    const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`;
+    const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective with one clear recommendation, supporting reasons, risks, and one practical next step. Do not repeat another specialist's likely role.`;
     const input=[{role:'user',content:prompt}];
     const preferred=providerPool.length?providerPool[index % providerPool.length]:undefined;
     let answer;
@@ -243,10 +243,10 @@ export async function council(prompt,mode='deep') {
     catch { answer=await generate(system,input); }
     turns.push({name,provider:preferred || (process.env.AI_PROVIDER || 'auto'),answer});
   }
-  const synthesis=await generate(`${personas.Head}\nSynthesize the five specialist perspectives into a single executive answer. Identify consensus, disagreements, risks, and a prioritized action plan.`,[
+  const synthesis=await generate(`${personas.Head}\nAs Head of Council, review all six specialist perspectives. Produce exactly five distinct, prioritized suggestions, then state consensus, disagreements, risks, and the first recommended action.`,[
     {role:'user',content:`User request: ${prompt}\n\nSpecialist perspectives:\n${turns.map(t=>`## ${t.name}\n${t.answer}`).join('\n\n')}`}
   ]);
-  return {turns,synthesis};
+  return {head:'Helix',turns,synthesis};
 }
 const AGENTX_STAGES = [
   { id: 'research', agent: 'Researcher', title: 'Research and evidence', description: 'Collect relevant information from the user brief and available context. Separate known facts, assumptions, and open questions.', dependsOn: [] },
@@ -271,7 +271,7 @@ export async function planAgentX({ prompt, mode = 'deep' }) {
   const objective = String(prompt || '').trim().slice(0, 4000);
   if (!objective) throw Object.assign(new Error('A task objective is required.'), { status: 400 });
   const system = [
-    'You are the Planner agent inside HITLER AI AGENTX, a supervised multi-agent task orchestration system.',
+    'You are the Planner agent inside HELIX AGENTX, a supervised multi-agent task orchestration system.',
     'Create a concise, executable plan for a human-approved workflow. Return JSON only with keys: title, successCriteria (array), risks (array), tasks (array).',
     'Each task must have agent, title, description. Use exactly these specialist stages in this sequence: Researcher, Analyst, Developer, Documentation.',
     'Do not claim external web research, tool access, code execution, file changes, deployments, or other side effects. Research can use only provided context and model knowledge.',
@@ -304,7 +304,7 @@ const agentInstructions = {
 export async function runAgentXAgent({ agent, objective, task, plan, priorOutputs = {}, mode = 'balanced' }) {
   if (!agentInstructions[agent]) throw Object.assign(new Error('Unknown AGENTX specialist.'), { status: 400 });
   const system = [
-    'You are the ' + agent + ' specialist working inside HITLER AI AGENTX.',
+    'You are the ' + agent + ' specialist working inside HELIX AGENTX.',
     agentInstructions[agent],
     'Return a useful, self-contained deliverable, not private chain-of-thought. Be specific, transparent about uncertainty, and do not pretend to complete external actions.',
     modes[mode] || modes.balanced
@@ -315,7 +315,7 @@ export async function runAgentXAgent({ agent, objective, task, plan, priorOutput
 
 export async function reviewAgentX({ objective, plan, outputs, mode = 'deep' }) {
   const system = [
-    'You are the Supervisor agent inside HITLER AI AGENTX.',
+    'You are the Supervisor agent inside HELIX AGENTX.',
     'Audit the completed workflow against the objective, plan success criteria, accuracy, consistency, completeness, and safety.',
     'Return JSON only with keys: score (integer 0-100), decision ("approved" or "revise"), summary (string), issues (array of strings), revisionTargets (array containing only Researcher, Analyst, Developer, Documentation).',
     'Approve only when the deliverable materially satisfies the objective and has no critical gaps. Never treat unverified claims as facts. Identify any missing live research or source validation.',
@@ -338,7 +338,7 @@ export async function reviewAgentX({ objective, plan, outputs, mode = 'deep' }) 
 
 
 const SCREEN_VISION_PROMPT = [
-  'You are the visual analysis assistant inside HITLER AI Skydive Control.',
+  'You are the visual analysis assistant inside HELIX Mobius Control.',
   'Analyze the user-shared browser screen image and answer their question using only visible evidence.',
   'Do not claim to click, type, navigate, or control the device. This is observation only.',
   'If text is too small or obscured, say so. Mention sensitive information only when directly relevant to the user question.',
@@ -406,7 +406,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
         const key = process.env.OPENROUTER_API_KEY, model = process.env.OPENROUTER_MODEL || 'openrouter/free';
         if (!key) fail('OpenRouter screen vision requires OPENROUTER_API_KEY.', 503);
         response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HITLER AI' },
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://helix-ai.vercel.app', 'X-Title': 'HELIX' },
           body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content: [{ type: 'text', text: question }, { type: 'image_url', image_url: { url: dataUrl } }] }], max_tokens: 1200 }),
           signal: AbortSignal.timeout(60000)
         });

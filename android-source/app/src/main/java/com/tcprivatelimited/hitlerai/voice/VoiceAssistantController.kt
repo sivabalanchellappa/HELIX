@@ -367,7 +367,7 @@ class VoiceAssistantController(
             if (started) {
                 WakeWordEventBus.setServiceRunning(true)
                 onWakeStateChanged(true)
-                onStatusMessage("Invisible wake word ready — just say Hitler, Vision, Ultron, Jarvis, Friday or Edith.")
+                onStatusMessage("Wake words ready — say AgentX, Mobius, Helix, Ultron, Vision, Jarvis, Friday or Edith.")
             } else {
                 WakeWordEventBus.setServiceRunning(false)
                 onWakeStateChanged(false)

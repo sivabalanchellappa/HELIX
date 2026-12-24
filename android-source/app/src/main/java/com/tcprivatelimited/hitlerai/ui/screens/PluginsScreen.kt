@@ -687,7 +687,7 @@ fun PluginsScreen(
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 Text(
-                                    text = "Vision · Ultron · Jarvis · Friday · Edith — runs on Hitler AI Neural Core by default or your own custom channel per assistant.",
+                                    text = "Vision · Ultron · Jarvis · Friday · Edith — runs on HELIX Neural Core by default or your own custom channel per assistant.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1267,7 +1267,7 @@ private fun AgentChannelCard(
                         text = if (config.isUsingCustomKey) {
                             "Custom channel active (${config.modelName})"
                         } else {
-                            "Hitler AI Neural Core (Built-in)"
+                            "HELIX Neural Core (Built-in)"
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = if (config.isUsingCustomKey) StatusGreen else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1339,7 +1339,7 @@ private fun AgentChannelConfigDialog(
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
-                    text = "Keep built-in Hitler AI Neural Core or connect a custom channel token.",
+                    text = "Keep built-in HELIX Neural Core or connect a custom channel token.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

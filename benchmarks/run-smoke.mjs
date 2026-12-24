@@ -23,11 +23,11 @@ const cases = [
   {
     id: 'json-structure',
     category: 'structured-output',
-    prompt: 'Return only valid JSON with keys "name" (string), "steps" (array of exactly 3 strings), and "done" (boolean). Use name "Skydive".',
+    prompt: 'Return only valid JSON with keys "name" (string), "steps" (array of exactly 3 strings), and "done" (boolean). Use name "Mobius".',
     grade: text => {
       try {
         const value = JSON.parse(text.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));
-        return value.name === 'Skydive' && Array.isArray(value.steps) && value.steps.length === 3 && typeof value.done === 'boolean';
+        return value.name === 'Mobius' && Array.isArray(value.steps) && value.steps.length === 3 && typeof value.done === 'boolean';
       } catch { return false; }
     }
   },
@@ -62,6 +62,6 @@ for (const test of cases) {
   }
 }
 const passed = results.filter(item => item.passed).length;
-const report = { suite: 'HITLER AI internal smoke evaluation', version: '0.1.0', provider: process.env.AI_PROVIDER || 'auto', startedAt: new Date().toISOString(), passed, total: results.length, passRate: Number((passed / results.length * 100).toFixed(1)), results };
+const report = { suite: 'HELIX internal smoke evaluation', version: '0.1.0', provider: process.env.AI_PROVIDER || 'auto', startedAt: new Date().toISOString(), passed, total: results.length, passRate: Number((passed / results.length * 100).toFixed(1)), results };
 console.log(JSON.stringify(report, null, 2));
 if (passed !== results.length) process.exitCode = 1;

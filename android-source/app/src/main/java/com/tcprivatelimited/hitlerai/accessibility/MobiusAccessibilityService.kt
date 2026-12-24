@@ -9,10 +9,10 @@ import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 
 /**
- * Optional, user-enabled accessibility bridge for explicit Skydive commands.
+ * Optional, user-enabled accessibility bridge for explicit Mobius commands.
  * It never runs commands from camera frames by itself; the app must request each action.
  */
-class SkydiveAccessibilityService : AccessibilityService() {
+class MobiusAccessibilityService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
 
     override fun onServiceConnected() { super.onServiceConnected(); active = this }
@@ -57,7 +57,7 @@ class SkydiveAccessibilityService : AccessibilityService() {
     }
 
     companion object {
-        @Volatile private var active: SkydiveAccessibilityService? = null
+        @Volatile private var active: MobiusAccessibilityService? = null
         fun isEnabledAndConnected() = active != null
         fun execute(action: String, x: Float = .5f, y: Float = .5f, endX: Float = x, endY: Float = y): Boolean =
             active?.perform(action, x, y, endX, endY) ?: false

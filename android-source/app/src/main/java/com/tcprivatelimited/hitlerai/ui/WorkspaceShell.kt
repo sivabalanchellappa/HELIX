@@ -1917,13 +1917,13 @@ private fun QuickActionsBottomSheetContent(
 
         SheetActionRow(
             icon = Icons.Outlined.Psychology,
-            title = "Hitler AI Capability Engines · ${intelligenceTier.shortCode}",
+            title = "HELIX Capability Engines · ${intelligenceTier.shortCode}",
             subtitle = "${capabilityProfile.title} — Configure inside Plugins",
             onClick = onOpenCapabilityEngines
         )
         SheetActionRow(
             icon = Icons.Outlined.AutoAwesome,
-            title = "Activate Five-AI Council (Hitler)",
+            title = "Activate Five-AI Council (HELIX)",
             subtitle = "Vision → Ultron → Jarvis → Friday → Edith",
             onClick = onGoToCouncil
         )
@@ -1966,7 +1966,7 @@ private fun QuickActionsBottomSheetContent(
         SheetActionRow(
             icon = Icons.Outlined.RecordVoiceOver,
             title = if (wakeWordEnabled) "Turn off wake word" else "Enable hands-free wake word",
-            subtitle = "Say Hitler, Vision, Ultron, Jarvis, Friday, or Edith",
+            subtitle = "Say AgentX, Mobius, Helix, Ultron, Vision, Jarvis, Friday, or Edith",
             onClick = onToggleWakeWord
         )
 

@@ -15,7 +15,7 @@ class HitlerAiFlutterApp extends StatelessWidget {
   const HitlerAiFlutterApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Hitler AI',
+    title: 'HELIX',
     debugShowCheckedModeBanner: false,
     theme: ThemeData.dark(useMaterial3: true).copyWith(
       scaffoldBackgroundColor: const Color(0xFF07090D),
@@ -61,7 +61,7 @@ class _FirebaseStatusScreenState extends State<FirebaseStatusScreen> {
         children: [
           const Icon(Icons.hub_outlined, size: 42, color: Color(0xFFFF7867)),
           const SizedBox(height: 22),
-          const Text('HITLER AI', style: TextStyle(fontSize: 13, letterSpacing: 4, color: Color(0xFFFF7867))),
+          const Text('HELIX', style: TextStyle(fontSize: 13, letterSpacing: 4, color: Color(0xFFFF7867))),
           const SizedBox(height: 8),
           const Text('Intelligence workspace', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),

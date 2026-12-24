@@ -1,4 +1,4 @@
-// Vercel catch-all API function for the authenticated HITLER AI workspace.
+// Vercel catch-all API function for the authenticated HELIX workspace.
 import 'dotenv/config';
 import express from 'express';
 import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, getAIStatus } from '../server/src/ai.js';

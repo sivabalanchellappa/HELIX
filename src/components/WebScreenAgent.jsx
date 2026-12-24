@@ -102,23 +102,23 @@ export default function WebScreenAgent({getAuthToken}){
   return()=>{window.removeEventListener('hitler:analyze-screen',onAnalyze);window.removeEventListener('hitler:stop-screen-share',onStop)};
  },[sharing,prompt,getAuthToken,busy]);
 
- return <section className="skydive-panel web-screen-panel">
-  <div className="skydive-panel-head"><div><span className="section-kicker">03 / BROWSER SCREEN VISION</span><h2>See what I see</h2></div><span className={`skydive-chip ${sharing?'web-screen-live':''}`}><i/> {sharing?'SCREEN SHARED':'USER CONTROLLED'}</span></div>
+ return <section className="mobius-panel web-screen-panel">
+  <div className="mobius-panel-head"><div><span className="section-kicker">03 / BROWSER SCREEN VISION</span><h2>See what I see</h2></div><span className={`mobius-chip ${sharing?'web-screen-live':''}`}><i/> {sharing?'SCREEN SHARED':'USER CONTROLLED'}</span></div>
   <p className="web-screen-description">Share a screen where supported, or upload a screenshot. Only the single image you submit is sent to the authenticated vision endpoint.</p>
   <div className="web-screen-preview">
    <video ref={videoRef} autoPlay muted playsInline style={{display:sharing?'block':'none'}}/>
    {!sharing&&<div><MonitorUp size={34}/><b>No screen shared</b><small>{canShareScreen?'Choose a tab, window, or screen. You can stop sharing at any time.':'Screen sharing is not supported in this browser/device. Upload a screenshot to continue.'}</small></div>}
   </div>
   <div className="web-screen-actions">
-   {sharing?<><button className="skydive-secondary" onClick={analyze} disabled={busy}><Eye size={15}/>{busy?'Analyzing…':'Analyze shared screen'}</button><button className="skydive-stop" onClick={stopShare}><Square size={14}/> Stop sharing</button></>:canShareScreen?<button className="skydive-primary" onClick={startShare} disabled={busy}><ScreenShare size={15}/> Share screen</button>:null}
-   <button className={sharing?'skydive-secondary':'skydive-primary'} onClick={()=>fileInputRef.current?.click()} disabled={busy}><ImagePlus size={15}/> Upload screenshot</button>
+   {sharing?<><button className="mobius-secondary" onClick={analyze} disabled={busy}><Eye size={15}/>{busy?'Analyzing…':'Analyze shared screen'}</button><button className="mobius-stop" onClick={stopShare}><Square size={14}/> Stop sharing</button></>:canShareScreen?<button className="mobius-primary" onClick={startShare} disabled={busy}><ScreenShare size={15}/> Share screen</button>:null}
+   <button className={sharing?'mobius-secondary':'mobius-primary'} onClick={()=>fileInputRef.current?.click()} disabled={busy}><ImagePlus size={15}/> Upload screenshot</button>
    <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleScreenshot}/>
   </div>
   <label className="web-screen-label" htmlFor="web-screen-prompt">WHAT SHOULD JARVIS LOOK FOR?</label>
   <textarea id="web-screen-prompt" className="web-screen-prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={1200} disabled={busy}/>
-  {error&&<div className="skydive-error" role="alert"><AlertCircle size={15}/>{error}</div>}
+  {error&&<div className="mobius-error" role="alert"><AlertCircle size={15}/>{error}</div>}
   <div className="web-screen-answer"><div><Eye size={14}/> VISUAL ANALYSIS</div><p>{answer}</p></div>
-  <div className="web-screen-privacy"><ShieldCheck size={16}/><span>Privacy: screen capture starts only after your permission. No video is continuously uploaded. The selected still image is sent over HTTPS to HITLER AI. Images are resized in your browser before upload. Stop sharing when finished.</span></div>
+  <div className="web-screen-privacy"><ShieldCheck size={16}/><span>Privacy: screen capture starts only after your permission. No video is continuously uploaded. The selected still image is sent over HTTPS to HELIX. Images are resized in your browser before upload. Stop sharing when finished.</span></div>
   <div className="web-screen-privacy"><UploadCloud size={16}/><span>Vision requires a server-configured image-capable model. A text-only Qwen endpoint can answer voice/chat requests but cannot inspect screenshots without a separate vision model.</span></div>
  </section>;
 }

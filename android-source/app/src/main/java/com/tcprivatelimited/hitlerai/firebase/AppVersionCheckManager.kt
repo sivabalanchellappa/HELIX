@@ -24,7 +24,7 @@ data class AppUpdateInfo(
     val isUpdateAvailable: Boolean = false,
     val isMandatory: Boolean = false,
     val title: String = "Update available",
-    val releaseNotes: String = "A newer version of Hitler AI is ready with performance and AI improvements.",
+    val releaseNotes: String = "A newer version of HELIX is ready with performance and AI improvements.",
     val channelLabel: String = "Google Play Store",
     val storeUrl: String = defaultPlayStoreUrl(),
     val otherChannelsUrl: String = "",
@@ -36,7 +36,7 @@ private fun defaultPlayStoreUrl(): String =
 
 /**
  * Checks Firebase Remote Config off the main thread to determine whether a newer version of
- * Hitler AI is live on Google Play or other configured distribution channels.
+ * HELIX is live on Google Play or other configured distribution channels.
  */
 class AppVersionCheckManager {
 
@@ -61,7 +61,7 @@ class AppVersionCheckManager {
                     KEY_LATEST_VERSION_NAME to BuildConfig.VERSION_NAME,
                     KEY_MIN_SUPPORTED_VERSION_CODE to BuildConfig.VERSION_CODE.toLong(),
                     KEY_FORCE_UPDATE to false,
-                    KEY_UPDATE_TITLE to "New Hitler AI update available",
+                    KEY_UPDATE_TITLE to "New HELIX update available",
                     KEY_UPDATE_RELEASE_NOTES to "Upgrade for faster AI streaming, voice refinements, and workspace improvements.",
                     KEY_PLAY_STORE_URL to defaultPlayStoreUrl(),
                     KEY_CHANNEL_LABEL to "Google Play Store",
@@ -106,7 +106,7 @@ class AppVersionCheckManager {
                     isMandatory = mandatory,
                     title = remoteConfig.getString(KEY_UPDATE_TITLE)
                         .trim()
-                        .ifBlank { "New Hitler AI update available" },
+                        .ifBlank { "New HELIX update available" },
                     releaseNotes = remoteConfig.getString(KEY_UPDATE_RELEASE_NOTES)
                         .trim()
                         .ifBlank { "Upgrade for the latest AI speed, voice, and workspace updates." },

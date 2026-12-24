@@ -420,7 +420,7 @@ enum class AgentApiProvider(
 ) {
     FIREBASE_AI_LOGIC(
         id = "firebase_ai_logic",
-        displayName = "Hitler AI Neural Core (Built-in)",
+        displayName = "HELIX Neural Core (Built-in)",
         channelSubtitle = "Default built-in intelligence engine",
         defaultModel = "hitler-neural-core",
         defaultBaseUrl = "",

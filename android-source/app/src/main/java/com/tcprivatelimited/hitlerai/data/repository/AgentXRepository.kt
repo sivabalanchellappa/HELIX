@@ -9,7 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Authenticated client for the AGENTX endpoints hosted with the HITLER AI web workspace.
+ * Authenticated client for the AGENTX endpoints hosted with the HELIX web workspace.
  * The base hostname is deliberately the existing production domain; do not point this
  * companion at a second or temporary deployment.
  */
@@ -17,14 +17,14 @@ class AgentXRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
 ) {
     companion object {
-        private const val API_BASE_URL = "https://hitler-ai.vercel.app"
+        private const val API_BASE_URL = "https://helix-ai.vercel.app"
         private const val CONNECT_TIMEOUT_MS = 20_000
         private const val READ_TIMEOUT_MS = 90_000
     }
 
     private suspend fun post(path: String, payload: JSONObject): JSONObject = withContext(Dispatchers.IO) {
         val token = auth.currentUser?.getIdToken(false)?.await()?.token
-            ?: throw IllegalStateException("Sign in to HITLER AI before using AGENTX.")
+            ?: throw IllegalStateException("Sign in to HELIX before using AGENTX.")
         val connection = (URL(API_BASE_URL + path).openConnection() as HttpURLConnection)
         try {
             connection.requestMethod = "POST"

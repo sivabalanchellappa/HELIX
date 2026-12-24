@@ -64,7 +64,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run browser tests
         env:
-          PLAYWRIGHT_BASE_URL: https://hitler-ai.vercel.app
           E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
         run: npx playwright test
