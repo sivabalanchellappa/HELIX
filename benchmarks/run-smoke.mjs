@@ -62,6 +62,6 @@ for (const test of cases) {
   }
 }
 const passed = results.filter(item => item.passed).length;
-const report = { suite: 'HITLER AI internal smoke evaluation', version: '0.1.0', provider: process.env.AI_PROVIDER || 'auto', startedAt: new Date().toISOString(), passed, total: results.length, passRate: Number((passed / results.length * 100).toFixed(1)), results };
+const report = { suite: 'HELIX internal smoke evaluation', version: '0.1.0', provider: process.env.AI_PROVIDER || 'auto', startedAt: new Date().toISOString(), passed, total: results.length, passRate: Number((passed / results.length * 100).toFixed(1)), results };
 console.log(JSON.stringify(report, null, 2));
 if (passed !== results.length) process.exitCode = 1;
