@@ -576,7 +576,7 @@ class WorkspaceViewModel(
         _uiState.update {
             it.copy(
                 destination = WorkspaceDestination.COUNCIL,
-                statusMessage = "AI Council activated (Vision → Ultron → Jarvis → Friday → Edith)"
+                statusMessage = "AI Council activated (Ultron → Vision → Jarvis → Friday → Edith → AgentX)"
             )
         }
         val prompt = command?.trim().orEmpty()
@@ -589,8 +589,8 @@ class WorkspaceViewModel(
         val rawText = (overrideText ?: _uiState.value.promptInput).trim()
         if (rawText.isEmpty()) return
 
-        // 1. Typing "Helix ..." activates the Five-AI Council; keep the legacy alias for compatibility.
-        val helixPrefix = Regex("^(?:hey\\s+|ok\\s+|hi\\s+)?(?:helix|hitler)\\b[,.:!\\s]*", RegexOption.IGNORE_CASE)
+        // 1. Typing "Helix ..." activates the AI Council; 
+        val helixPrefix = Regex("^(?:hey\\s+|ok\\s+|hi\\s+)?helix\\b[,.:!\\s]*", RegexOption.IGNORE_CASE)
         if (helixPrefix.containsMatchIn(rawText)) {
             val remainder = rawText.replaceFirst(helixPrefix, "").trim()
             _uiState.update {
@@ -674,7 +674,7 @@ class WorkspaceViewModel(
             }
         }
 
-        // 4. Council destination runs Five-AI Council
+        // 4. Council destination runs AI Council
         if (_uiState.value.destination == WorkspaceDestination.COUNCIL) {
             runCouncil(text)
             return
@@ -766,7 +766,7 @@ class WorkspaceViewModel(
                     _uiState.update { it.copy(streamingReply = partial) }
                 }
 
-                val assistantLabel = specialist?.name?.uppercase() ?: "HITLER AI"
+                val assistantLabel = specialist?.name?.uppercase() ?: "HELIX"
                 val optimisticAssistantMsg = ChatMessage(
                     id = "opt_a_${System.nanoTime()}",
                     userId = currentUserId,
@@ -867,7 +867,7 @@ class WorkspaceViewModel(
                     _uiState.update { it.copy(streamingReply = partial) }
                 }
 
-                val assistantLabel = specialist?.name?.uppercase() ?: "HITLER AI"
+                val assistantLabel = specialist?.name?.uppercase() ?: "HELIX"
                 val assistantMsg = ChatMessage(
                     id = "temp_a_${System.currentTimeMillis()}",
                     userId = currentUserId,
@@ -969,7 +969,7 @@ class WorkspaceViewModel(
                 _uiState.update {
                     it.copy(
                         isCouncilRunning = false,
-                        councilError = e.localizedMessage ?: "Five-AI Council failed."
+                        councilError = e.localizedMessage ?: "AI Council failed."
                     )
                 }
             }
@@ -1762,7 +1762,7 @@ class WorkspaceViewModel(
                         showUpdateDialog = if (info.isUpdateAvailable) true else current.showUpdateDialog,
                         statusMessage = when {
                             manual && !info.isUpdateAvailable ->
-                                "Hitler AI v${info.currentVersionName} is up to date."
+                                "HELIX v${info.currentVersionName} is up to date."
                             else -> current.statusMessage
                         }
                     )
