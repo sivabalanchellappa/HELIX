@@ -950,7 +950,7 @@ fun AuthScreen(
             text = {
                 Text(
                     text = if (topic == "Terms of Use") {
-                        "Hitler AI by TC Private Limited provides your personal Five-AI Workspace, voice assistant, Ad Blocker Shield, and Remote Desktop tools. You retain full ownership of your conversations, projects, and saved materials."
+                        "HELIX by TC Private Limited provides your personal six-specialist workspace, voice assistant, Ad Blocker Shield, and Remote Desktop tools. You retain full ownership of your conversations, projects, and saved materials."
                     } else {
                         "Your conversations, projects, and Library items are synced privately to your authenticated account. Microphone access is used only when you activate dictation, Live Voice, or background wake-word listening."
                     },
