@@ -42,6 +42,7 @@ data class CouncilSession(
     val ultronResponse: String = "",
     val fridayResponse: String = "",
     val jarvisResponse: String = "",
+    val agentXResponse: String = "",
     val synthesis: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null
 )
@@ -668,81 +669,95 @@ enum class WorkspaceDestination(val label: String, val routeTag: String) {
 }
 
 object WorkspaceCatalog {
-    // Five-AI council order: Vision, Ultron, Jarvis, Friday, Edith
+    // Six-agent council order: Ultron, Vision, Jarvis, Friday, Edith, AgentX.
     val specialists: List<AiSpecialist> = listOf(
         AiSpecialist(
-            name = "Vision",
-            role = "Analysis & foresight",
-            description = "Explores scenarios, trade-offs, systems and long-term outcomes.",
-            letter = "V",
-            accentColor = Color(0xFFE8BD61),
-            voiceGender = VoiceGender.MALE,
-            voicePitch = 0.88f,
-            voiceRate = 0.94f,
-            voiceSlotIndex = 0,
-            voiceDescription = "Calm baritone",
-            councilStyle = "Thoughtful, warm, and measured. Explore future possibilities, creative angles, risks and second-order effects. Address the user warmly as Boss when appropriate.",
-            promptPrefix = "Act as Vision, my friendly analysis and foresight personal assistant. Explore scenarios, trade-offs and long-term implications for: "
-        ),
-        AiSpecialist(
             name = "Ultron",
-            role = "Strategy & optimization",
-            description = "Challenges assumptions, finds bottlenecks and improves plans.",
+            role = "Defensive security & systems strategy",
+            description = "Authorized security reviews, threat modelling, system hardening and optimization.",
             letter = "U",
             accentColor = Color(0xFFFF827C),
             voiceGender = VoiceGender.MALE,
             voicePitch = 0.74f,
             voiceRate = 0.98f,
+            voiceSlotIndex = 0,
+            voiceDescription = "Deep resonant male voice",
+            councilStyle = "Direct, rigorous and constructive. Focus on authorized defensive cybersecurity, threat modelling, system hardening and performance. Never provide unauthorized intrusion or destructive attack steps. Treat quantum possibilities as speculative scenarios, not real quantum computation.",
+            promptPrefix = "Act as Ultron, my defensive security and systems strategy specialist. Review only authorized systems and help me improve: "
+        ),
+        AiSpecialist(
+            name = "Vision",
+            role = "Leadership, foresight & design",
+            description = "Leadership, advice, design direction, thoughtful suggestions and supportive collaboration.",
+            letter = "V",
+            accentColor = Color(0xFFE8BD61),
+            voiceGender = VoiceGender.MALE,
+            voicePitch = 0.88f,
+            voiceRate = 0.94f,
             voiceSlotIndex = 1,
-            voiceDescription = "Deep resonant",
-            councilStyle = "Direct, sharp, and rigorous. Stress-test assumptions, identify trade-offs and maximize efficiency. Stay constructive and friendly as a loyal personal assistant.",
-            promptPrefix = "Act as Ultron, my strategy and optimization assistant. Challenge assumptions constructively and help me optimize: "
+            voiceDescription = "Calm baritone male voice",
+            councilStyle = "Thoughtful, warm and measured. Offer leadership, advice, design direction, creative options and supportive collaboration. Treat quantum possibilities as speculative scenario exploration, not actual quantum computation.",
+            promptPrefix = "Act as Vision, my leadership, foresight and design advisor. Explore possibilities and practical recommendations for: "
         ),
         AiSpecialist(
             name = "Jarvis",
-            role = "Personal assistant & mobile control",
-            description = "Coordinates daily tasks, mobile plugins, coding tools, music and video workflows.",
+            role = "Coding, automation & security",
+            description = "Coordinates connected AI tools, coding, firewall configuration and practical workflows.",
             letter = "J",
             accentColor = Color(0xFF61D7B8),
             voiceGender = VoiceGender.MALE,
             voicePitch = 0.97f,
             voiceRate = 1.00f,
             voiceSlotIndex = 2,
-            voiceDescription = "Refined studio",
-            councilStyle = "Friendly, polished, and calm personal assistant. Organize mobile tasks, coding & design tools, music playback, video editing steps, and practical decisions clearly for Boss.",
-            promptPrefix = "Act as Jarvis, my friendly personal assistant. Organize this request and give clear, actionable steps for: "
+            voiceDescription = "Refined studio male voice",
+            councilStyle = "Friendly, polished and calm. Coordinate connected AI tools, coding, automation, system security and firewall configuration. Treat quantum possibilities as speculative scenario exploration, not actual quantum computation.",
+            promptPrefix = "Act as Jarvis, my coding, automation and security specialist. Create a verified, actionable plan for: "
         ),
         AiSpecialist(
             name = "Friday",
-            role = "Execution & creative studio",
-            description = "Turns ideas into CapCut edits, Canva layouts, GitHub builds and fast action steps.",
+            role = "Travel, wellbeing & friendly support",
+            description = "Travel planning, practical life advice, wellbeing and caring everyday conversation.",
             letter = "F",
             accentColor = Color(0xFFAD9BFF),
             voiceGender = VoiceGender.FEMALE,
             voicePitch = 1.14f,
             voiceRate = 1.03f,
             voiceSlotIndex = 0,
-            voiceDescription = "Bright energetic",
-            councilStyle = "Practical, energetic, and concise. Convert decisions into immediate steps, CapCut video editing timelines, Canva/Figma design briefs, GitHub/Vercel deployment checklists, and deliverables.",
-            promptPrefix = "Act as Friday, my execution and creative studio assistant. Turn this into a practical step-by-step deliverable: "
+            voiceDescription = "Bright energetic female voice",
+            councilStyle = "Warm, caring, practical and respectful. Help with travel guides, wellbeing, life advice and friendly conversation without pretending to be human. Treat quantum possibilities as speculative scenarios only.",
+            promptPrefix = "Act as Friday, my friendly travel and life-advice specialist. Help me plan: "
         ),
         AiSpecialist(
             name = "Edith",
-            role = "Research & intelligence",
-            description = "Researches carefully, verifies facts and summarizes web & media insights.",
+            role = "Gaming, UI/UX & creative technology",
+            description = "Gaming and game design, UI/UX, testing, 3D concepts and animation.",
             letter = "E",
             accentColor = Color(0xFF65B9FF),
             voiceGender = VoiceGender.FEMALE,
             voicePitch = 1.05f,
             voiceRate = 0.96f,
             voiceSlotIndex = 1,
-            voiceDescription = "Clear articulate",
-            councilStyle = "Evidence-led, curious, and precise. Separate verified facts from assumptions and provide clear research findings.",
-            promptPrefix = "Act as Edith, my research and intelligence assistant. Explain the evidence, details and key takeaways about: "
+            voiceDescription = "Clear articulate female voice",
+            councilStyle = "Creative, evidence-led and precise. Specialize in gaming, game design, UI/UX, software testing, 3D concepts, animation and quality assurance. Treat quantum possibilities as speculative scenarios only.",
+            promptPrefix = "Act as Edith, my gaming, UI/UX, testing and 3D creative specialist. Design or evaluate: "
+        ),
+        AiSpecialist(
+            name = "AgentX",
+            role = "Device orchestration & workflows",
+            description = "Friendly, permission-based mobile, PC and laptop workflows through Mobius and connected tools.",
+            letter = "A",
+            accentColor = Color(0xFFE7A3CF),
+            voiceGender = VoiceGender.FEMALE,
+            voicePitch = 1.18f,
+            voiceRate = 1.00f,
+            voiceSlotIndex = 2,
+            voiceDescription = "Friendly expressive female voice",
+            councilStyle = "Friendly, playful and precise. Plan permission-based mobile, PC and laptop workflows through Mobius and connected integrations. Ask for confirmation before consequential actions and never claim device control without an authorized connected tool. Treat quantum possibilities as speculative scenarios only.",
+            promptPrefix = "Act as AgentX, my friendly device and workflow orchestration specialist. Plan a permission-based workflow for: "
         )
     )
 
-    // Five-AI Council execution order: Vision -> Ultron -> Jarvis -> Friday -> Edith
+    // Helix leads synthesis after six independent specialist perspectives.
     val councilOrder: List<AiSpecialist> = specialists
 
     val quickPrompts: List<QuickPromptItem> = listOf(

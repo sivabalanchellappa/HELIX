@@ -18,7 +18,7 @@ import com.google.firebase.auth.auth
 import com.tcprivatelimited.hitlerai.firebase.configureAppCheck
 import com.tcprivatelimited.hitlerai.ui.WorkspaceShell
 import com.tcprivatelimited.hitlerai.ui.screens.AuthScreen
-import com.tcprivatelimited.hitlerai.ui.theme.HitlerAiTheme
+import com.tcprivatelimited.hitlerai.ui.theme.HelixTheme
 import com.tcprivatelimited.hitlerai.voice.WakeTriggerEvent
 import com.tcprivatelimited.hitlerai.voice.WakeWordEventBus
 import com.tcprivatelimited.hitlerai.voice.WakeWordForegroundService
@@ -79,7 +79,7 @@ private fun AppRoot() {
     }
 
     if (currentUser == null) {
-        HitlerAiTheme(backgroundPreset = com.tcprivatelimited.hitlerai.ui.theme.WorkspaceBackgroundPreset.MIDNIGHT_NEBULA) {
+        HelixTheme(backgroundPreset = com.tcprivatelimited.hitlerai.ui.theme.WorkspaceBackgroundPreset.MIDNIGHT_NEBULA) {
             AuthScreen(
                 onAuthSuccess = {
                     currentUser = Firebase.auth.currentUser

@@ -46,6 +46,7 @@ class CouncilHistoryRepository(private val daoProvider: () -> CouncilSessionDao)
             ultronResponse = turns["Ultron"].orEmpty(),
             fridayResponse = turns["Friday"].orEmpty(),
             jarvisResponse = turns["Jarvis"].orEmpty(),
+            agentXResponse = turns["AgentX"].orEmpty(),
             synthesis = synthesis,
             createdAtMillis = System.currentTimeMillis()
         )

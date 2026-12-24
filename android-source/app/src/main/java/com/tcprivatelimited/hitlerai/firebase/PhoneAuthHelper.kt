@@ -135,7 +135,7 @@ fun startPhoneNumberVerification(
 }
 
 /**
- * Verifies the 6-digit SMS OTP code and signs the user into Hitler AI.
+ * Verifies the 6-digit SMS OTP code and signs the user into HELIX.
  */
 fun verifyPhoneOtpCode(
     context: Context,

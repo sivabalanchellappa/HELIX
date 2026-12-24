@@ -543,7 +543,7 @@ fun WorkspaceSettingsDialog(
                         Column {
                             Text("HELIX Neural Core", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "Built-in Five-AI Intelligence",
+                                "Built-in multi-agent intelligence",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

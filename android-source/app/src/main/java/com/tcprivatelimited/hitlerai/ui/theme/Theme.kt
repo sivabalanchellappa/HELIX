@@ -326,7 +326,7 @@ val WorkspaceShapes = Shapes(
 )
 
 @Composable
-fun HitlerAiTheme(
+fun HelixTheme(
     backgroundPreset: WorkspaceBackgroundPreset = WorkspaceBackgroundPreset.OBSIDIAN,
     content: @Composable () -> Unit
 ) {

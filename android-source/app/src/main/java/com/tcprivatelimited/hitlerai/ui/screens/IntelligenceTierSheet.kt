@@ -49,7 +49,7 @@ import com.tcprivatelimited.hitlerai.data.model.AiIntelligenceTier
 import com.tcprivatelimited.hitlerai.ui.theme.LocalWorkspacePreset
 
 /**
- * Inline Hitler AI Capability Engines + Reasoning Depth panel hosted inside Plugins.
+ * Inline HELIX Capability Engines + Reasoning Depth panel hosted inside Plugins.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -68,7 +68,7 @@ fun CapabilityEnginesPanel(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "HITLER AI CAPABILITY ENGINES",
+                text = "HELIX CAPABILITY ENGINES",
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
@@ -205,7 +205,7 @@ fun CapabilityEnginesPanel(
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "Tune how deeply Hitler AI analyzes your prompt—from rapid single-task focus to cross-domain synthesis and first-principles depth.",
+                text = "Tune how deeply HELIX analyzes your prompt—from rapid single-task focus to cross-domain synthesis and first-principles depth.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
