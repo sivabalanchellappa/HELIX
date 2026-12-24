@@ -40,7 +40,7 @@ private const val SERVICE_TAG = "WakeWordService"
 /**
  * Invisible, resilient background foreground microphone service using Android's [SpeechRecognizer]
  * (preferring on-device recognition on Android 12+ with automatic standard fallback) to listen
- * silently for: 'Hitler', 'Vision', 'Ultron', 'Jarvis', 'Friday', and 'Edith'.
+ * silently for: 'AgentX', 'Mobius', 'Helix', 'Ultron', 'Vision', 'Jarvis', 'Friday', and 'Edith'.
  *
  * Reliability improvements:
  * - Reuses the SpeechRecognizer instance across normal cycles instead of thrashing destroy/create.
