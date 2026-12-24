@@ -23,11 +23,11 @@ const cases = [
   {
     id: 'json-structure',
     category: 'structured-output',
-    prompt: 'Return only valid JSON with keys "name" (string), "steps" (array of exactly 3 strings), and "done" (boolean). Use name "Skydive".',
+    prompt: 'Return only valid JSON with keys "name" (string), "steps" (array of exactly 3 strings), and "done" (boolean). Use name "Mobius".',
     grade: text => {
       try {
         const value = JSON.parse(text.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));
-        return value.name === 'Skydive' && Array.isArray(value.steps) && value.steps.length === 3 && typeof value.done === 'boolean';
+        return value.name === 'Mobius' && Array.isArray(value.steps) && value.steps.length === 3 && typeof value.done === 'boolean';
       } catch { return false; }
     }
   },
