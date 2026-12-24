@@ -288,7 +288,7 @@ fun SettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "Hitler AI Workspace",
+                                text = "HELIX Workspace",
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 19.sp
@@ -296,7 +296,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Configure Capability Engines, Global Shield Status, and Remote Desktop inside Plugins.",
+                                text = "Configure Plugins, AGENTX workflows, Global Shield status, and Remote Desktop.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -447,9 +447,9 @@ fun SettingsScreen(
                                 HorizontalDivider(color = dividerColor, thickness = 0.8.dp)
                                 SettingsToggleRow(
                                     icon = Icons.Outlined.RecordVoiceOver,
-                                    title = "Background wake word",
+                                    title = "Wake-up words",
                                     subtitle = if (wakeWordEnabled) {
-                                        "Invisible standby · Hitler, Vision, Ultron, Jarvis, Friday, Edith"
+                                        "AgentX · Mobius · Helix · Ultron · Vision · Jarvis · Friday · Edith"
                                     } else {
                                         "Off"
                                     },
