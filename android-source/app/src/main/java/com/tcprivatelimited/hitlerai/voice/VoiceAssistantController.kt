@@ -352,7 +352,7 @@ class VoiceAssistantController(
 
     /**
      * Starts or stops [WakeWordForegroundService] for invisible background wake-word detection
-     * of 'Hitler', 'Vision', 'Ultron', 'Jarvis', 'Friday', and 'Edith'.
+     * of 'AgentX', 'Mobius', 'Helix', 'Ultron', 'Vision', 'Jarvis', 'Friday', and 'Edith'.
      */
     fun setWakeListening(enabled: Boolean) {
         if (!isAvailable()) {
@@ -455,7 +455,7 @@ class VoiceAssistantController(
         }
 
         val normalizedKey = when {
-            utterance.agentName.equals("Hitler", ignoreCase = true) ||
+            utterance.agentName.equals("Helix", ignoreCase = true) ||
                 utterance.agentName.equals("Council", ignoreCase = true) -> "Head"
             else -> WorkspaceCatalog.specialistByName(utterance.agentName)?.name ?: "Head"
         }
