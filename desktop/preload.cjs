@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('hitlerDesktop', Object.freeze({
+const desktopBridge = Object.freeze({
   available: true,
   movePointer: (x, y) => ipcRenderer.invoke('mobius:move', { x, y }),
   click: (button = 'left', count = 1) => ipcRenderer.invoke('mobius:click', { button, count }),
@@ -15,4 +15,7 @@ contextBridge.exposeInMainWorld('hitlerDesktop', Object.freeze({
   freefallObserve: () => ipcRenderer.invoke('freefall:observe'),
   freefallRunTask: (text) => ipcRenderer.invoke('freefall:task', { text }),
   freefallStop: () => ipcRenderer.invoke('freefall:stop')
-}));
+});
+contextBridge.exposeInMainWorld('helixDesktop', desktopBridge);
+// Backward-compatible bridge alias for older installed desktop builds.
+contextBridge.exposeInMainWorld('hitlerDesktop', desktopBridge);
