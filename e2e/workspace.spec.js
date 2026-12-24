@@ -128,7 +128,8 @@ test.describe('authenticated workspace', () => {
   });
 
 
-  test('My AI Team starts a dedicated specialist chat', async ({ page }) => {
+  test('My AI Team starts a dedicated specialist chat', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     let receivedAgent = null;
     await page.route('**/api/chat', async route => {
       receivedAgent = route.request().postDataJSON().agent;
@@ -142,7 +143,8 @@ test.describe('authenticated workspace', () => {
     expect(receivedAgent).toBe('Ultron');
   });
 
-  test('AI Council displays six specialists and Helix synthesis', async ({ page }) => {
+  test('AI Council displays six specialists and Helix synthesis', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     const turns = ['Ultron','Vision','Jarvis','Friday','Edith','AgentX'].map(name => ({ name, provider: 'test', answer: name + ' recommendation.' }));
     await page.route('**/api/council', route => route.fulfill({
       status: 200, contentType: 'application/json',
@@ -156,7 +158,8 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByText('Five prioritized suggestions from Helix.')).toBeVisible();
   });
 
-  test('Settings exposes all eight wake-up words', async ({ page }) => {
+  test('Settings exposes all eight wake-up words', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Open profile and settings' }).click();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
