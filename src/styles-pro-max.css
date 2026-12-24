@@ -294,3 +294,19 @@ input,textarea,select{accent-color:var(--accent)}
 .profile-menu>.profile-menu-signout{color:#ffb7b7}
 .profile-menu>.profile-menu-signout:hover{background:rgba(255,105,105,.12)}
 @media(max-width:760px){.profile-menu{left:0;right:0;bottom:calc(100% + 8px)}}
+
+/* HELIX drawer: compact navigation, in-menu search, and anchored footer actions */
+.sidebar-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px max(14px,env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08)}
+.drawer-new-chat{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:46px;padding:0 16px;border-radius:999px}
+.drawer-search-toggle{margin-left:auto;display:grid;place-items:center;width:38px;height:38px;flex:none}
+.drawer-search{display:flex;align-items:center;gap:8px;margin:4px 14px 12px;padding:0 10px;min-height:42px;border:1px solid var(--edge);border-radius:12px;background:rgba(4,6,11,.7);color:var(--muted)}
+.drawer-search input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:var(--text)!important;font:inherit;font-size:12px}
+.drawer-search button{display:grid;place-items:center;width:30px;height:30px;border:0;background:transparent;color:inherit;cursor:pointer}
+.profile-trigger-round{width:48px;height:48px;min-width:48px;padding:0;justify-content:center;border-radius:50%;border:1px solid var(--edge);background:rgba(255,255,255,.06)}
+.profile-trigger-round .profile-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+.profile-trigger-round>svg,.profile-trigger-round .profile-copy{display:none}
+.profile-menu{min-width:220px;left:auto;right:0}
+.sidebar-bottom .new-chat{margin:0}
+.nav-scroll>.nav-group:first-child{display:flex;flex-direction:column;gap:3px;padding:8px 12px}
+.nav-scroll .nav-label{margin-top:12px}
+@media(max-width:760px){.sidebar-bottom{padding-bottom:max(14px,env(safe-area-inset-bottom))}.profile-menu{right:0;left:auto;min-width:220px}}
