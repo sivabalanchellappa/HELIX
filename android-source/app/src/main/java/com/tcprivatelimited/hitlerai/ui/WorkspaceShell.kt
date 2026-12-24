@@ -1923,8 +1923,8 @@ private fun QuickActionsBottomSheetContent(
         )
         SheetActionRow(
             icon = Icons.Outlined.AutoAwesome,
-            title = "Activate Five-AI Council (HELIX)",
-            subtitle = "Vision → Ultron → Jarvis → Friday → Edith",
+            title = "Open AI Council (HELIX)",
+            subtitle = "Ultron → Vision → Jarvis → Friday → Edith → AgentX",
             onClick = onGoToCouncil
         )
         SheetActionRow(
