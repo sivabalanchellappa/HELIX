@@ -591,9 +591,8 @@ class WorkspaceViewModel(
 
         // 1. Typing "Helix ..." activates the Five-AI Council; keep the legacy alias for compatibility.
         val helixPrefix = Regex("^(?:hey\\s+|ok\\s+|hi\\s+)?(?:helix|hitler)\\b[,.:!\\s]*", RegexOption.IGNORE_CASE)
-        val remainder = rawText.replaceFirst(helixPrefix, "").trim()
         if (helixPrefix.containsMatchIn(rawText)) {
-            val remainder = rawText.replaceFirst(hitlerPrefix, "").trim()
+            val remainder = rawText.replaceFirst(helixPrefix, "").trim()
             _uiState.update {
                 it.copy(
                     destination = WorkspaceDestination.COUNCIL,
