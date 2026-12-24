@@ -58,6 +58,16 @@ test.describe('authenticated workspace', () => {
   });
 
 
+  test('drawer hides the removed navigation entries and section labels', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    const drawer = page.locator('.sidebar');
+    for (const label of ['Overview', 'Capability Engines', 'New chat', 'AGENTX', 'Work Studio', 'Discover', 'Plugins', 'Remote Desktop', 'Global Shield', 'Settings', 'Workspace', 'Execution', 'Organize', 'Intelligence', 'System', 'Neural Core', 'READY']) {
+      await expect(drawer.getByText(label, { exact: true })).toHaveCount(0);
+    }
+    await expect(drawer.getByRole('button', { name: 'New Chat' })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'Open profile and settings' })).toBeVisible();
+  });
+
   test('drawer search and profile settings stay inside the drawer', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Search conversations' }).click();
