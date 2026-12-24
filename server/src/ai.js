@@ -137,7 +137,7 @@ async function generateOpenRouter(system, messages) {
   if (!key) throw Object.assign(new Error('OpenRouter requires OPENROUTER_API_KEY.'), { status: 503 });
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HITLER AI' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HELIX' },
     signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 90000)),
     body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, ...messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 12000) }))], temperature: 0.4, max_tokens: 4096 })
   });
@@ -271,7 +271,7 @@ export async function planAgentX({ prompt, mode = 'deep' }) {
   const objective = String(prompt || '').trim().slice(0, 4000);
   if (!objective) throw Object.assign(new Error('A task objective is required.'), { status: 400 });
   const system = [
-    'You are the Planner agent inside HITLER AI AGENTX, a supervised multi-agent task orchestration system.',
+    'You are the Planner agent inside HELIX AGENTX, a supervised multi-agent task orchestration system.',
     'Create a concise, executable plan for a human-approved workflow. Return JSON only with keys: title, successCriteria (array), risks (array), tasks (array).',
     'Each task must have agent, title, description. Use exactly these specialist stages in this sequence: Researcher, Analyst, Developer, Documentation.',
     'Do not claim external web research, tool access, code execution, file changes, deployments, or other side effects. Research can use only provided context and model knowledge.',
@@ -304,7 +304,7 @@ const agentInstructions = {
 export async function runAgentXAgent({ agent, objective, task, plan, priorOutputs = {}, mode = 'balanced' }) {
   if (!agentInstructions[agent]) throw Object.assign(new Error('Unknown AGENTX specialist.'), { status: 400 });
   const system = [
-    'You are the ' + agent + ' specialist working inside HITLER AI AGENTX.',
+    'You are the ' + agent + ' specialist working inside HELIX AGENTX.',
     agentInstructions[agent],
     'Return a useful, self-contained deliverable, not private chain-of-thought. Be specific, transparent about uncertainty, and do not pretend to complete external actions.',
     modes[mode] || modes.balanced
@@ -315,7 +315,7 @@ export async function runAgentXAgent({ agent, objective, task, plan, priorOutput
 
 export async function reviewAgentX({ objective, plan, outputs, mode = 'deep' }) {
   const system = [
-    'You are the Supervisor agent inside HITLER AI AGENTX.',
+    'You are the Supervisor agent inside HELIX AGENTX.',
     'Audit the completed workflow against the objective, plan success criteria, accuracy, consistency, completeness, and safety.',
     'Return JSON only with keys: score (integer 0-100), decision ("approved" or "revise"), summary (string), issues (array of strings), revisionTargets (array containing only Researcher, Analyst, Developer, Documentation).',
     'Approve only when the deliverable materially satisfies the objective and has no critical gaps. Never treat unverified claims as facts. Identify any missing live research or source validation.',
@@ -406,7 +406,7 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
         const key = process.env.OPENROUTER_API_KEY, model = process.env.OPENROUTER_MODEL || 'openrouter/free';
         if (!key) fail('OpenRouter screen vision requires OPENROUTER_API_KEY.', 503);
         response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HITLER AI' },
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'HTTP-Referer': process.env.APP_PUBLIC_URL || 'https://hitler-ai.vercel.app', 'X-Title': 'HELIX' },
           body: JSON.stringify({ model, messages: [{ role: 'system', content: system }, { role: 'user', content: [{ type: 'text', text: question }, { type: 'image_url', image_url: { url: dataUrl } }] }], max_tokens: 1200 }),
           signal: AbortSignal.timeout(60000)
         });
