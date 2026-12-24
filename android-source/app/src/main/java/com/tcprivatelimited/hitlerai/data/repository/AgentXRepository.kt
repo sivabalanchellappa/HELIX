@@ -17,7 +17,7 @@ class AgentXRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
 ) {
     companion object {
-        private const val API_BASE_URL = "https://hitler-ai.vercel.app"
+        private const val API_BASE_URL = "https://helix-ai.vercel.app"
         private const val CONNECT_TIMEOUT_MS = 20_000
         private const val READ_TIMEOUT_MS = 90_000
     }
