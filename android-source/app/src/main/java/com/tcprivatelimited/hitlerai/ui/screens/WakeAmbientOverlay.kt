@@ -293,7 +293,7 @@ fun WakeAmbientOverlay(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    // Glowing Hitler AI / Agent emblem
+                                    // Glowing HELIX / Agent emblem
                                     Box(
                                         modifier = Modifier
                                             .size(34.dp)
@@ -308,7 +308,7 @@ fun WakeAmbientOverlay(
                                         if (overlayState.isCouncil) {
                                             Image(
                                                 painter = painterResource(id = R.drawable.app_logo),
-                                                contentDescription = "Hitler AI",
+                                                contentDescription = "HELIX",
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier
                                                     .size(30.dp)
@@ -337,7 +337,7 @@ fun WakeAmbientOverlay(
                                             else -> "How can I help you Boss?"
                                         }
                                         val agentLabel = if (overlayState.isCouncil) {
-                                            "Hitler AI Council"
+                                            "HELIX AI Council"
                                         } else {
                                             overlayState.agentName
                                         }
