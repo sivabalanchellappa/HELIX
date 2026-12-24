@@ -195,4 +195,4 @@ app.use(express.static(distPath));
 app.get('*', (_req, res) => res.sendFile(path.join(distPath, 'index.html')));
 
 const port = Number(process.env.PORT || 8787);
-app.listen(port, '0.0.0.0', () => console.log(`HITLER AI API listening on port ${port}`));
+app.listen(port, '0.0.0.0', () => console.log(`HELIX API listening on port ${port}`));
