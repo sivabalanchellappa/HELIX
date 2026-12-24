@@ -1,4 +1,4 @@
-# Hitler AI Flutter companion
+# Helix Flutter companion
 
 This companion uses the same Firebase project as the supplied Android app and React web workspace.
 

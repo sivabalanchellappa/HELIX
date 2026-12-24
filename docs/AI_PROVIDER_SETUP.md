@@ -1,6 +1,6 @@
-# HITLER AI inference setup
+# Helix inference setup
 
-HITLER AI separates **application authentication** from **model inference**.
+Helix separates **application authentication** from **model inference**.
 
 - Firebase ID tokens authenticate signed-in people using the existing app.
 - `HITLERAI_API_KEY` is reserved for future server-to-server integrations. It is not an LLM credential and must never be placed in browser/mobile code.
@@ -10,7 +10,7 @@ HITLER AI separates **application authentication** from **model inference**.
 
 1. Create an account at [OpenRouter](https://openrouter.ai/) from your phone browser.
 2. Create an API key at [OpenRouter API Keys](https://openrouter.ai/keys).
-3. In Vercel, open the HITLER AI project → Settings → Environment Variables and add:
+3. In Vercel, open the Helix project → Settings → Environment Variables and add:
 
 ```dotenv
 AI_PROVIDER=openrouter
@@ -24,7 +24,7 @@ The key must remain in Vercel server environment variables. Never put it in a `V
 
 ## Optional: run a model locally (not required for your mobile workflow)
 
-1. Install Ollama on the machine that will run the HITLER AI API.
+1. Install Ollama on the machine that will run the Helix API.
 2. Pull a model, for example:
 
 ```bash
