@@ -1,8 +1,8 @@
 package com.tcprivatelimited.hitlerai.voice
 
 /**
- * Shared wake-word matcher for Helix's six trigger personas:
- * 'Helix' (Five-AI Council), 'Vision', 'Ultron', 'Jarvis', 'Friday', and 'Edith'.
+ * Shared wake-word matcher for Helix's eight trigger names:
+ * 'AgentX', 'Mobius', 'Helix' (Five-AI Council), 'Ultron', 'Vision', 'Jarvis', 'Friday', and 'Edith'.
  *
  * Includes high-recall phonetic aliases for common Android SpeechRecognizer transcriptions.
  */
