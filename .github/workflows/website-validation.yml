@@ -2,11 +2,11 @@ name: Website validation
 on:
   push:
     branches:
-      - feature/skydive-voice-vision
+      - feat/helix-mobius-sidebar-wakewords
   pull_request:
     branches:
       - main
-      - feature/skydive-voice-vision
+      - feat/helix-mobius-sidebar-wakewords
 permissions:
   contents: read
 jobs:
