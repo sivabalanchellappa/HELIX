@@ -159,7 +159,7 @@ class WorkspaceRepository(private val dbProvider: () -> FirebaseFirestore) {
             val uid = requireUserId()
             require(conversationId.isNotBlank()) { "Conversation ID cannot be blank." }
             val safeRole = if (role == "assistant") "assistant" else "user"
-            val safeLabel = senderLabel.trim().ifBlank { if (safeRole == "user") "YOU" else "HITLER AI" }.take(40)
+            val safeLabel = senderLabel.trim().ifBlank { if (safeRole == "user") "YOU" else "HELIX" }.take(40)
             val safeContent = content.trim().take(16000)
             require(safeContent.isNotEmpty()) { "Message content cannot be empty." }
 
@@ -263,6 +263,7 @@ class WorkspaceRepository(private val dbProvider: () -> FirebaseFirestore) {
                 "ultronResponse" to (turns["Ultron"] ?: "").take(8000),
                 "fridayResponse" to (turns["Friday"] ?: "").take(8000),
                 "jarvisResponse" to (turns["Jarvis"] ?: "").take(8000),
+                "agentXResponse" to (turns["AgentX"] ?: "").take(8000),
                 "synthesis" to synthesis.take(10000),
                 "createdAt" to FieldValue.serverTimestamp()
             )
