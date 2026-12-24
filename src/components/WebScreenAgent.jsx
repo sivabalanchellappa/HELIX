@@ -118,7 +118,7 @@ export default function WebScreenAgent({getAuthToken}){
   <textarea id="web-screen-prompt" className="web-screen-prompt" value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={1200} disabled={busy}/>
   {error&&<div className="mobius-error" role="alert"><AlertCircle size={15}/>{error}</div>}
   <div className="web-screen-answer"><div><Eye size={14}/> VISUAL ANALYSIS</div><p>{answer}</p></div>
-  <div className="web-screen-privacy"><ShieldCheck size={16}/><span>Privacy: screen capture starts only after your permission. No video is continuously uploaded. The selected still image is sent over HTTPS to HITLER AI. Images are resized in your browser before upload. Stop sharing when finished.</span></div>
+  <div className="web-screen-privacy"><ShieldCheck size={16}/><span>Privacy: screen capture starts only after your permission. No video is continuously uploaded. The selected still image is sent over HTTPS to HELIX. Images are resized in your browser before upload. Stop sharing when finished.</span></div>
   <div className="web-screen-privacy"><UploadCloud size={16}/><span>Vision requires a server-configured image-capable model. A text-only Qwen endpoint can answer voice/chat requests but cannot inspect screenshots without a separate vision model.</span></div>
  </section>;
 }
