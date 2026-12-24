@@ -58,7 +58,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{}}){
    if(/\b(stop|pause) camera\b/.test(q)){stopCamera();speak('Camera stopped.');return}
    if(/\b(mute|silence)\b/.test(q)){setMuted(true);return}
    if(/\bunmute\b/.test(q)){setMuted(false);speak('Voice output enabled.');return}
-   if(/\b(enable|start) desktop control\b/.test(q)){if(!(window.helixDesktop||window.hitlerDesktop)?.available){setReply('Open the Windows HITLER AI desktop companion to enable system mouse control.');return}setDesktopControl(true);speak('Windows desktop control enabled.');return}
+   if(/\b(enable|start) desktop control\b/.test(q)){if(!(window.helixDesktop||window.hitlerDesktop)?.available){setReply('Open the Windows HELIX desktop companion to enable system mouse control.');return}setDesktopControl(true);speak('Windows desktop control enabled.');return}
    if(/\b(analy[sz]e|inspect|look at)\s+(my |the )?(shared )?screen\b/.test(q)){window.dispatchEvent(new Event('hitler:analyze-screen'));speak('I will analyze the shared screen.');return}
    if(/\b(stop|end) (sharing|screen share)\b/.test(q)){window.dispatchEvent(new Event('hitler:stop-screen-share'));speak('Stopping screen share.');return}
    if(/\b(share|start sharing) (my |the )?screen\b/.test(q)){setReply('Tap Share screen in the Browser Screen Vision panel. Your browser requires a direct tap to grant screen-sharing permission.');speak('Please tap Share screen first.');return}
