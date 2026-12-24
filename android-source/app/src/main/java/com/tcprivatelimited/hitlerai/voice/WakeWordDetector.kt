@@ -20,8 +20,7 @@ object WakeWordDetector {
     )
 
     private val COUNCIL_ALIASES: List<String> = listOf(
-        "helix", "he lix", "hellix", "hitler", "hit lar", "hitlar", "hittler", "hetler", "hitla", "hedler", "hidler", "he licks",
-        "hit ler", "hitler ai", "ai council", "five ai"
+        "helix", "he lix", "hellix", "hee lix", "heelix", "he licks", "helixx"
     )
 
     private val AGENT_ALIASES: List<Pair<String, List<String>>> = listOf(
