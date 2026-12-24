@@ -6,4 +6,4 @@ fi
 if command -v termux-wake-unlock >/dev/null 2>&1; then
   termux-wake-unlock || true
 fi
-echo "HITLER AI phone server stopped."
+echo "HELIX phone server stopped."
