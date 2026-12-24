@@ -83,7 +83,7 @@ async function observe() {
 async function runTask(text) {
   const task = String(text || '').trim();
   if (!task || task.length > 2000) throw new Error('Task must contain 1–2,000 characters.');
-  // Keep HITLER AI's integration non-actuating. Freefall's own app controls any live mode.
+  // Keep HELIX's integration non-actuating. Freefall's own app controls any live mode.
   return callTool('freefall_run_task', { text: task, mode: 'dry-run' });
 }
 
