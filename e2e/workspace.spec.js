@@ -102,7 +102,7 @@ test.describe('authenticated workspace', () => {
       } }),
     }));
     await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
-    await page.getByRole('button', { name: 'AGENTX planner', exact: true }).click();
+    await page.getByRole('button', { name: /AGENTX planner/ }).click();
     await expect(page.getByRole('heading', { name: 'AGENTX' })).toBeVisible();
     await expect(page.getByText('What should the team accomplish?')).toBeVisible();
     await page.getByLabel('TASK OBJECTIVE').fill('Validate the AGENTX planning experience');
@@ -120,7 +120,7 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
-    await page.getByRole('button', { name: 'AGENTX planner', exact: true }).click();
+    await page.getByRole('button', { name: /AGENTX planner/ }).click();
     await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible({ timeout: 20000 });
     await expect(page.getByText('Automated AGENTX plan')).toBeVisible();
   });
