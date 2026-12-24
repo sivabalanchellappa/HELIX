@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - feature/agentx-multi-agent-workspace
-      - feature/skydive-voice-vision
+      - feat/helix-mobius-sidebar-wakewords
       - feature/gpt-6-3-astra-engine
   pull_request:
     branches:
@@ -54,7 +54,7 @@ jobs:
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: hitler-ai-skydive-android-debug-apk
+          name: helix-mobius-android-debug-apk
           path: android-source/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -77,7 +77,7 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: hitler-ai-skydive-windows-installer
+          name: helix-mobius-windows-installer
           path: release/*.exe
           if-no-files-found: error
           retention-days: 14
