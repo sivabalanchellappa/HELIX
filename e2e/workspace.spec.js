@@ -22,7 +22,7 @@ test('public API health endpoint responds', async ({ request }) => {
   expect(response.status()).toBe(200);
   const body = await response.json();
   expect(body.ok).toBe(true);
-  expect(body.service).toBe('hitler-ai-web-api');
+  expect(['helix-api', 'helix-web-api']).toContain(body.service);
 });
 
 test.describe('authenticated workspace', () => {
