@@ -1,8 +1,8 @@
-# Skydive website and Freefall desktop integration
+# Mobius website and Freefall desktop integration
 
 ## Browser website mode
 
-The Vercel website uses the browser-native **Web Screen Vision** panel in Skydive Control. No Freefall installation is needed for this mode.
+The Vercel website uses the browser-native **Web Screen Vision** panel in Mobius Control. No Freefall installation is needed for this mode.
 
 1. Open the website over HTTPS and sign in.
 2. Select **Share screen** and choose a browser tab, window, or screen in the browser permission dialog.
@@ -47,7 +47,7 @@ Helix connects to [Freefall](https://github.com/walidboulanouar/freefall) using 
    FREEFALL_MCP_TOKEN=the-same-generated-token
    ```
 
-5. Open **Skydive Control**, wait for the Freefall status to become connected, then use **Observe screen** or **Preview task (dry-run)**.
+5. Open **Mobius Control**, wait for the Freefall status to become connected, then use **Observe screen** or **Preview task (dry-run)**.
 
 Keep the MCP server bound to `127.0.0.1`. Do not expose port 8766 to the internet, commit the token, or put it in a `VITE_` variable. The Electron main process holds the token; it is never exposed to the React renderer. If the desktop app was already open when the environment variable was set, fully quit and relaunch it.
 
