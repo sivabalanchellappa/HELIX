@@ -16,6 +16,6 @@ A native Android (Kotlin + Jetpack Compose) rewrite of the Helix V4 workspace by
 
 ## AGENTX — supervised workflows
 
-The native Android workspace includes an AGENTX destination that connects to the same authenticated orchestration API as the Helix web workspace. It uses the signed-in Firebase user's ID token and the existing production API hostname, `https://hitler-ai.vercel.app` . Planner creates a reviewable plan; the user must approve it before Researcher, Analyst, Developer and Documentation stages run. The Supervisor then reviews the outputs. Task state is saved to the user's `users/{uid}/agentTasks/{taskId}` Firestore path.
+The native Android workspace includes an AGENTX destination that connects to the same authenticated orchestration API as the Helix web workspace. It uses the signed-in Firebase user's ID token and the existing production API hostname, `https://helix-ai.vercel.app` . Planner creates a reviewable plan; the user must approve it before Researcher, Analyst, Developer and Documentation stages run. The Supervisor then reviews the outputs. Task state is saved to the user's `users/{uid}/agentTasks/{taskId}` Firestore path.
 
 The AGENTX endpoints are part of the matching web feature branch. The production Android client can call them after the web/API change is merged and deployed to the existing domain.
