@@ -1260,7 +1260,7 @@ private fun VoiceOrbCustomizationSheet(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Say Vision, Ultron, Jarvis, Friday, Edith, or Hitler",
+                    text = "Say AgentX, Mobius, Helix, Ultron, Vision, Jarvis, Friday, or Edith",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
