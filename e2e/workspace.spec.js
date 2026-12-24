@@ -39,10 +39,10 @@ test.describe('authenticated workspace', () => {
 
   test('workspace starts and new conversation is available', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
-    await expect(page.getByRole('button', { name: 'New Chat' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New Chat', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start temporary chat' })).toBeVisible();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
-    await page.getByRole('button', { name: 'New Chat' }).click();
+    await page.getByRole('button', { name: 'New Chat', exact: true }).click();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
   });
 
@@ -68,7 +68,7 @@ test.describe('authenticated workspace', () => {
     for (const label of ['Plugins', 'AGENTX', 'Work Studio', 'Discover', 'Remote Desktop', 'Global Shield']) {
       await expect(drawer.getByText(label, { exact: true })).toBeVisible();
     }
-    await expect(drawer.getByRole('button', { name: 'New Chat' })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'New Chat', exact: true })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Open profile and settings' })).toBeVisible();
   });
 
@@ -218,7 +218,7 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await page.getByRole('button', { name: 'Settings', exact: true }).last().click();
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Open account menu' }).click();
+    await page.getByRole('button', { name: 'Open profile and settings' }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible({ timeout: 15000 });
   });
