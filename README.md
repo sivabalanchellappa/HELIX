@@ -1,4 +1,4 @@
-# Hitler AI — Master Intelligence Workspace
+# Helix — Master Intelligence Workspace
 
 A React/Node.js web workspace and preserved Android/Flutter companion project, rebuilt from the supplied screen recordings and HUD references.
 
@@ -19,7 +19,7 @@ The web app preserves the neon HUD visual language and provides responsive deskt
 
 ## GPT-6.3 Astra provider (optional)
 
-HITLER AI includes an opt-in server-side GPT-6.3 Astra adapter through the OpenAI Responses API. Existing personas, AGENTX orchestration, Firebase authentication, local inference and other providers remain intact. See [GPT-6.3 Astra setup and platform scope](docs/GPT_6_3_ASTRA.md). Astra is not enabled by default; configure `AI_PROVIDER=astra` and a server-only `OPENAI_API_KEY` after reviewing API billing and running the tests.
+Helix includes an opt-in server-side GPT-6.3 Astra adapter through the OpenAI Responses API. Existing personas, AGENTX orchestration, Firebase authentication, local inference and other providers remain intact. See [GPT-6.3 Astra setup and platform scope](docs/GPT_6_3_ASTRA.md). Astra is not enabled by default; configure `AI_PROVIDER=astra` and a server-only `OPENAI_API_KEY` after reviewing API billing and running the tests.
 
 ## Stack
 
@@ -62,7 +62,7 @@ Google sign-in popup and email/password registration are implemented in the Reac
 Requirements: Node.js 20+, npm.
 
 ```bash
-cd hitler-ai-web
+cd HELIX
 cp .env.example .env
 npm install
 npm run check
@@ -177,7 +177,7 @@ If installing Kotlin and Flutter Android apps side by side, register a separate 
 
 ## AGENTX — supervised multi-agent execution
 
-AGENTX extends the existing HITLER AI workspace; it does not replace the product name, Five-AI Council, specialist personas, Firebase project, or deployment hostname.
+AGENTX extends the existing Helix workspace; it does not replace the product name, Five-AI Council, specialist personas, Firebase project, or deployment hostname.
 
 The web workspace adds a stateful workflow with:
 1. **Planner / Head** — decomposes a user objective into a four-stage plan and success criteria.
@@ -208,7 +208,7 @@ See [docs/FREEFALL_INTEGRATION.md](docs/FREEFALL_INTEGRATION.md) for browser and
 
 Skydive Control now includes an optional [Freefall](https://github.com/walidboulanouar/freefall) integration through its authenticated local MCP-over-HTTP interface. It can check the desktop connection, request a screen observation, submit a dry-run task and stop a running task. The Freefall client remains a separately installed desktop companion; it is not bundled into this repository.
 
-See [docs/FREEFALL_INTEGRATION.md](docs/FREEFALL_INTEGRATION.md) for Windows, macOS and Linux setup. The MCP endpoint must remain bound to `127.0.0.1`; its bearer token stays in the Electron main process environment and is not exposed to the browser renderer. HITLER AI hard-codes task previews to `dry-run` and does not enable Freefall Drive mode.
+See [docs/FREEFALL_INTEGRATION.md](docs/FREEFALL_INTEGRATION.md) for Windows, macOS and Linux setup. The MCP endpoint must remain bound to `127.0.0.1`; its bearer token stays in the Electron main process environment and is not exposed to the browser renderer. Helix hard-codes task previews to `dry-run` and does not enable Freefall Drive mode.
 
 Freefall currently targets desktop macOS, Windows and Linux. Android continues to support the existing browser voice and camera hand-tracking experience, but this Freefall integration does not provide Android operating-system control.
 

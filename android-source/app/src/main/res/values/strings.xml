@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Hitler AI</string>
+    <string name="app_name">Helix</string>
     <string name="brand_subtitle">TC PRIVATE LIMITED</string>
     <string name="brand_byline">by TC Private Limited</string>
     <string name="brand_eyebrow">TC PRIVATE LIMITED · PERSONAL INTELLIGENCE</string>
@@ -19,17 +19,17 @@
     <string name="action_send">Send</string>
     <string name="auth_eyebrow">YOUR PERSONAL AI WORKSPACE</string>
     <string name="auth_title">Welcome back.</string>
-    <string name="auth_subtitle">Sign in with your mobile number or Google account to open Hitler AI.</string>
+    <string name="auth_subtitle">Sign in with your mobile number or Google account to open Helix.</string>
     <string name="auth_tab_sign_in">Sign In</string>
     <string name="auth_tab_sign_up">Sign Up</string>
     <string name="auth_mobile_signin_title">Sign in with your mobile number</string>
-    <string name="auth_mobile_signup_title">Create your Hitler AI account</string>
+    <string name="auth_mobile_signup_title">Create your Helix account</string>
     <string name="auth_full_name_label">Full name</string>
     <string name="auth_mobile_number_label">Mobile number</string>
     <string name="auth_otp_label">6-digit OTP code</string>
     <string name="action_signin_send_otp">Sign in with OTP</string>
     <string name="action_signup_send_otp">Sign up &amp; send OTP</string>
-    <string name="action_verify_open_app">Verify &amp; Open Hitler AI</string>
+    <string name="action_verify_open_app">Verify &amp; Open Helix</string>
     <string name="auth_footnote">Secured with Mobile Sign-In, Google Sign-In, and encrypted private sync.</string>
     <string name="nav_section_intelligence">INTELLIGENCE</string>
     <string name="nav_section_productivity">PRODUCTIVITY</string>
@@ -44,7 +44,7 @@
     <string name="nav_projects">Projects</string>
     <string name="nav_plugins">Plugins</string>
     <string name="voice_bg_card_title">Five-AI Live Voice</string>
-    <string name="voice_bg_card_body">Talk hands-free with Vision, Ultron, Jarvis, Friday, and Edith, or say \"Hitler\" to activate AI Council. You can also upload custom GIFs for each AI orb.</string>
+    <string name="voice_bg_card_body">Talk hands-free with Vision, Ultron, Jarvis, Friday, and Edith, or say \"Helix\" to activate AI Council. You can also upload custom GIFs for each AI orb.</string>
     <string name="projects_eyebrow">DEDICATED WORKSPACES</string>
     <string name="projects_title">Projects</string>
     <string name="projects_subtitle">Organize instructions, preferred AIs, and linked mobile plugins per project.</string>
@@ -52,7 +52,7 @@
     <string name="plugins_eyebrow">TOOLS, MUSIC &amp; PRIVACY</string>
     <string name="plugins_title">Plugins &amp; Ad Blocker</string>
     <string name="plugins_subtitle">Control coding, design, music, video, and ad-free browsing tools by voice or text.</string>
-    <string name="status_ai_connected">Hitler AI Core active</string>
+    <string name="status_ai_connected">Helix Core active</string>
     <string name="wake_word_on">Wake word on</string>
     <string name="wake_word_off">Wake word off</string>
     <string name="prompt_placeholder_chat">Type or tap mic to talk</string>
@@ -100,7 +100,7 @@
     <string name="library_title">Library</string>
     <string name="library_subtitle">Saved AI responses, council syntheses, and work drafts synced across sessions.</string>
     <string name="library_empty">No saved items yet. Tap the bookmark icon on any AI reply or council synthesis to save it here.</string>
-    <string name="settings_provider_note">Powered by Hitler AI Neural Core with built-in Five-AI intelligence and encrypted sync.</string>
+    <string name="settings_provider_note">Powered by Helix Neural Core with built-in Five-AI intelligence and encrypted sync.</string>
     <string name="settings_voice_title">Voice privacy</string>
     <string name="settings_voice_body">Wake-word listening is off by default. When enabled, your device microphone listens for Jarvis, Vision, Ultron, Friday, or Edith and replies aloud before capturing your command.</string>
     <string name="cd_open_menu">Open navigation drawer</string>
@@ -118,7 +118,7 @@
     <string name="cd_save_to_library">Save response to Library</string>
     <string name="cd_share_post">Share post</string>
     <string name="cd_like_post">Like post</string>
-    <string name="cd_app_logo">Hitler AI emblem</string>
+    <string name="cd_app_logo">Helix emblem</string>
     <string name="nav_settings">Settings</string>
     <string name="settings_eyebrow">ACCOUNT, APP &amp; APPEARANCE</string>
     <string name="settings_title">Settings</string>
@@ -134,15 +134,15 @@
     <string name="cd_navigate_back">Go back</string>
     <string name="cd_open_profile_settings">Open settings</string>
     <string name="wake_service_channel_name">Background Wake-Word Listener</string>
-    <string name="wake_service_channel_desc">Keeps microphone wake detection active for Hitler, Vision, Ultron, Jarvis, Friday, and Edith.</string>
+    <string name="wake_service_channel_desc">Keeps microphone wake detection active for Helix, Vision, Ultron, Jarvis, Friday, and Edith.</string>
     <string name="wake_trigger_channel_name">Assistant Wake Activations</string>
     <string name="wake_trigger_channel_desc">Alerts when a wake phrase initiates an assistant session in the background.</string>
-    <string name="wake_service_notif_title">Hitler AI · Wake Word Active</string>
+    <string name="wake_service_notif_title">Helix · Wake Word Active</string>
     <string name="wake_service_action_stop">Stop</string>
     <string name="auth_headline">Log in or sign up</string>
     <string name="auth_subheadline">You\'ll get smarter responses and can upload files, images and more.</string>
     <string name="remote_setup_title">Set up Remote</string>
-    <string name="remote_setup_subtitle">Use the power of Hitler AI desktop while on the go.</string>
+    <string name="remote_setup_subtitle">Use the power of Helix desktop while on the go.</string>
     <string name="settings_row_app_updates">App updates</string>
     <string name="update_installed_label">INSTALLED</string>
     <string name="update_latest_label">LATEST</string>

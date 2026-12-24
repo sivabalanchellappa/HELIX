@@ -38,7 +38,7 @@ function registerNativeControls() {
       defaultId: 0,
       cancelId: 0,
       title: 'Confirm window close',
-      message: 'Allow HITLER AI to close the currently focused Windows application?',
+      message: 'Allow Helix to close the currently focused Windows application?',
       detail: 'This sends a normal close request. Unsaved work may be lost.'
     });
     if (choice.response !== 1) return { ok: false, cancelled: true };

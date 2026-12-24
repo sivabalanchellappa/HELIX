@@ -85,7 +85,7 @@
 
         <service
             android:name=".accessibility.SkydiveAccessibilityService"
-            android:label="HITLER AI Skydive Control"
+            android:label="Helix Skydive Control"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>

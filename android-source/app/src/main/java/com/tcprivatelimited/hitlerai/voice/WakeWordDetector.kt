@@ -1,8 +1,8 @@
 package com.tcprivatelimited.hitlerai.voice
 
 /**
- * Shared wake-word matcher for Hitler AI's six trigger personas:
- * 'Hitler' (Five-AI Council), 'Vision', 'Ultron', 'Jarvis', 'Friday', and 'Edith'.
+ * Shared wake-word matcher for Helix's six trigger personas:
+ * 'Helix' (Five-AI Council), 'Vision', 'Ultron', 'Jarvis', 'Friday', and 'Edith'.
  *
  * Includes high-recall phonetic aliases for common Android SpeechRecognizer transcriptions.
  */
@@ -16,11 +16,11 @@ data class WakeTriggerMatch(
 object WakeWordDetector {
 
     val SUPPORTED_TRIGGERS: List<String> = listOf(
-        "Hitler", "Vision", "Ultron", "Jarvis", "Friday", "Edith"
+        "Helix", "Vision", "Ultron", "Jarvis", "Friday", "Edith"
     )
 
     private val COUNCIL_ALIASES: List<String> = listOf(
-        "hitler", "hit lar", "hitlar", "hittler", "hetler", "hitla", "hedler", "hidler",
+        "helix", "he lix", "hellix", "hitler", "hit lar", "hitlar", "hittler", "hetler", "hitla", "hedler", "hidler",
         "hit ler", "hitler ai", "ai council", "five ai"
     )
 

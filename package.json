@@ -1,5 +1,5 @@
 {
-  "name": "hitler-ai-workspace",
+  "name": "helix-workspace",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -48,7 +48,7 @@
   "main": "desktop/main.cjs",
   "build": {
     "appId": "com.hitlerai.workspace",
-    "productName": "Hitler AI Workspace",
+    "productName": "Helix Workspace",
     "directories": {
       "output": "release"
     },

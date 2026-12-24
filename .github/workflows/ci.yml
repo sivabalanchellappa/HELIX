@@ -1,4 +1,4 @@
-name: HITLER AI quality gates
+name: Helix quality gates
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hitler-ai-ci-${{ github.ref }}
+  group: helix-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
