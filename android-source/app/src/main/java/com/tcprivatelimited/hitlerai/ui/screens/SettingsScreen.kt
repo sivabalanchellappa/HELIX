@@ -374,7 +374,7 @@ fun SettingsScreen(
                                             putExtra(Intent.EXTRA_SUBJECT, "HELIX by TC Private Limited")
                                             putExtra(
                                                 Intent.EXTRA_TEXT,
-                                                "HELIX by TC Private Limited — Five-AI Personal Workspace with Voice Assistant, Global Shield & Remote Desktop."
+                                                "HELIX by TC Private Limited — Six-Agent Personal Workspace with Voice Assistant, Global Shield & Remote Desktop."
                                             )
                                         }
                                         context.startActivity(Intent.createChooser(shareIntent, "Share HELIX"))
