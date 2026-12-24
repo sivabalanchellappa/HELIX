@@ -148,7 +148,7 @@ import com.tcprivatelimited.hitlerai.ui.screens.UserProfileAvatar
 import com.tcprivatelimited.hitlerai.ui.screens.VoiceAssistantScreen
 import com.tcprivatelimited.hitlerai.ui.screens.VoicePickerScreen
 import com.tcprivatelimited.hitlerai.ui.screens.WakeAmbientOverlay
-import com.tcprivatelimited.hitlerai.ui.theme.HitlerAiTheme
+import com.tcprivatelimited.hitlerai.ui.theme.HelixTheme
 import com.tcprivatelimited.hitlerai.ui.theme.LocalWorkspacePreset
 import com.tcprivatelimited.hitlerai.ui.theme.LogoCoral
 import com.tcprivatelimited.hitlerai.ui.theme.LogoViolet
@@ -503,7 +503,7 @@ fun WorkspaceShell(
         }
     }
 
-    HitlerAiTheme(backgroundPreset = uiState.backgroundPreset) {
+    HelixTheme(backgroundPreset = uiState.backgroundPreset) {
         val preset = uiState.backgroundPreset
         val allConversations = (conversationsState as? DataUiState.Success)?.data.orEmpty()
         val filteredConversations = remember(allConversations, uiState.drawerSearchQuery) {
