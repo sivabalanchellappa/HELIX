@@ -501,7 +501,32 @@ class WorkspaceViewModel(
     }
 
     fun onAgentCalledByVoice(agentName: String) {
-        val specialist = WorkspaceCatalog.specialistByName(agentName) ?: return
+        val specialist = WorkspaceCatalog.specialistByName(agentName)
+        if (specialist == null && agentName.equals("AgentX", ignoreCase = true)) {
+            _uiState.update { current ->
+                current.copy(
+                    destination = WorkspaceDestination.AGENTX,
+                    activeSpecialist = null,
+                    statusMessage = "AGENTX planner ready. What should the team accomplish?"
+                )
+            }
+            return
+        }
+        if (specialist == null && agentName.equals("Mobius", ignoreCase = true)) {
+            _uiState.update { current ->
+                current.copy(
+                    destination = if (current.destination == WorkspaceDestination.VOICE_ASSISTANT) {
+                        WorkspaceDestination.VOICE_ASSISTANT
+                    } else {
+                        WorkspaceDestination.CHAT
+                    },
+                    activeSpecialist = null,
+                    statusMessage = "Mobius is listening. How can I help you?"
+                )
+            }
+            return
+        }
+        if (specialist == null) return
         _uiState.update { current ->
             val targetDest = if (current.destination == WorkspaceDestination.VOICE_ASSISTANT) {
                 WorkspaceDestination.VOICE_ASSISTANT
