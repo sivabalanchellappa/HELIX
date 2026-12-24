@@ -204,7 +204,7 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Info,
-                        contentDescription = "About Hitler AI",
+                        contentDescription = "About HELIX",
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(22.dp)
                     )
@@ -371,13 +371,13 @@ fun SettingsScreen(
                                     onClick = {
                                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
-                                            putExtra(Intent.EXTRA_SUBJECT, "Hitler AI by TC Private Limited")
+                                            putExtra(Intent.EXTRA_SUBJECT, "HELIX by TC Private Limited")
                                             putExtra(
                                                 Intent.EXTRA_TEXT,
-                                                "Hitler AI by TC Private Limited — Five-AI Personal Workspace with Voice Assistant, Global Shield & Remote Desktop."
+                                                "HELIX by TC Private Limited — Five-AI Personal Workspace with Voice Assistant, Global Shield & Remote Desktop."
                                             )
                                         }
-                                        context.startActivity(Intent.createChooser(shareIntent, "Share Hitler AI"))
+                                        context.startActivity(Intent.createChooser(shareIntent, "Share HELIX"))
                                     },
                                     tag = "settings_row_sharing"
                                 )
