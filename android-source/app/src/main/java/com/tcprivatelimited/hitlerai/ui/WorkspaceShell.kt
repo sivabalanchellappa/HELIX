@@ -1917,7 +1917,7 @@ private fun QuickActionsBottomSheetContent(
 
         SheetActionRow(
             icon = Icons.Outlined.Psychology,
-            title = "Hitler AI Capability Engines · ${intelligenceTier.shortCode}",
+            title = "HELIX Capability Engines · ${intelligenceTier.shortCode}",
             subtitle = "${capabilityProfile.title} — Configure inside Plugins",
             onClick = onOpenCapabilityEngines
         )
