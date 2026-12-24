@@ -589,7 +589,7 @@ class WorkspaceViewModel(
         val rawText = (overrideText ?: _uiState.value.promptInput).trim()
         if (rawText.isEmpty()) return
 
-        // 1. Typing "Helix ..." activates the AI Council; 
+        // Typing "Helix ..." activates the AI Council.
         val helixPrefix = Regex("^(?:hey\\s+|ok\\s+|hi\\s+)?helix\\b[,.:!\\s]*", RegexOption.IGNORE_CASE)
         if (helixPrefix.containsMatchIn(rawText)) {
             val remainder = rawText.replaceFirst(helixPrefix, "").trim()
