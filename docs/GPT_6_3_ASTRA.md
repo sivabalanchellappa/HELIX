@@ -1,6 +1,6 @@
 # GPT-6.3 Astra provider
 
-HITLER AI can optionally route its existing chat, Five-AI Council, and AGENTX generation calls through OpenAI GPT-6.3 Astra. This is an additive provider adapter: it does not replace the existing personas, orchestration, Firebase authentication, local inference, or other provider integrations.
+Helix can optionally route its existing chat, Five-AI Council, and AGENTX generation calls through OpenAI GPT-6.3 Astra. This is an additive provider adapter: it does not replace the existing personas, orchestration, Firebase authentication, local inference, or other provider integrations.
 
 ## Enable
 
@@ -19,7 +19,7 @@ The API key must remain server-side. Never use a `VITE_` prefix, commit a real k
 
 ## Reasoning configuration
 
-Supported effort values are `low`, `medium`, `high`, `xhigh`, and `max`. The adapter defaults to `medium`; unsupported values safely fall back to `medium`. HITLER AI's existing Fast/Balanced/Deep modes and specialist personas remain intact; the Astra effort is configured independently through the server environment.
+Supported effort values are `low`, `medium`, `high`, `xhigh`, and `max`. The adapter defaults to `medium`; unsupported values safely fall back to `medium`. Helix's existing Fast/Balanced/Deep modes and specialist personas remain intact; the Astra effort is configured independently through the server environment.
 
 ## What this enables
 

@@ -1,6 +1,6 @@
 # Neuralese integration
 
-HITLER AI integrates two distinct Neuralese tracks:
+Helix integrates two distinct Neuralese tracks:
 
 1. **Neuralese programming language** — reference source lives in `neuralese/`. Install the compiler using the official Neuralese distribution, then run:
    ```sh
@@ -33,4 +33,4 @@ The endpoint requires `NEURALESE_ADAPTER_ID=shared-adapter-v1` on the server. It
 
 ## Runtime installation
 
-The Neuralese compiler is an optional host runtime dependency, not an npm dependency. Install it on a Linux host with a C compiler following the official Neuralese instructions. Vercel's serverless deployment may report the compiler as unavailable unless the binary is explicitly packaged in a supported runtime. The rest of HITLER AI continues to work without it.
+The Neuralese compiler is an optional host runtime dependency, not an npm dependency. Install it on a Linux host with a C compiler following the official Neuralese instructions. Vercel's serverless deployment may report the compiler as unavailable unless the binary is explicitly packaged in a supported runtime. The rest of Helix continues to work without it.

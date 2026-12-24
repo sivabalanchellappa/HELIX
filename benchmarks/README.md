@@ -1,4 +1,4 @@
-# HITLER AI benchmark lab
+# Helix benchmark lab
 
 This repository does not claim a benchmark score until a benchmark's official harness has been run and its output retained. Third-party benchmarks can have licenses, hidden test sets, provider-specific settings, and version changes. Use their official task packages and reporting rules; do not infer results from a chat demo.
 

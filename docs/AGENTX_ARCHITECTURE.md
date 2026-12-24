@@ -1,8 +1,8 @@
-# HITLER AI — AGENTX Architecture
+# Helix — AGENTX Architecture
 
 ## Purpose
 
-AGENTX is the supervised multi-agent execution layer inside HITLER AI. The application name, Five-AI Council and established specialist identities remain unchanged. AGENTX adds structured task planning, specialist delegation, resumable stage execution and Supervisor quality review.
+AGENTX is the supervised multi-agent execution layer inside Helix. The application name, Five-AI Council and established specialist identities remain unchanged. AGENTX adds structured task planning, specialist delegation, resumable stage execution and Supervisor quality review.
 
 ## Architecture
 

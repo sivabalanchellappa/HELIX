@@ -1,6 +1,6 @@
 # Desktop apps (Windows, macOS, Linux)
 
-This repository now includes an Electron desktop shell. It opens the deployed Hitler AI web workspace in a native desktop window and uses the same Firebase Authentication, Firestore and Cloud Run backend as the browser app. It does not bundle private API keys or a local copy of the AI backend.
+This repository now includes an Electron desktop shell. It opens the deployed Helix web workspace in a native desktop window and uses the same Firebase Authentication, Firestore and Cloud Run backend as the browser app. It does not bundle private API keys or a local copy of the AI backend.
 
 ## Before packaging
 

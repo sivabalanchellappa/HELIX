@@ -1,4 +1,4 @@
-# HITLER AI — Android phone-hosted AI server
+# Helix — Android phone-hosted AI server
 
 This guide runs the local Qwen model and the existing Node/Express API on an Android phone using Termux. The Vercel web UI remains a client. The phone must be online and awake to serve remote inference.
 
@@ -31,7 +31,7 @@ Grant storage permission when Android asks. Keep the model under Termux's privat
 
 ```bash
 pkg install -y git
-git clone --branch feature/skydive-voice-vision https://github.com/sivabalanchellappa/HITLER-AI.git ~/HITLER-AI
+git clone --branch feature/skydive-voice-vision https://github.com/sivabalanchellappa/HELIX.git ~/HITLER-AI
 cd ~/HITLER-AI
 bash scripts/mobile-ai/setup-termux.sh
 ```
@@ -72,7 +72,7 @@ chmod 600 ~/.config/hitler-ai/firebase-service-account.json
 
 Replace the source filename with the exact downloaded filename. Do not paste the JSON into chat, do not commit it, and do not put it in the Vite `VITE_*` environment. If the key is ever exposed, revoke it immediately in Google Cloud IAM.
 
-## 4. Start the HITLER AI API on the phone
+## 4. Start the Helix API on the phone
 
 Install the Node dependencies once and then start all three services in one managed tmux session:
 
@@ -150,7 +150,7 @@ This ingress exposes only API paths, not the llama.cpp port or the model's own w
 
 ## 6. Point the Vercel frontend at your phone
 
-In the Vercel project that builds the HITLER AI frontend:
+In the Vercel project that builds the Helix frontend:
 
 1. Open Settings → Environment Variables.
 2. Add `VITE_API_BASE_URL` with the full stable origin, for example `https://ai-api.YOUR-DOMAIN` (no trailing slash).
@@ -172,7 +172,7 @@ If your actual production hostname differs, use that exact hostname. Restart the
 - Keep the phone ventilated; avoid running the model while charging in direct sunlight.
 - Prefer stable Wi-Fi and a charger. Android may still stop background processes under memory or thermal pressure.
 - Keep the model and API in separate Termux sessions or use `tmux`; do not close the sessions while serving.
-- The server is not highly available: phone reboot, battery depletion, network loss or OS process termination will take HITLER AI offline.
+- The server is not highly available: phone reboot, battery depletion, network loss or OS process termination will take Helix offline.
 
 ## 8. Smoke tests
 
@@ -182,7 +182,7 @@ With model, API and tunnel running:
 curl https://ai-api.YOUR-DOMAIN/api/health
 ```
 
-Then sign in to the Vercel HITLER AI UI and send a short test prompt. Test AGENTX planning next. If the browser reports a CORS error, correct `CLIENT_ORIGIN` and restart the API. If the API returns 401, check the Firebase Admin credential path and confirm the browser is sending its Firebase ID token.
+Then sign in to the Vercel Helix UI and send a short test prompt. Test AGENTX planning next. If the browser reports a CORS error, correct `CLIENT_ORIGIN` and restart the API. If the API returns 401, check the Firebase Admin credential path and confirm the browser is sending its Firebase ID token.
 
 ## Security and limitations
 
