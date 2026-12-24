@@ -155,6 +155,25 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible({ timeout: 15000 });
   });
 
+  test('mobile drawer overlays the fixed composer and hides the local skill row', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-chromium', 'Mobile drawer assertions run in the Pixel 7 project.');
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    const sidebar = page.locator('.sidebar');
+    await expect(sidebar).toHaveClass(/open/);
+    await expect(page.locator('.composer-profile')).toHaveCount(0);
+    await expect(page.getByText('LOCAL SKILL', { exact: true })).toHaveCount(0);
+    const layout = await page.evaluate(() => {
+      const drawer = document.querySelector('.sidebar');
+      const composer = document.querySelector('.composer-zone');
+      const drawerStyle = getComputedStyle(drawer);
+      const composerStyle = getComputedStyle(composer);
+      return { drawerWidth: drawer.getBoundingClientRect().width, viewportWidth: document.documentElement.clientWidth, drawerZ: Number(drawerStyle.zIndex), composerZ: Number(composerStyle.zIndex), drawerLeft: drawer.getBoundingClientRect().left };
+    });
+    expect(layout.drawerWidth).toBeLessThanOrEqual(Math.min(300, layout.viewportWidth - 48));
+    expect(layout.drawerLeft).toBeGreaterThanOrEqual(-1);
+    expect(layout.drawerZ).toBeGreaterThan(layout.composerZ);
+  });
+
   test('mobile layout has no horizontal overflow', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile-chromium', 'Mobile viewport assertion runs in the Pixel 7 project.');
     const dimensions = await page.evaluate(() => ({
