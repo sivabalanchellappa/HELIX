@@ -3,7 +3,7 @@ const path = require('node:path');
 const native = require('./native-control.cjs');
 const freefall = require('./freefall-mcp.cjs');
 
-const DEFAULT_APP_URL = 'https://hitler-ai.vercel.app';
+const DEFAULT_APP_URL = 'https://helix-git-main-sivabalanchellappa.vercel.app';
 let mainWindow;
 let trustedOrigin;
 
