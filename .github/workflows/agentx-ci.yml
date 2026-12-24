@@ -6,9 +6,11 @@ on:
       - feature/agentx-multi-agent-workspace
       - feat/helix-mobius-sidebar-wakewords
       - feature/gpt-6-3-astra-engine
+      - main
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   web-and-api:
