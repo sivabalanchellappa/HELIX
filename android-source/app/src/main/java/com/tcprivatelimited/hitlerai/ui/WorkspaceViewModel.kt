@@ -1019,7 +1019,7 @@ class WorkspaceViewModel(
                 statusMessage = if (config.isUsingCustomKey) {
                     "${config.agentName} connected to ${config.provider.displayName}."
                 } else {
-                    "${config.agentName} set to built-in Hitler AI Neural Core."
+                    "${config.agentName} set to built-in HELIX Neural Core."
                 }
             )
         }
