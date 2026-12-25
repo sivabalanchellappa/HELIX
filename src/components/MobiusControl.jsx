@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {Mic,MicOff,LoaderCircle} from 'lucide-react';
+import {Mic,MicOff} from 'lucide-react';
 import {apiUrl} from '../lib/apiBase';
 import './MobiusCursor.css';
 
@@ -155,13 +155,13 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   };
  },[stop]);
 
- return <main className="mobius-cursor-view" aria-label="Mobius voice cursor">
+ return <section className="mobius-cursor-view" aria-label="Mobius voice cursor">
   <div className="mobius-wordmark"><span>HELIX / AMBIENT INTELLIGENCE</span><h1>MOBIUS</h1></div>
   <div className={`mobius-cursor-stage ${listening?'listening':''} ${speaking?'speaking':''} ${busy?'thinking':''}`}>
    <div className="mobius-orbit orbit-a"/><div className="mobius-orbit orbit-b"/><div className="mobius-orbit orbit-c"/>
    <button type="button" className="mobius-cursor-button" onClick={toggle} aria-label={listening?'Stop Mobius listening':'Start Mobius listening'} aria-pressed={listening} disabled={busy}>
     <span className="mobius-cursor-glow"/>
-    {busy?<LoaderCircle className="mobius-cursor-icon mobius-spin" size={76}/>:listening||speaking?<Mic className="mobius-cursor-icon" size={76}/>:<svg className="mobius-pointer-icon" viewBox="0 0 180 180" role="img" aria-label="Mobius cursor pointer"><path d="M43 28c-5-2-10 2-9 8l22 112c1 7 10 9 14 3l21-34 38-17c7-3 6-13-1-16L43 28Z" fill="#071629" stroke="#b6efff" strokeWidth="4" strokeLinejoin="round"/><path d="m65 54 49 28-27 12-14 23-8-63Z" fill="#102c48"/></svg>}
+    <svg className="mobius-pointer-icon" viewBox="0 0 180 180" role="img" aria-label="Mobius cursor pointer"><path d="M43 28c-5-2-10 2-9 8l22 112c1 7 10 9 14 3l21-34 38-17c7-3 6-13-1-16L43 28Z" fill="#071629" stroke="#b6efff" strokeWidth="4" strokeLinejoin="round"/><path d="m65 54 49 28-27 12-14 23-8-63Z" fill="#102c48"/></svg>
    </button>
    <div className="mobius-live-status"><i/>{busy?'THINKING':speaking?'SPEAKING':listening?'LISTENING':status}</div>
    <p className="mobius-guidance">{busy?'Working through your request…':speaking?'Mobius is replying.':listening?'I’m listening. Tell me what you want to accomplish.':'Tap the cursor to speak'}</p>
@@ -174,5 +174,5 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    <button type="button" onClick={toggle} aria-label={listening?'Stop listening':'Start listening'}>{listening?<MicOff size={16}/>:<Mic size={16}/>}<span>{listening?'Stop':'Speak'}</span></button>
    <span>Voice commands are processed through your signed-in HELIX AgentX.</span>
   </div>
- </main>;
+ </section>;
 }
