@@ -281,6 +281,20 @@ test.describe('authenticated workspace', () => {
     }
   });
 
+  test('AgentX Remote Desktop opens its own Freefall workspace', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') {
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await expect(page.locator('.sidebar')).toHaveClass(/open/);
+      await page.locator('.sidebar.open').getByRole('button', { name: 'AGENTX', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
+    }
+    await page.getByRole('button', { name: /Remote Desktop/ }).click();
+    await expect(page.getByRole('heading', { name: 'Remote Desktop', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Voice, screen & desktop agent' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toHaveCount(0);
+  });
+
   test('temporary chat can be opened', async ({ page }) => {
     await page.getByRole('button', { name: 'Start temporary chat' }).click();
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
