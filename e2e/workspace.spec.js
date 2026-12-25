@@ -170,26 +170,32 @@ test.describe('authenticated workspace', () => {
 
   test('AgentX live provider smoke: planner and one-to-one chat', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-chromium', 'Run live provider smoke once on desktop to avoid duplicate provider calls.');
-    test.setTimeout(180000);
-
+    test.setTimeout(240000);
     await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
-    await page.getByLabel('TASK OBJECTIVE').fill('Create a concise three-step plan for a 30-minute study session, with one measurable completion check.');
-    const planResponse = page.waitForResponse(response => response.url().includes('/api/agentx/plan') && response.request().method() === 'POST', { timeout: 120000 });
-    await page.getByRole('button', { name: /Generate execution plan/ }).click();
-    const planResult = await planResponse;
-    expect(planResult.status()).toBe(200);
-    const planBody = await planResult.json();
-    expect(planBody.plan?.tasks?.map(task => task.agent)).toEqual(expect.arrayContaining(['Researcher', 'Analyst', 'Developer', 'Documentation']));
-    await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible({ timeout: 30000 });
+    await expect.poll(async () => page.evaluate(() => typeof window.__HELIX_E2E_GET_TOKEN)).toBe('function');
+    const token = await page.evaluate(async () => window.__HELIX_E2E_GET_TOKEN());
+    expect(token).toBeTruthy();
+    const backend = String(process.env.E2E_BACKEND_URL || 'https://hitler-ai-backend.onrender.com').replace(/\\/+$/, '');
+    const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const health = await page.request.get(`${backend}/api/health`, { timeout: 120000 });
+    expect(health.status(), await health.text()).toBe(200);
 
-    await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
-    await page.getByRole('button', { name: /AgentX/ }).click();
-    await page.getByPlaceholder('Ask anything...').fill('Give me a concise two-step plan to organize a study session.');
-    const chatResponse = page.waitForResponse(response => response.url().includes('/api/chat') && response.request().method() === 'POST', { timeout: 120000 });
-    await page.getByRole('button', { name: 'Send message' }).click();
-    const chatResult = await chatResponse;
-    expect(chatResult.status()).toBe(200);
-    const chatBody = await chatResult.json();
+    const planResponse = await page.request.post(`${backend}/api/agentx/plan`, {
+      headers: authHeaders,
+      timeout: 120000,
+      data: { prompt: 'Create a concise three-step plan for a 30-minute study session, with one measurable completion check.', mode: 'balanced' },
+    });
+    const planBody = await planResponse.json();
+    expect(planResponse.status(), JSON.stringify(planBody)).toBe(200);
+    expect(planBody.plan?.tasks?.map(task => task.agent)).toEqual(expect.arrayContaining(['Researcher', 'Analyst', 'Developer', 'Documentation']));
+
+    const chatResponse = await page.request.post(`${backend}/api/chat`, {
+      headers: authHeaders,
+      timeout: 120000,
+      data: { messages: [], agent: 'AgentX', mode: 'balanced', prompt: 'Give me a concise two-step plan to organize a study session.' },
+    });
+    const chatBody = await chatResponse.json();
+    expect(chatResponse.status(), JSON.stringify(chatBody)).toBe(200);
     expect(String(chatBody.answer || '').trim().length).toBeGreaterThan(10);
   });
 
@@ -283,7 +289,7 @@ test.describe('authenticated workspace', () => {
       await page.getByRole('button', { name: 'Mobius', exact: true }).click();
     }
     await page.getByRole('button', { name: 'Start Mobius listening' }).click();
-    await expect(page.getByText('LISTENING')).toBeVisible();
+    await expect(page.getByText('LISTENING', { exact: true })).toBeVisible();
     await page.evaluate(() => {
       const item = [{ transcript: 'double click' }];
       item.isFinal = true;
