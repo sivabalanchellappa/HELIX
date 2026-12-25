@@ -284,14 +284,13 @@ export async function chat({messages,agent='Head',mode='balanced',prompt,onRunti
   return generate(`${personas[agent] || personas.Head}\n${modes[mode] || modes.balanced}\nBe transparent about uncertainty. Never claim to have performed external actions that you did not perform.`,history,undefined,onRuntime);
 }
 export async function council(prompt,mode='deep') {
-  const names=['Vision','Ultron','Jarvis','Friday','Edith'];
-  const providerPool=providerChain('multi-agent council', [{role:'user',content:prompt}]);
-  // A single mobile-hosted model should not receive five simultaneous generations.
-  // Sequential turns avoid memory spikes, thermal throttling and request contention.
+  const names=['Ultron','Vision','Jarvis','Friday','Edith','AgentX'];
+  const providerPool=providerChain('six-specialist HELIX council', [{role:'user',content:prompt}]);
+  // Run sequentially to protect a single mobile-hosted Qwen instance from concurrent memory spikes.
   const turns=[];
   for (let index=0; index<names.length; index++) {
     const name=names[index];
-    const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective in 3-5 concise bullets.`;
+    const system=`${personas[name]}\n${modes[mode] || modes.deep}\nGive a distinct specialist perspective with one clear recommendation, supporting reasons, risks, and one practical next step. Do not repeat another specialist's likely role.`;
     const input=[{role:'user',content:prompt}];
     const preferred=providerPool.length?providerPool[index % providerPool.length]:undefined;
     let answer;
@@ -299,10 +298,10 @@ export async function council(prompt,mode='deep') {
     catch { answer=await generate(system,input); }
     turns.push({name,provider:preferred || (process.env.AI_PROVIDER || 'auto'),answer});
   }
-  const synthesis=await generate(`${personas.Head}\nSynthesize the five specialist perspectives into a single executive answer. Identify consensus, disagreements, risks, and a prioritized action plan.`,[
+  const synthesis=await generate(`${personas.Head}\nAs Head of Council, review all six specialist perspectives. Produce exactly five distinct, prioritized suggestions, then state consensus, disagreements, risks, and the first recommended action.`,[
     {role:'user',content:`User request: ${prompt}\n\nSpecialist perspectives:\n${turns.map(t=>`## ${t.name}\n${t.answer}`).join('\n\n')}`}
   ]);
-  return {turns,synthesis};
+  return {head:'Helix',turns,synthesis};
 }
 const AGENTX_STAGES = [
   { id: 'research', agent: 'Researcher', title: 'Research and evidence', description: 'Collect relevant information from the user brief and available context. Separate known facts, assumptions, and open questions.', dependsOn: [] },
@@ -327,7 +326,7 @@ export async function planAgentX({ prompt, mode = 'deep' }) {
   const objective = String(prompt || '').trim().slice(0, 4000);
   if (!objective) throw Object.assign(new Error('A task objective is required.'), { status: 400 });
   const system = [
-    'You are the Planner agent inside HITLER AI AGENTX, a supervised multi-agent task orchestration system.',
+    'You are the Planner agent inside HELIX AGENTX, a supervised multi-agent task orchestration system.',
     'Create a concise, executable plan for a human-approved workflow. Return JSON only with keys: title, successCriteria (array), risks (array), tasks (array).',
     'Each task must have agent, title, description. Use exactly these specialist stages in this sequence: Researcher, Analyst, Developer, Documentation.',
     'Do not claim external web research, tool access, code execution, file changes, deployments, or other side effects. Research can use only provided context and model knowledge.',
