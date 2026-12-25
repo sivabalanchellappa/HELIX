@@ -29,7 +29,7 @@ async function postJsonWithEdgeRetry(page, url, options, attempts = 3) {
 }
 
 test('CI is configured for authenticated browser coverage', async () => {
-  if (process.env.CI && process.env.GITHUB_EVENT_NAME !== 'pull_request') expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
+  if (process.env.CI) expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
 });
 
 test('public login screen renders and is usable', async ({ page }) => {
@@ -51,7 +51,6 @@ test('public API health endpoint responds', async ({ request }) => {
 });
 
 test.describe('authenticated workspace', () => {
-  test.skip(!hasCredentials, 'Authenticated checks require E2E_EMAIL and E2E_PASSWORD GitHub Actions secrets.');
 
   test.beforeEach(async ({ page }, testInfo) => {
     await page.goto('/');
