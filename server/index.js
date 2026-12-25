@@ -97,7 +97,7 @@ function providerStatus() {
 
 app.get('/api/health', (_req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ ok: true, service: 'hitler-ai-api', version: process.env.npm_package_version || '1.0.0' });
+  res.json({ ok: true, service: 'helix-api', version: process.env.npm_package_version || '1.0.0' });
 });
 app.get('/api/ai/status', (_req, res) => {
   res.set('Cache-Control', 'no-store');
