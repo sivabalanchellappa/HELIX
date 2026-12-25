@@ -28,5 +28,9 @@ services:
         value: https://helix-ai.vercel.app
       - key: OPENAI_API_KEY
         sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: NVIDIA_MODEL
+        value: nvidia/nemotron-3.5-lightning-30b-a3b
       - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false
