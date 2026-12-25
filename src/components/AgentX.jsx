@@ -62,17 +62,20 @@ export default function AgentX({ user, getAuthToken, notify, onNavigate = () => 
 
 
   const persist = useCallback(async nextTask => {
-    setTasks(current => [nextTask, ...current.filter(task => task.id !== nextTask.id)].slice(0, 30));
-    try { localStorage.setItem(localKey(user?.uid), JSON.stringify([nextTask, ...tasks.filter(task => task.id !== nextTask.id)].slice(0, 30))); } catch {}
-    // Render and activate the plan from local state immediately. Firestore is a
-    // background sync; waiting for its network round-trip can leave the planner
-    // stuck on the empty state even after the plan API has returned successfully.
+    // Keep local persistence based on the latest state, not the render closure
+    // captured when a multi-stage workflow started.
+    setTasks(current => {
+      const merged = [nextTask, ...current.filter(task => task.id !== nextTask.id)].slice(0, 30);
+      try { localStorage.setItem(localKey(user?.uid), JSON.stringify(merged)); } catch {}
+      return merged;
+    });
+    // Firestore is a background sync; never block the visible planner on it.
     if (user?.uid) {
       void saveAgentTask(user.uid, nextTask).catch(error => {
         notify?.('Cloud sync issue: ' + error.message);
       });
     }
-  }, [tasks, user?.uid, notify]);
+  }, [user?.uid, notify]);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,6 +128,9 @@ export default function AgentX({ user, getAuthToken, notify, onNavigate = () => 
       const response = await callAgentX('/api/agentx/plan', { prompt: objective.trim(), mode }, getAuthToken);
       const now = Date.now();
       const plan = response.plan;
+      if (!plan || typeof plan !== 'object' || !Array.isArray(plan.tasks)) {
+        throw new Error('AGENTX returned an incomplete execution plan. Please retry; no workflow was started.');
+      }
       const task = {
         id: globalThis.crypto?.randomUUID?.() || ('task-' + now),
         title: plan.title || objective.trim().slice(0, 60),
