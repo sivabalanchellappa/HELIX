@@ -6,6 +6,75 @@ HITLER AI separates **application authentication** from **model inference**.
 - `HITLERAI_API_KEY` is reserved for future server-to-server integrations. It is not an LLM credential and must never be placed in browser/mobile code.
 - An inference provider supplies the actual model computation. No custom app key can replace that requirement.
 
+## HELIX cloud-first provider routing
+
+For the production Render backend, set `AI_PROVIDER=auto`. The automatic route is deliberately ordered:
+
+1. **NVIDIA NIM** — primary inference provider.
+2. **Google Gemini** — first cloud fallback.
+3. **OpenAI** — second cloud fallback.
+4. **Phone-hosted Qwen via llama.cpp** — final fallback when the cloud providers are unavailable.
+
+Only configured providers are attempted. The router records the provider that actually answered. Per-request specialist overrides remain strict and do not silently change provider.
+
+### Configure Render
+
+In the Render service dashboard, open **Environment** and set these server-side values:
+
+```dotenv
+AI_PROVIDER=auto
+NVIDIA_API_KEY=<your NVIDIA NIM key>
+NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
+NVIDIA_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b
+GEMINI_API_KEY=<your Google AI Studio key>
+GEMINI_MODEL=gemini-2.5-flash
+OPENAI_API_KEY=<your OpenAI key>
+OPENAI_MODEL=<a model enabled for your OpenAI account>
+OLLAMA_BASE_URL=https://<your-phone-tunnel-hostname>/v1
+OLLAMA_MODEL=<exact model ID returned by the phone /v1/models endpoint>
+OLLAMA_API_KEY=<the llama.cpp server API key>
+AI_REQUEST_TIMEOUT_MS=90000
+```
+
+Do not paste keys into GitHub, chat, `VITE_*` variables, Android resources, or frontend code. Add them directly to Render's secret environment fields. Keep the NVIDIA, Gemini and OpenAI keys server-side.
+
+The Qwen endpoint must be reachable from Render over HTTPS, and the phone's llama.cpp server and authenticated Cloudflare tunnel must both be running. Do not use `127.0.0.1` or `localhost` in Render: those addresses refer to the Render container, not the phone.
+
+### Check the phone-hosted Qwen server
+
+On the phone in Termux, verify the local server first:
+
+```bash
+curl -i http://127.0.0.1:8080/health
+curl -sS http://127.0.0.1:8080/v1/models
+```
+
+Then verify the tunnel using the actual tunnel hostname and API key:
+
+```bash
+curl -i -H "Authorization: Bearer $OLLAMA_API_KEY" \
+  https://<your-phone-tunnel-hostname>/v1/models
+```
+
+The model ID in Render must match the `id`/model name returned by `/v1/models` exactly. Keep the key private.
+
+### Fix the frontend "Failed to fetch" error
+
+The browser must call the deployed HELIX backend, not the phone's localhost. In Vercel → Project → Settings → Environment Variables, set:
+
+```dotenv
+VITE_API_BASE_URL=https://<your-render-service-hostname>
+```
+
+Use the actual Render service URL shown in your Render dashboard (the existing service has previously been identified as `hitler-ai-backend`). Apply it to the production environment and redeploy the frontend. Also ensure Render's `CLIENT_ORIGIN` includes the exact deployed Vercel origin, with no path or trailing slash.
+
+Test these separately:
+- `GET https://<render-host>/api/health` should return `{"ok":true,...}`.
+- `GET https://<render-host>/api/ai/status` should report the configured provider.
+- A signed-in chat request should return an answer and runtime metadata showing the actual provider used.
+
+A successful health response proves the API process is reachable; it does not prove provider credentials or live inference work. A successful mocked test also does not replace a real authenticated NVIDIA request.
+
 ## Recommended for mobile + Vercel: OpenRouter
 
 1. Create an account at [OpenRouter](https://openrouter.ai/) from your phone browser.
