@@ -47,7 +47,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   utterance.rate=1;
   utterance.pitch=1;
   const voices=window.speechSynthesis.getVoices();
-  utterance.voice=voices.find(v=>v.lang?.toLowerCase().startsWith('en')&&/female|samantha|zira|aria|jenny|google.*female/i.test(v.name))||voices.find(v=>v.lang?.toLowerCase().startsWith('en'))||null;
+  utterance.voice=voices.find(v=>v.lang?.toLowerCase().startsWith('en')&&/male|daniel|david|guy|mark|alex|google.*male/i.test(v.name))||voices.find(v=>v.lang?.toLowerCase().startsWith('en'))||null;
   utterance.onstart=()=>{setSpeaking(true);setStatus('SPEAKING')};
   utterance.onend=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY')};
   utterance.onerror=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY')};
