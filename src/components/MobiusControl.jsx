@@ -61,6 +61,37 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   if(/^(stop listening|stop mobius|stop)$/i.test(q)){
    stop();setReply('Listening has stopped. Tap the cursor whenever you are ready.');processingRef.current=false;return;
   }
+  const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
+  let desktopAction=null;
+  let desktopAnswer='';
+  if(q==='click'||q==='left click'){desktopAction=()=>desktop?.click?.('left',1);desktopAnswer='Clicked once.'}
+  else if(q==='double click'||q==='double-click'){desktopAction=()=>desktop?.click?.('left',2);desktopAnswer='Double-click completed.'}
+  else if(q==='right click'){desktopAction=()=>desktop?.click?.('right',1);desktopAnswer='Right-click completed.'}
+  else if(q==='scroll up'){desktopAction=()=>desktop?.scroll?.(600);desktopAnswer='Scrolled up.'}
+  else if(q==='scroll down'){desktopAction=()=>desktop?.scroll?.(-600);desktopAnswer='Scrolled down.'}
+  else if(q==='move cursor to center'||q==='move pointer to center'){desktopAction=()=>desktop?.movePointer?.(.5,.5);desktopAnswer='Moved the pointer to the center of the screen.'}
+  else if(q==='move cursor to top left'||q==='move pointer to top left'){desktopAction=()=>desktop?.movePointer?.(.05,.05);desktopAnswer='Moved the pointer to the top-left corner.'}
+  else if(q==='move cursor to bottom right'||q==='move pointer to bottom right'){desktopAction=()=>desktop?.movePointer?.(.95,.95);desktopAnswer='Moved the pointer to the bottom-right corner.'}
+  else {
+   const point=q.match(/^(?:move|put) (?:the )?(?:cursor|pointer) to (\\d{1,3})\\s*%?,\\s*(\\d{1,3})\\s*%?$/);
+   if(point){const x=Math.max(0,Math.min(100,Number(point[1])))/100;const y=Math.max(0,Math.min(100,Number(point[2])))/100;desktopAction=()=>desktop?.movePointer?.(x,y);desktopAnswer=`Moved the pointer to ${Math.round(x*100)}%, ${Math.round(y*100)}%.`}
+   const key=q.match(/^press (enter|escape|tab|space|backspace|delete|home|end|page up|page down|up|down|left|right)$/);
+   if(!desktopAction&&key){const aliases={'escape':'ESC','page up':'PAGEUP','page down':'PAGEDOWN'};const code=aliases[key[1]]||key[1].toUpperCase();desktopAction=()=>desktop?.pressKey?.(code);desktopAnswer=`Pressed ${key[1]}.`}
+  }
+  if(q==='close active window'||q==='close the active window'){desktopAction=()=>desktop?.closeActiveWindow?.();desktopAnswer='The active-window close request was sent to the desktop confirmation dialog.'}
+  if(desktopAction){
+   setBusy(true);busyRef.current=true;setStatus('EXECUTING');
+   try{
+    if(!desktop?.available)throw new Error('Computer control is available only in the HELIX Windows desktop app.');
+    const result=await desktopAction();
+    const answer=result?.cancelled?'The desktop action was cancelled.':desktopAnswer;
+    setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+   }catch(error){
+    const message=error.message||'The desktop action could not be completed.';
+    setReply(message);setStatus('ERROR');processingRef.current=false;if(fromVoice)speak(message);
+   }finally{busyRef.current=false;setBusy(false);if(!fromVoice&&listeningRef.current)restart()}
+   return;
+  }
   const destinations=[['work studio','Work Studio'],['discover','Discover'],['remote desktop','Remote Desktop'],['global shield','Global Shield'],['agentx','AGENTX']];
   const destination=destinations.find(([phrase])=>q===`open ${phrase}`||q===`go to ${phrase}`);
   if(destination){
