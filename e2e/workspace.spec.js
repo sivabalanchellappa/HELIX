@@ -53,7 +53,7 @@ test.describe('authenticated workspace', () => {
         await page.getByRole('button', { name: 'Open navigation' }).click();
       }
       await page.getByRole('button', { name: module, exact: true }).click();
-      if (module === 'Mobius') await expect(page.getByRole('heading', { name: /MOBIUS CONTROL/i })).toBeVisible();
+      if (module === 'Mobius') await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
       else await expect(page.getByRole('heading', { name: module, exact: true })).toBeVisible();
     }
   });
