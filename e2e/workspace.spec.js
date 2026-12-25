@@ -54,7 +54,9 @@ test.describe('authenticated workspace', () => {
         await page.getByRole('button', { name: 'Open navigation' }).click();
         const drawer = page.locator('.sidebar');
         await expect(drawer).toHaveClass(/open/);
-        navigationTarget = drawer.getByRole('button', { name: module, exact: true });
+        await page.waitForTimeout(350);
+        navigationTarget = page.locator('.sidebar.open').getByRole('button', { name: module, exact: true });
+        await expect(navigationTarget).toBeVisible();
       }
       await navigationTarget.click();
       if (module === 'Mobius') await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
@@ -177,7 +179,12 @@ test.describe('authenticated workspace', () => {
     expect(token).toBeTruthy();
     const backend = String(process.env.E2E_BACKEND_URL || 'https://hitler-ai-backend.onrender.com').replace(/\/+$/, '');
     const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-    const health = await page.request.get(`${backend}/api/health`, { timeout: 120000 });
+    let health;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      health = await page.request.get(`${backend}/api/health`, { timeout: 15000 });
+      if (health.status() === 200) break;
+      await page.waitForTimeout(5000);
+    }
     expect(health.status(), await health.text()).toBe(200);
 
     const planResponse = await page.request.post(`${backend}/api/agentx/plan`, {
