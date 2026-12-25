@@ -1,6 +1,7 @@
 package com.tcprivatelimited.hitlerai.voice
 
 import com.tcprivatelimited.hitlerai.data.model.MobilePluginId
+import com.tcprivatelimited.hitlerai.data.model.WorkspaceCatalog
 import com.tcprivatelimited.hitlerai.plugins.DeviceControlAction
 import com.tcprivatelimited.hitlerai.plugins.MobilePluginController
 import org.junit.Assert.assertEquals
@@ -41,6 +42,14 @@ class WakeWordDetectorTest {
         assertNotNull(inline)
         assertEquals("Mobius", inline!!.agentName)
         assertEquals("swipe up", inline.inlineCommand)
+    }
+
+    @Test
+    fun agentXAndMobiusHaveDedicatedVoiceProfiles() {
+        assertTrue(WorkspaceCatalog.voiceAgentKeys.contains("AgentX"))
+        assertTrue(WorkspaceCatalog.voiceAgentKeys.contains("Mobius"))
+        assertEquals("breeze", WorkspaceCatalog.defaultVoicePresetIdForAgent("AgentX"))
+        assertEquals("vale", WorkspaceCatalog.defaultVoicePresetIdForAgent("Mobius"))
     }
 
     @Test
