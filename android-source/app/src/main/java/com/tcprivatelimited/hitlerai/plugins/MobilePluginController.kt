@@ -393,7 +393,7 @@ object MobilePluginController {
                     deviceAction = DeviceControlAction.SET_ALARM,
                     intArg1 = hour.coerceIn(0, 23),
                     intArg2 = minute.coerceIn(0, 59),
-                    query = "Hitler AI Alarm"
+                    query = "HELIX Alarm"
                 )
             }
             return MobilePluginCommand(deviceAction = DeviceControlAction.OPEN_CLOCK)
@@ -554,7 +554,7 @@ object MobilePluginController {
     private fun runMobiusAction(action: String, confirmation: String): PluginExecutionResult {
         val ok = MobiusAccessibilityService.execute(action)
         return if (ok) PluginExecutionResult(true, confirmation, confirmation)
-        else PluginExecutionResult(false, "Enable HITLER AI Mobius in Android Settings → Accessibility first.", "Please enable Mobius device control in Android Accessibility settings first, Boss.")
+        else PluginExecutionResult(false, "Enable HELIX Mobius in Android Settings → Accessibility first.", "Please enable Mobius device control in Android Accessibility settings first, Boss.")
     }
 
     private fun launchDialer(context: Context, target: String?): PluginExecutionResult {
@@ -654,7 +654,7 @@ object MobilePluginController {
         val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
             putExtra(AlarmClock.EXTRA_HOUR, hour)
             putExtra(AlarmClock.EXTRA_MINUTES, minute)
-            putExtra(AlarmClock.EXTRA_MESSAGE, label ?: "Hitler AI Alarm")
+            putExtra(AlarmClock.EXTRA_MESSAGE, label ?: "HELIX Alarm")
             putExtra(AlarmClock.EXTRA_SKIP_UI, false)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -678,7 +678,7 @@ object MobilePluginController {
     private fun launchSetTimer(context: Context, seconds: Int, label: String?): PluginExecutionResult {
         val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
             putExtra(AlarmClock.EXTRA_LENGTH, seconds)
-            putExtra(AlarmClock.EXTRA_MESSAGE, label ?: "Hitler AI Timer")
+            putExtra(AlarmClock.EXTRA_MESSAGE, label ?: "HELIX Timer")
             putExtra(AlarmClock.EXTRA_SKIP_UI, false)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }

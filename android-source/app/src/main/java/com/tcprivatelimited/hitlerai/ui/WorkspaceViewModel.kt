@@ -156,6 +156,7 @@ class WorkspaceViewModel(
 
     private val currentUser = Firebase.auth.currentUser
     private val currentUserId = currentUser?.uid.orEmpty()
+    private var activeVoiceAgent: String = "Jarvis"
 
     private val _uiState = MutableStateFlow(
         WorkspaceUiState(
@@ -501,6 +502,7 @@ class WorkspaceViewModel(
     }
 
     fun onAgentCalledByVoice(agentName: String) {
+        activeVoiceAgent = agentName
         val specialist = WorkspaceCatalog.specialistByName(agentName)
         if (specialist == null && agentName.equals("AgentX", ignoreCase = true)) {
             _uiState.update { current ->
@@ -557,6 +559,7 @@ class WorkspaceViewModel(
     }
 
     fun submitWakeCommand(agentName: String, command: String) {
+        activeVoiceAgent = agentName
         val specialist = WorkspaceCatalog.specialistByName(agentName)
         _uiState.update { current ->
             val targetDest = if (current.destination == WorkspaceDestination.VOICE_ASSISTANT) {
@@ -667,7 +670,7 @@ class WorkspaceViewModel(
         // 3. Check Mobile Plugin Commands (Camera, Chrome, Google, Cloud, ChatGPT, Claude, Gemini, YouTube, CapCut)
         val pluginCmd = MobilePluginController.parseCommand(text, _uiState.value.enabledPluginIds)
         if (pluginCmd != null) {
-            dispatchPluginCommand(pluginCmd, speakingAgent = targetedSpecialist?.name ?: "Jarvis")
+            dispatchPluginCommand(pluginCmd, speakingAgent = targetedSpecialist?.name ?: activeVoiceAgent)
             if (!pluginCmd.shouldAlsoAskAi) {
                 _uiState.update { it.copy(promptInput = "") }
                 return
@@ -978,7 +981,7 @@ class WorkspaceViewModel(
 
     fun dispatchPluginCommand(
         command: MobilePluginCommand,
-        speakingAgent: String = _uiState.value.activeSpecialist?.name ?: "Jarvis"
+        speakingAgent: String = _uiState.value.activeSpecialist?.name ?: activeVoiceAgent
     ) {
         _uiState.update {
             it.copy(

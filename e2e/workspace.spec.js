@@ -49,12 +49,19 @@ test.describe('authenticated workspace', () => {
   test('all standard navigation modules open', async ({ page }, testInfo) => {
     const modules = ['AI Council', 'My AI Team', 'Projects', 'Library', 'Plugins', 'AGENTX', 'Mobius'];
     for (const module of modules) {
+      let navigationTarget = page.getByRole('button', { name: module, exact: true });
       if (testInfo.project.name === 'mobile-chromium') {
         await page.getByRole('button', { name: 'Open navigation' }).click();
+        const drawer = page.locator('.sidebar');
+        await expect(drawer).toHaveClass(/open/);
+        await page.waitForTimeout(350);
+        navigationTarget = page.locator('.sidebar.open').getByRole('button', { name: module, exact: true });
+        await expect(navigationTarget).toBeVisible();
       }
-      await page.getByRole('button', { name: module, exact: true }).click();
+      await navigationTarget.click();
       if (module === 'Mobius') await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
       else await expect(page.getByRole('heading', { name: module, exact: true })).toBeVisible();
+      if (testInfo.project.name === 'mobile-chromium') await expect(page.locator('.sidebar')).not.toHaveClass(/open/);
     }
   });
 
@@ -128,6 +135,23 @@ test.describe('authenticated workspace', () => {
     await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible({ timeout: 20000 });
     await expect(page.getByText('Automated AGENTX plan')).toBeVisible();
+
+    const executedAgents = [];
+    await page.route('**/api/agentx/agent', async route => {
+      const payload = route.request().postDataJSON();
+      executedAgents.push(payload.agent);
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ agent: payload.agent, output: payload.agent + ' deliverable verified by test.' }) });
+    });
+    await page.route('**/api/agentx/review', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ review: { score: 94, decision: 'approved', summary: 'All mocked deliverables satisfy the test objective.', issues: [], revisionTargets: [] } }),
+    }));
+    await page.getByRole('button', { name: /Approve plan & execute/ }).click();
+    await expect(page.getByText('Supervisor approved this workflow. Review the deliverables above before using them.')).toBeVisible({ timeout: 30000 });
+    expect(executedAgents).toEqual(['Researcher', 'Analyst', 'Developer', 'Documentation']);
+    for (const label of ['Researcher deliverable verified by test.', 'Analyst deliverable verified by test.', 'Developer deliverable verified by test.', 'Documentation deliverable verified by test.']) {
+      await expect(page.getByText(label)).toBeVisible();
+    }
   });
 
 
@@ -144,6 +168,42 @@ test.describe('authenticated workspace', () => {
     await page.getByRole('button', { name: 'Send message' }).click();
     await expect(page.getByText('Ultron specialist response.')).toBeVisible();
     expect(receivedAgent).toBe('Ultron');
+  });
+
+  test('AgentX live provider smoke: planner and one-to-one chat', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chromium', 'Run live provider smoke once on desktop to avoid duplicate provider calls.');
+    test.setTimeout(240000);
+    await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
+    await expect.poll(async () => page.evaluate(() => typeof window.__HELIX_E2E_GET_TOKEN)).toBe('function');
+    const token = await page.evaluate(async () => window.__HELIX_E2E_GET_TOKEN());
+    expect(token).toBeTruthy();
+    const backend = String(process.env.E2E_BACKEND_URL || 'https://hitler-ai-backend.onrender.com').replace(/\/+$/, '');
+    const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    let health;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      health = await page.request.get(`${backend}/api/health`, { timeout: 15000 });
+      if (health.status() === 200) break;
+      await page.waitForTimeout(5000);
+    }
+    expect(health.status(), await health.text()).toBe(200);
+
+    const planResponse = await page.request.post(`${backend}/api/agentx/plan`, {
+      headers: authHeaders,
+      timeout: 120000,
+      data: { prompt: 'Create a concise three-step plan for a 30-minute study session, with one measurable completion check.', mode: 'balanced' },
+    });
+    const planBody = await planResponse.json();
+    expect(planResponse.status(), JSON.stringify(planBody)).toBe(200);
+    expect(planBody.plan?.tasks?.map(task => task.agent)).toEqual(expect.arrayContaining(['Researcher', 'Analyst', 'Developer', 'Documentation']));
+
+    const chatResponse = await page.request.post(`${backend}/api/chat`, {
+      headers: authHeaders,
+      timeout: 120000,
+      data: { messages: [], agent: 'AgentX', mode: 'balanced', prompt: 'Give me a concise two-step plan to organize a study session.' },
+    });
+    const chatBody = await chatResponse.json();
+    expect(chatResponse.status(), JSON.stringify(chatBody)).toBe(200);
+    expect(String(chatBody.answer || '').trim().length).toBeGreaterThan(10);
   });
 
   test('AgentX starts a dedicated one-to-one specialist chat', async ({ page }, testInfo) => {
@@ -185,15 +245,66 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByRole('button', { name: 'Enable wake words' })).toBeVisible();
   });
 
-  test('Mobius opens as one voice cursor console without legacy panels', async ({ page }, testInfo) => {
-    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
-    await page.getByRole('button', { name: 'Mobius', exact: true }).click();
+  test('Mobius opens as a minimal cursor-first voice assistant', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') {
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await expect(page.locator('.sidebar')).toHaveClass(/open/);
+      await page.locator('.sidebar.open').getByRole('button', { name: 'Mobius', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Mobius', exact: true }).click();
+    }
     await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start Mobius listening' })).toBeVisible();
-    await expect(page.getByLabel('COMMAND')).toBeVisible();
-    await expect(page.getByText('Motion tracking')).toHaveCount(0);
-    await expect(page.getByText('Talk to Jarvis')).toHaveCount(0);
-    await expect(page.getByText('Pointer & drawing canvas')).toHaveCount(0);
+    await expect(page.getByLabel('COMMAND')).toHaveCount(0);
+    await expect(page.getByText('Connected desktop automation')).toHaveCount(0);
+    await expect(page.getByText('Mute voice')).toHaveCount(0);
+    await expect(page.getByText('Clear session')).toHaveCount(0);
+    await expect(page.getByText('Microphone access starts only when you tap the cursor.')).toHaveCount(0);
+    await expect(page.getByText('Tap the cursor to speak')).toBeVisible();
+  });
+
+  test('Mobius routes spoken desktop commands through the authorized Electron bridge', async ({ page }, testInfo) => {
+    await page.evaluate(() => {
+      window.SpeechRecognition = class {
+        constructor() { window.__mobiusRecognition = this; }
+        start() { this.onstart?.(); }
+        stop() { this.onend?.(); }
+      };
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: {
+          cancel() {},
+          getVoices() { return []; },
+          speak(utterance) { utterance.onstart?.(); utterance.onend?.(); },
+        },
+      });
+      window.helixDesktop = {
+        available: true,
+        async click(button, count) { window.__mobiusAction = { type: 'click', button, count }; return { ok: true }; },
+        async movePointer(x, y) { window.__mobiusAction = { type: 'move', x, y }; return { ok: true }; },
+        async scroll(delta) { window.__mobiusAction = { type: 'scroll', delta }; return { ok: true }; },
+        async pressKey(key) { window.__mobiusAction = { type: 'key', key }; return { ok: true }; },
+        async closeActiveWindow() { window.__mobiusAction = { type: 'close' }; return { ok: true }; },
+      };
+    });
+    if (testInfo.project.name === 'mobile-chromium') {
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await expect(page.locator('.sidebar')).toHaveClass(/open/);
+      await page.locator('.sidebar.open').getByRole('button', { name: 'Mobius', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Mobius', exact: true }).click();
+    }
+    await page.getByRole('button', { name: 'Start Mobius listening' }).click();
+    await expect(page.getByText('LISTENING', { exact: true })).toBeVisible();
+    await page.evaluate(() => {
+      const item = [{ transcript: 'double click' }];
+      item.isFinal = true;
+      window.__mobiusRecognition.onresult({ resultIndex: 0, results: [item] });
+    });
+    await expect(page.getByText('Double-click completed.')).toBeVisible({ timeout: 10000 });
+    const action = await page.evaluate(() => window.__mobiusAction);
+    expect(action).toEqual({ type: 'click', button: 'left', count: 2 });
   });
 
   test('AGENTX contains its four tools while the drawer stays clean', async ({ page }, testInfo) => {
@@ -206,6 +317,20 @@ test.describe('authenticated workspace', () => {
     for (const label of ['Work Studio', 'Discover', 'Remote Desktop', 'Global Shield']) {
       await expect(page.getByRole('button', { name: new RegExp(label) })).toBeVisible();
     }
+  });
+
+  test('AgentX Remote Desktop opens its own Freefall workspace', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') {
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await expect(page.locator('.sidebar')).toHaveClass(/open/);
+      await page.locator('.sidebar.open').getByRole('button', { name: 'AGENTX', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
+    }
+    await page.getByRole('button', { name: /Remote Desktop/ }).click();
+    await expect(page.getByRole('heading', { name: 'Remote Desktop', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Voice, screen & desktop agent' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toHaveCount(0);
   });
 
   test('temporary chat can be opened', async ({ page }) => {

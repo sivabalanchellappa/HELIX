@@ -1,97 +1,209 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
-import {Mic,MicOff,Volume2,VolumeX,ArrowUpRight,ShieldCheck,Command,LoaderCircle} from 'lucide-react';
-import FreefallBridge from './FreefallBridge';
+import {Mic,MicOff} from 'lucide-react';
 import {apiUrl} from '../lib/apiBase';
-import './MobiusControl.css';
+import './MobiusCursor.css';
 
 const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webkitSpeechRecognition):null;
 
 export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{}}){
- const [listening,setListening]=useState(false),[speaking,setSpeaking]=useState(false),[busy,setBusy]=useState(false),[muted,setMuted]=useState(false);
- const [command,setCommand]=useState(''),[transcript,setTranscript]=useState(''),[reply,setReply]=useState(''),[status,setStatus]=useState('READY');
- const recognitionRef=useRef(null),submitCommandRef=useRef(null),listeningRef=useRef(false),processingRef=useRef(false),busyRef=useRef(false),restartTimerRef=useRef(null);
- useEffect(()=>{busyRef.current=busy},[busy]);
- const restartRecognition=useCallback(()=>{
-   if(!listeningRef.current||processingRef.current||!recognitionRef.current)return;
-   clearTimeout(restartTimerRef.current);
-   restartTimerRef.current=window.setTimeout(()=>{try{recognitionRef.current?.start()}catch{}},450);
+ const [listening,setListening]=useState(false);
+ const [speaking,setSpeaking]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [status,setStatus]=useState('READY');
+ const [transcript,setTranscript]=useState('');
+ const [reply,setReply]=useState('');
+ const recognitionRef=useRef(null);
+ const listeningRef=useRef(false);
+ const processingRef=useRef(false);
+ const busyRef=useRef(false);
+ const restartTimerRef=useRef(null);
+ const submitRef=useRef(null);
+
+ const restart=useCallback(()=>{
+  if(!listeningRef.current||processingRef.current||!recognitionRef.current)return;
+  clearTimeout(restartTimerRef.current);
+  restartTimerRef.current=window.setTimeout(()=>{try{recognitionRef.current?.start()}catch{}},500);
  },[]);
- const stopListening=useCallback(()=>{
-   listeningRef.current=false;clearTimeout(restartTimerRef.current);
-   try{recognitionRef.current?.stop()}catch{}
-   setListening(false);setStatus('READY');
+
+ const stop=useCallback(()=>{
+  listeningRef.current=false;
+  clearTimeout(restartTimerRef.current);
+  try{recognitionRef.current?.stop()}catch{}
+  setListening(false);
+  setStatus('READY');
  },[]);
- const startListening=useCallback(()=>{
-   if(!Speech){setStatus('MICROPHONE NOT SUPPORTED');notify('Voice recognition is unavailable in this browser. Try Chrome or the HELIX desktop app.');return}
-   if(listeningRef.current)return;
-   try{
-     const recognition=new Speech();recognition.lang='en-IN';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
-     recognition.onstart=()=>{setListening(true);setStatus('LISTENING');};
-     recognition.onresult=event=>{
-       let finalText='';
-       for(let i=event.resultIndex;i<event.results.length;i++){
-         const phrase=String(event.results[i][0]?.transcript||'').trim();
-         if(event.results[i].isFinal&&phrase)finalText+=((finalText?' ':'')+phrase);
-         else if(phrase)setTranscript(phrase);
-       }
-       if(finalText){setTranscript(finalText);setCommand(finalText);processingRef.current=true;try{recognition.stop()}catch{};void submitCommandRef.current?.(finalText,true);}
-     };
-     recognition.onerror=event=>{
-       if(event.error==='not-allowed'||event.error==='service-not-allowed'){listeningRef.current=false;setListening(false);setStatus('MICROPHONE PERMISSION REQUIRED');notify('Allow microphone access for HELIX, then tap the cursor to listen.');}
-       else if(event.error!=='no-speech'&&event.error!=='aborted')setStatus('RECONNECTING MICROPHONE');
-     };
-     recognition.onend=()=>{if(listeningRef.current&&!processingRef.current)restartRecognition();else if(!listeningRef.current){setListening(false);setStatus('READY')}};
-     recognitionRef.current=recognition;listeningRef.current=true;recognition.start();setListening(true);setStatus('LISTENING');
-   }catch(error){listeningRef.current=false;setListening(false);setStatus('MICROPHONE UNAVAILABLE');notify(error.message||'Could not start microphone.');}
- },[notify,restartRecognition]);
+
  const speak=useCallback(text=>{
-   if(muted||!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){processingRef.current=false;setSpeaking(false);if(listeningRef.current)restartRecognition();return}
-   window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-IN';utterance.rate=1;utterance.pitch=1;
-   const voices=window.speechSynthesis.getVoices();utterance.voice=voices.find(v=>v.lang?.toLowerCase().startsWith('en')&&/female|samantha|zira|aria|jenny|google.*female/i.test(v.name))||voices.find(v=>v.lang?.toLowerCase().startsWith('en'))||null;
-   utterance.onstart=()=>{setSpeaking(true);setStatus('SPEAKING')};
-   utterance.onend=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restartRecognition();else setStatus('READY')};
-   utterance.onerror=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restartRecognition();else setStatus('READY')};
-   window.speechSynthesis.speak(utterance);
- },[muted,restartRecognition]);
- const submitCommand=useCallback(async(raw=command,fromVoice=false)=>{
-   const text=String(raw||'').trim();if(!text||busyRef.current)return;
-   const q=text.toLowerCase();
-   if(/^(stop listening|stop mobius|mute voice)$/.test(q)){if(q==='mute voice')setMuted(true);stopListening();setReply(q==='mute voice'?'Voice output muted.':'Listening stopped.');processingRef.current=false;return}
-   if(/^(unmute voice)$/.test(q)){setMuted(false);setReply('Voice output enabled.');processingRef.current=false;return}
-   const destinations=[['work studio','Work Studio'],['discover','Discover'],['remote desktop','Remote Desktop'],['global shield','Global Shield'],['agentx','AGENTX']];
-   const destination=destinations.find(([phrase])=>q===`open ${phrase}`||q===`go to ${phrase}`);
-   if(destination){onNavigate(destination[1]);const answer=`Opening ${destination[1]}.`;setReply(answer);if(fromVoice)speak(answer);else processingRef.current=false;return}
-   setBusy(true);busyRef.current=true;setStatus('THINKING');setReply('');
+  if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){
+   processingRef.current=false;
+   setSpeaking(false);
+   setStatus('READY');
+   if(listeningRef.current)restart();
+   return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang='en-IN';
+  utterance.rate=1;
+  utterance.pitch=1;
+  const voices=window.speechSynthesis.getVoices();
+  utterance.voice=voices.find(v=>v.lang?.toLowerCase().startsWith('en')&&/female|samantha|zira|aria|jenny|google.*female/i.test(v.name))||voices.find(v=>v.lang?.toLowerCase().startsWith('en'))||null;
+  utterance.onstart=()=>{setSpeaking(true);setStatus('SPEAKING')};
+  utterance.onend=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY')};
+  utterance.onerror=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY')};
+  window.speechSynthesis.speak(utterance);
+ },[restart]);
+
+ const submit=useCallback(async(raw,fromVoice=true)=>{
+  const text=String(raw||'').trim();
+  if(!text||busyRef.current)return;
+  const q=text.toLowerCase();
+  if(/^(stop listening|stop mobius|stop)$/i.test(q)){
+   stop();setReply('Listening has stopped. Tap the cursor whenever you are ready.');processingRef.current=false;return;
+  }
+  const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
+  let desktopAction=null;
+  let desktopAnswer='';
+  if(q==='click'||q==='left click'){desktopAction=()=>desktop?.click?.('left',1);desktopAnswer='Clicked once.'}
+  else if(q==='double click'||q==='double-click'){desktopAction=()=>desktop?.click?.('left',2);desktopAnswer='Double-click completed.'}
+  else if(q==='right click'){desktopAction=()=>desktop?.click?.('right',1);desktopAnswer='Right-click completed.'}
+  else if(q==='scroll up'){desktopAction=()=>desktop?.scroll?.(600);desktopAnswer='Scrolled up.'}
+  else if(q==='scroll down'){desktopAction=()=>desktop?.scroll?.(-600);desktopAnswer='Scrolled down.'}
+  else if(q==='move cursor to center'||q==='move pointer to center'){desktopAction=()=>desktop?.movePointer?.(.5,.5);desktopAnswer='Moved the pointer to the center of the screen.'}
+  else if(q==='move cursor to top left'||q==='move pointer to top left'){desktopAction=()=>desktop?.movePointer?.(.05,.05);desktopAnswer='Moved the pointer to the top-left corner.'}
+  else if(q==='move cursor to bottom right'||q==='move pointer to bottom right'){desktopAction=()=>desktop?.movePointer?.(.95,.95);desktopAnswer='Moved the pointer to the bottom-right corner.'}
+  else {
+   const point=q.match(/^(?:move|put) (?:the )?(?:cursor|pointer) to (\d{1,3})\s*%?,\s*(\d{1,3})\s*%?$/);
+   if(point){const x=Math.max(0,Math.min(100,Number(point[1])))/100;const y=Math.max(0,Math.min(100,Number(point[2])))/100;desktopAction=()=>desktop?.movePointer?.(x,y);desktopAnswer=`Moved the pointer to ${Math.round(x*100)}%, ${Math.round(y*100)}%.`}
+   const key=q.match(/^press (enter|escape|tab|space|backspace|delete|home|end|page up|page down|up|down|left|right)$/);
+   if(!desktopAction&&key){const aliases={'escape':'ESC','page up':'PAGEUP','page down':'PAGEDOWN'};const code=aliases[key[1]]||key[1].toUpperCase();desktopAction=()=>desktop?.pressKey?.(code);desktopAnswer=`Pressed ${key[1]}.`}
+  }
+  if(q==='close active window'||q==='close the active window'){desktopAction=()=>desktop?.closeActiveWindow?.();desktopAnswer='The active-window close request was sent to the desktop confirmation dialog.'}
+  if(desktopAction){
+   setBusy(true);busyRef.current=true;setStatus('EXECUTING');
    try{
-     const token=await getAuthToken?.();if(!token)throw new Error('Your HELIX sign-in session has expired. Sign in again and retry.');
-     const response=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({messages:[],agent:'AgentX',mode:'balanced',prompt:text})});
-     const rawBody=await response.text();let data={};try{data=rawBody?JSON.parse(rawBody):{}}catch{throw new Error(`HELIX returned an invalid response (HTTP ${response.status}).`)}
-     if(!response.ok)throw new Error(data.error||`AgentX request failed (HTTP ${response.status}).`);
-     const answer=String(data.answer||'AgentX returned an empty response.');setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
-   }catch(error){const message=error.message||'AgentX could not complete the request.';setReply(message);processingRef.current=false;setStatus('ERROR');if(fromVoice)speak(message)}
-   finally{setBusy(false);busyRef.current=false;if(!fromVoice&&listeningRef.current)restartRecognition()}
- },[command,getAuthToken,onNavigate,stopListening,speak,restartRecognition]);
- submitCommandRef.current=submitCommand;
- useEffect(()=>()=>{listeningRef.current=false;clearTimeout(restartTimerRef.current);try{recognitionRef.current?.stop()}catch{};window.speechSynthesis?.cancel?.()},[]);
- const toggleListening=()=>listeningRef.current?stopListening():startListening();
- const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
- return <section className="mobius-console" aria-label="Mobius voice cursor">
-   <div className="mobius-console-top"><div><span className="mobius-overline">HELIX / AMBIENT CONTROL</span><h1>MOBIUS</h1><p>Your voice-first cursor for connected workflows.</p></div><span className={desktop?.available?'mobius-connection connected':'mobius-connection'}><i/>{desktop?.available?'DESKTOP LINK AVAILABLE':'VOICE LINK'}</span></div>
-   <div className={`mobius-stage ${listening?'is-listening':''} ${speaking?'is-speaking':''} ${busy?'is-thinking':''}`}>
-     <div className="mobius-nebula nebula-one"/><div className="mobius-nebula nebula-two"/><div className="mobius-stars"/>
-     <button type="button" className="mobius-cursor" onClick={toggleListening} aria-label={listening?'Stop Mobius listening':'Start Mobius listening'} aria-pressed={listening}>
-       <span className="mobius-cursor-aura"/><span className="mobius-cursor-aura aura-inner"/>
-       <svg viewBox="0 0 180 180" role="img" aria-label="Mobius pointer"><path d="M43 28c-5-2-10 2-9 8l22 112c1 7 10 9 14 3l21-34 38-17c7-3 6-13-1-16L43 28Z" fill="#061326" stroke="#a9e8ff" strokeWidth="4" strokeLinejoin="round"/><path d="m65 54 49 28-27 12-14 23-8-63Z" fill="#0b1b33" opacity=".72"/></svg>
-     </button>
-     <div className="mobius-stage-status"><span className="mobius-status-dot"/>{busy?'THINKING':speaking?'SPEAKING':listening?'LISTENING':status!=='READY'?status:'TAP THE CURSOR TO SPEAK'}</div>
-     <div className="mobius-stage-hint">{listening?'I’m listening. Tell me what you want to do.':speaking?'Mobius is replying.':busy?'Working on your request…':'One cursor. One conversation. Your connected tools.'}</div>
-   </div>
-   <div className="mobius-command-bar"><label htmlFor="mobius-command">COMMAND</label><div><input id="mobius-command" value={command} onChange={event=>setCommand(event.target.value)} onKeyDown={event=>{if(event.key==='Enter')submitCommand(command,false)}} placeholder="Tell Mobius what you want to accomplish…" disabled={busy}/><button type="button" onClick={()=>submitCommand(command,false)} disabled={busy||!command.trim()}>{busy?<LoaderCircle className="spin" size={17}/>:<ArrowUpRight size={18}/>}<span>Send</span></button></div></div>
-   <div className="mobius-conversation" aria-live="polite"><div><span>YOU</span><p>{transcript||'Your voice command will appear here.'}</p></div><div><span>AGENTX · MOBIUS</span><p>{reply||'Your assistant response will appear here.'}</p></div></div>
-   <div className="mobius-controls"><button type="button" onClick={()=>setMuted(value=>!value)}>{muted?<VolumeX size={15}/>:<Volume2 size={15}/>} {muted?'Unmute voice':'Mute voice'}</button><button type="button" onClick={()=>{setCommand('');setTranscript('');setReply('');setStatus('READY')}}><Command size={15}/> Clear session</button><span><ShieldCheck size={14}/> Actions require connected tools and permissions</span></div>
-   <details className="mobius-automation"><summary>Connected desktop automation <span>{desktop?.freefallAvailable?'DESKTOP COMPANION':'NOT CONNECTED'}</span></summary>
-     {desktop?.freefallAvailable?<FreefallBridge notify={notify}/>:<p>Install and open the HELIX desktop companion to connect the local automation bridge. This browser session can listen and reply, but cannot move the operating-system cursor or control other apps by itself.</p>}
-   </details>
-   <p className="mobius-privacy">Microphone access starts only when you tap the cursor. You can stop listening at any time. Mobius sends spoken commands to the authenticated HELIX AgentX endpoint; device actions remain limited to connected, approved integrations.</p>
+    if(!desktop?.available)throw new Error('Computer control is available only in the HELIX Windows desktop app.');
+    const result=await desktopAction();
+    const answer=result?.cancelled?'The desktop action was cancelled.':desktopAnswer;
+    setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+   }catch(error){
+    const message=error.message||'The desktop action could not be completed.';
+    setReply(message);setStatus('ERROR');processingRef.current=false;if(fromVoice)speak(message);
+   }finally{busyRef.current=false;setBusy(false);if(!fromVoice&&listeningRef.current)restart()}
+   return;
+  }
+  const destinations=[['work studio','Work Studio'],['discover','Discover'],['remote desktop','Remote Desktop'],['global shield','Global Shield'],['agentx','AGENTX']];
+  const destination=destinations.find(([phrase])=>q===`open ${phrase}`||q===`go to ${phrase}`);
+  if(destination){
+   onNavigate(destination[1]);
+   const answer=`Opening ${destination[1]}.`;
+   setReply(answer);
+   if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+   return;
+  }
+  busyRef.current=true;setBusy(true);setStatus('THINKING');setReply('');
+  try{
+   const token=await getAuthToken?.();
+   if(!token)throw new Error('Your HELIX sign-in session has expired. Please sign in again.');
+   const response=await fetch(apiUrl('/api/chat'),{
+    method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
+    body:JSON.stringify({messages:[],agent:'AgentX',mode:'balanced',prompt:text})
+   });
+   const raw=await response.text();
+   let data={};
+   try{data=raw?JSON.parse(raw):{}}catch{throw new Error(`HELIX returned an invalid response (HTTP ${response.status}).`)}
+   if(!response.ok)throw new Error(data.error||`AgentX request failed (HTTP ${response.status}).`);
+   const answer=String(data.answer||'AgentX could not produce a response. Please try again.');
+   setReply(answer);
+   if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+  }catch(error){
+   const message=error.message||'Mobius could not complete that request.';
+   setReply(message);setStatus('ERROR');processingRef.current=false;
+   if(fromVoice)speak(message);
+  }finally{
+   busyRef.current=false;setBusy(false);
+   if(!fromVoice&&listeningRef.current)restart();
+  }
+ },[getAuthToken,onNavigate,speak,stop,restart]);
+
+ submitRef.current=submit;
+
+ const start=useCallback(()=>{
+  if(!Speech){setStatus('VOICE NOT SUPPORTED');notify('Voice recognition is not available in this browser. Try Chrome or the HELIX desktop app.');return}
+  if(listeningRef.current)return;
+  try{
+   const recognition=new Speech();
+   recognition.lang='en-IN';
+   recognition.continuous=true;
+   recognition.interimResults=true;
+   recognition.maxAlternatives=1;
+   recognition.onstart=()=>{setListening(true);setStatus('LISTENING')};
+   recognition.onresult=event=>{
+    let finalText='';
+    let interim='';
+    for(let i=event.resultIndex;i<event.results.length;i++){
+     const phrase=String(event.results[i][0]?.transcript||'').trim();
+     if(event.results[i].isFinal&&phrase)finalText+=(finalText?' ':'')+phrase;
+     else if(phrase)interim=phrase;
+    }
+    if(interim&&!finalText)setTranscript(interim);
+    if(finalText){
+     setTranscript(finalText);
+     processingRef.current=true;
+     try{recognition.stop()}catch{}
+     void submitRef.current?.(finalText,true);
+    }
+   };
+   recognition.onerror=event=>{
+    if(event.error==='not-allowed'||event.error==='service-not-allowed'){
+     listeningRef.current=false;setListening(false);setStatus('MICROPHONE PERMISSION REQUIRED');
+     notify('Allow microphone access for HELIX, then tap the cursor again.');
+    }else if(event.error!=='no-speech'&&event.error!=='aborted')setStatus('RECONNECTING VOICE');
+   };
+   recognition.onend=()=>{if(listeningRef.current&&!processingRef.current)restart();else if(!listeningRef.current){setListening(false);setStatus('READY')}};
+   recognitionRef.current=recognition;
+   listeningRef.current=true;
+   recognition.start();
+   setListening(true);setStatus('LISTENING');setReply('');
+  }catch(error){
+   listeningRef.current=false;setListening(false);setStatus('MICROPHONE UNAVAILABLE');
+   notify(error.message||'Could not start the microphone.');
+  }
+ },[notify,restart]);
+
+ const toggle=()=>listeningRef.current?stop():start();
+
+ useEffect(()=>{
+  const onKeyDown=event=>{if(event.key==='Escape'&&listeningRef.current)stop()};
+  window.addEventListener('keydown',onKeyDown);
+  return ()=>{
+   window.removeEventListener('keydown',onKeyDown);
+   listeningRef.current=false;
+   clearTimeout(restartTimerRef.current);
+   try{recognitionRef.current?.stop()}catch{}
+   window.speechSynthesis?.cancel?.();
+  };
+ },[stop]);
+
+ return <section className="mobius-cursor-view" aria-label="Mobius voice cursor">
+  <div className="mobius-wordmark"><span>HELIX / AMBIENT INTELLIGENCE</span><h1>MOBIUS</h1></div>
+  <div className={`mobius-cursor-stage ${listening?'listening':''} ${speaking?'speaking':''} ${busy?'thinking':''}`}>
+   <div className="mobius-orbit orbit-a"/><div className="mobius-orbit orbit-b"/><div className="mobius-orbit orbit-c"/>
+   <button type="button" className="mobius-cursor-button" onClick={toggle} aria-label={listening?'Stop Mobius listening':'Start Mobius listening'} aria-pressed={listening} disabled={busy}>
+    <span className="mobius-cursor-glow"/>
+    <svg className="mobius-pointer-icon" viewBox="0 0 180 180" role="img" aria-label="Mobius cursor pointer"><path d="M43 28c-5-2-10 2-9 8l22 112c1 7 10 9 14 3l21-34 38-17c7-3 6-13-1-16L43 28Z" fill="#071629" stroke="#b6efff" strokeWidth="4" strokeLinejoin="round"/><path d="m65 54 49 28-27 12-14 23-8-63Z" fill="#102c48"/></svg>
+   </button>
+   <div className="mobius-live-status"><i/>{busy?'THINKING':speaking?'SPEAKING':listening?'LISTENING':status}</div>
+   <p className="mobius-guidance">{busy?'Working through your request…':speaking?'Mobius is replying.':listening?'I’m listening. Tell me what you want to accomplish.':'Tap the cursor to speak'}</p>
+  </div>
+  {(transcript||reply)&&<div className="mobius-caption" aria-live="polite">
+   {transcript&&<p><span>YOU</span>{transcript}</p>}
+   {reply&&<p><span>AGENTX</span>{reply}</p>}
+  </div>}
+  <div className="mobius-minimal-actions">
+   <button type="button" onClick={toggle} aria-label={listening?'Stop listening':'Start listening'}>{listening?<MicOff size={16}/>:<Mic size={16}/>}<span>{listening?'Stop':'Speak'}</span></button>
+   <span>Voice commands are processed through your signed-in HELIX AgentX.</span>
+  </div>
  </section>;
 }

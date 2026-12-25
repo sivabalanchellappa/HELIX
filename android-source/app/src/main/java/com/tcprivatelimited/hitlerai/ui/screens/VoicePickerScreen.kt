@@ -461,7 +461,7 @@ fun VoicePickerScreen(
                             color = PickerSectionLabel
                         )
 
-                        // Agent Tabs (Hitler Head, Vision, Ultron, Jarvis, Friday, Edith)
+                        // Agent Tabs (Helix Head, Vision, Ultron, Jarvis, Friday, Edith)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -472,7 +472,7 @@ fun VoicePickerScreen(
                                 val isSelected = agentKey == selectedAgentKey
                                 val specialist = WorkspaceCatalog.specialistByName(agentKey)
                                 val accent = specialist?.accentColor ?: LogoViolet
-                                val displayLabel = if (agentKey == "Head") "Hitler (Head)" else agentKey
+                                val displayLabel = if (agentKey == "Head") "Helix (Head)" else agentKey
                                 val assignedName = WorkspaceCatalog.voicePresetById(
                                     agentVoiceSelections[agentKey]?.voiceId
                                         ?: WorkspaceCatalog.defaultVoicePresetIdForAgent(agentKey)
@@ -639,7 +639,7 @@ fun VoicePickerScreen(
                         .coerceIn(0.55f, 1.65f)
                     val effectiveRate = ((activePreset.baseRate + currentSelection.rateOffset + voiceStyleMode.rateDelta) * voiceSpeed.multiplier)
                         .coerceIn(0.65f, 1.65f)
-                    val agentDisplay = if (selectedAgentKey == "Head") "Hitler (Head)" else selectedAgentKey
+                    val agentDisplay = if (selectedAgentKey == "Head") "Helix (Head)" else selectedAgentKey
 
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -843,7 +843,7 @@ fun VoicePickerScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(
-                        text = "Control when Hitler AI uses your microphone and speaks answers aloud.",
+                        text = "Control when HELIX uses your microphone and speaks answers aloud.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -855,7 +855,7 @@ fun VoicePickerScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Background wake words", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
                             Text(
-                                "Listen for Hitler, Vision, Ultron, Jarvis, Friday & Edith",
+                                "Listen for AgentX, Mobius, Helix, Ultron, Vision, Jarvis, Friday & Edith",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

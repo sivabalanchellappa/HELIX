@@ -11,6 +11,15 @@ on:
       - "package-lock.json"
       - ".github/workflows/desktop-cross-platform.yml"
       - "e2e/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/desktop-cross-platform.yml"
+      - "e2e/**"
 
 permissions:
   contents: read
