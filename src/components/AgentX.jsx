@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, ArrowDown, ArrowRight, Bot, Check, CheckCircle2, Circle, ClipboardCheck, Clock3, FileText, FlaskConical, GitBranch, Loader2, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Trash2, Workflow, XCircle } from 'lucide-react';
+import { Activity, ArrowDown, ArrowRight, Bot, Check, CheckCircle2, Circle, ClipboardCheck, Clock3, FileText, FlaskConical, GitBranch, Loader2, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Trash2, Workflow, XCircle, Compass, Monitor, Shield, Layers3 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { deleteAgentTask, loadAgentTasks, saveAgentTask } from '../lib/agentxWorkspace';
@@ -33,7 +33,7 @@ function timeLabel(value) {
   catch { return 'Recent'; }
 }
 
-export default function AgentX({ user, getAuthToken, notify }) {
+export default function AgentX({ user, getAuthToken, notify, onNavigate = () => {} }) {
   const [objective, setObjective] = useState('');
   const [mode, setMode] = useState('deep');
   const [tasks, setTasks] = useState([]);
@@ -282,6 +282,13 @@ export default function AgentX({ user, getAuthToken, notify }) {
       <div className="agentx-orbit" aria-hidden="true"><div className="agentx-orbit-ring one"/><div className="agentx-orbit-ring two"/><div className="agentx-orbit-core"><Bot size={36}/></div><i/><b/><em/></div>
       <div className="agentx-hero-index">EXECUTION ENGINE <strong>01 / 06</strong></div>
     </div>
+
+    <nav className="agentx-tools" aria-label="AGENTX tools">
+      <button type="button" onClick={() => onNavigate('Work Studio')}><Layers3 size={18}/><span><b>Work Studio</b><small>Build and run focused workflows</small></span><ArrowRight size={15}/></button>
+      <button type="button" onClick={() => onNavigate('Discover')}><Compass size={18}/><span><b>Discover</b><small>Explore agents, skills and workflows</small></span><ArrowRight size={15}/></button>
+      <button type="button" onClick={() => onNavigate('Remote Desktop')}><Monitor size={18}/><span><b>Remote Desktop</b><small>Connect an authorized computer</small></span><ArrowRight size={15}/></button>
+      <button type="button" onClick={() => onNavigate('Global Shield')}><Shield size={18}/><span><b>Global Shield</b><small>Review security and permissions</small></span><ArrowRight size={15}/></button>
+    </nav>
 
     <div className="agentx-intro-row">
       <div><span className="agentx-kicker">NEW MISSION</span><h2>What should the team accomplish?</h2><p>Describe the outcome. AGENTX will draft a plan for your approval before any specialist work begins.</p></div>
