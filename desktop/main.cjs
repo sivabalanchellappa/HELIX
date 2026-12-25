@@ -3,7 +3,7 @@ const path = require('node:path');
 const native = require('./native-control.cjs');
 const freefall = require('./freefall-mcp.cjs');
 
-const DEFAULT_APP_URL = 'https://helix-git-main-sivabalanchellappa.vercel.app';
+const DEFAULT_APP_URL = 'https://helix-ai.vercel.app';
 let mainWindow;
 let trustedOrigin;
 
@@ -54,7 +54,7 @@ function registerFreefallControls() {
 }
 
 function createWindow() {
-  const target = process.env.HITLER_AI_CLOUD_URL || DEFAULT_APP_URL;
+  const target = process.env.HELIX_CLOUD_URL || process.env.HITLER_AI_CLOUD_URL || DEFAULT_APP_URL;
   trustedOrigin = new URL(target).origin;
   mainWindow = new BrowserWindow({
     width: 1440,
