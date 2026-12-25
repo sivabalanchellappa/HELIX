@@ -65,8 +65,11 @@ test.describe('authenticated workspace', () => {
     for (const label of ['Overview', 'Capability Engines', 'New chat', 'Settings', 'Workspace', 'Execution', 'Organize', 'Intelligence', 'System', 'Neural Core', 'READY']) {
       await expect(drawer.getByText(label, { exact: true })).toHaveCount(0);
     }
-    for (const label of ['Plugins', 'AGENTX', 'Work Studio', 'Discover', 'Remote Desktop', 'Global Shield']) {
+    for (const label of ['Plugins', 'AGENTX']) {
       await expect(drawer.getByText(label, { exact: true })).toBeVisible();
+    }
+    for (const label of ['Work Studio', 'Discover', 'Remote Desktop', 'Global Shield']) {
+      await expect(drawer.getByText(label, { exact: true })).toHaveCount(0);
     }
     await expect(drawer.getByRole('button', { name: 'New Chat', exact: true })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Open profile and settings' })).toBeVisible();
@@ -182,12 +185,27 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByRole('button', { name: 'Enable wake words' })).toBeVisible();
   });
 
-  test('Mobius opens without requesting camera permission automatically', async ({ page }, testInfo) => {
+  test('Mobius opens as one voice cursor console without legacy panels', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Mobius', exact: true }).click();
-    await expect(page.getByRole('heading', { name: /MOBIUS/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Enable camera/ })).toBeVisible();
-    await expect(page.getByText('Camera is off')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start Mobius listening' })).toBeVisible();
+    await expect(page.getByLabel('COMMAND')).toBeVisible();
+    await expect(page.getByText('Motion tracking')).toHaveCount(0);
+    await expect(page.getByText('Talk to Jarvis')).toHaveCount(0);
+    await expect(page.getByText('Pointer & drawing canvas')).toHaveCount(0);
+  });
+
+  test('AGENTX contains its four tools while the drawer stays clean', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    const drawer = page.locator('.sidebar');
+    for (const label of ['Work Studio', 'Discover', 'Remote Desktop', 'Global Shield']) {
+      await expect(drawer.getByText(label, { exact: true })).toHaveCount(0);
+    }
+    await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
+    for (const label of ['Work Studio', 'Discover', 'Remote Desktop', 'Global Shield']) {
+      await expect(page.getByRole('button', { name: new RegExp(label) })).toBeVisible();
+    }
   });
 
   test('temporary chat can be opened', async ({ page }) => {
