@@ -11,7 +11,7 @@ async function postJsonWithEdgeRetry(page, url, options, attempts = 3) {
     const raw = await response.text();
     const contentType = response.headers()['content-type'] || '';
     const edgeHtml = response.status() >= 500 &&
-      (!contentType.includes('application/json') || /^\\s*<(?:!doctype|html)/i.test(raw));
+      (!contentType.includes('application/json') || /^\s*<(?:!doctype|html)/i.test(raw));
     if (edgeHtml && attempt < attempts - 1) {
       lastDetail = `HTTP ${response.status()}: ${raw.slice(0, 240)}`;
       await page.waitForTimeout(5000);
