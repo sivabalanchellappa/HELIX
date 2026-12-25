@@ -32,7 +32,7 @@ jobs:
       - run: npm run desktop:mac -- --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: HITLER-AI-macOS-DMG-ZIP
+          name: HELIX-macOS-DMG-ZIP
           path: |
             release/*.dmg
             release/*.zip
@@ -55,7 +55,7 @@ jobs:
       - run: npm run desktop:linux -- --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: HITLER-AI-Linux-AppImage
+          name: HELIX-Linux-AppImage
           path: release/*.AppImage
           if-no-files-found: error
           retention-days: 14
