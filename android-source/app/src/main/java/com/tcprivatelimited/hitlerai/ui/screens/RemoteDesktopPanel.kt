@@ -127,13 +127,13 @@ fun RemoteDesktopPanel(
 
     fun sendDownloadLinkEmail() {
         val cleanEmail = userEmail.split("·").map { it.trim() }.firstOrNull { it.contains("@") }.orEmpty()
-        val subject = "Hitler AI Desktop & AnyDesk Remote Setup Link"
+        val subject = "HELIX Desktop & AnyDesk Remote Setup Link"
         val body = buildString {
-            appendLine("Set up Hitler AI Remote Desktop on your computer:")
+            appendLine("Set up HELIX Remote Desktop on your computer:")
             appendLine()
             appendLine("1. Install AnyDesk Desktop on Windows, macOS, or Linux: https://anydesk.com/downloads")
             appendLine("2. Note your computer's 9-digit Remote Desk ID.")
-            appendLine("3. Open Hitler AI on your phone -> Explore & Studio -> Remote, and enter your PC's 9-digit Desk ID.")
+            appendLine("3. Open HELIX on your phone -> Explore & Studio -> Remote, and enter your PC's 9-digit Desk ID.")
             appendLine()
             appendLine("This Phone's Remote Address: $localDeskAddress")
             if (cleanEmail.isNotBlank()) {
@@ -322,7 +322,7 @@ fun RemoteDesktopPanel(
                                         type = "text/plain"
                                         putExtra(
                                             Intent.EXTRA_TEXT,
-                                            "Connect to my Hitler AI Remote Desk ID: $localDeskAddress"
+                                            "Connect to my HELIX Remote Desk ID: $localDeskAddress"
                                         )
                                     }
                                     context.startActivity(Intent.createChooser(intent, "Share Remote Address"))
@@ -684,7 +684,7 @@ private fun RemoteSetupOnboardingCard(
                         .size(22.dp)
                 )
                 Text(
-                    text = "Control Hitler AI and your desktop computer like AnyDesk to build software and do more ambitious work.",
+                    text = "Control HELIX and your desktop computer like AnyDesk to build software and do more ambitious work.",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = 15.sp,
                         lineHeight = 22.sp
@@ -695,7 +695,7 @@ private fun RemoteSetupOnboardingCard(
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // Row 2: Hitler AI logo + account description
+            // Row 2: HELIX logo + account description
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -711,7 +711,7 @@ private fun RemoteSetupOnboardingCard(
                         .clip(RoundedCornerShape(6.dp))
                 )
                 Text(
-                    text = "To get started, sign into the Hitler AI desktop or AnyDesk client with your account ($accountDisplay).",
+                    text = "To get started, sign into the HELIX desktop or AnyDesk client with your account ($accountDisplay).",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = 15.sp,
                         lineHeight = 22.sp
@@ -1031,7 +1031,7 @@ private fun LiveRemoteSessionControlCard(
                 OutlinedTextField(
                     value = remoteCommandInput,
                     onValueChange = { remoteCommandInput = it },
-                    placeholder = { Text("Ask Hitler AI to run on ${device.name}…", color = RemoteMutedText) },
+                    placeholder = { Text("Ask HELIX to run on ${device.name}…", color = RemoteMutedText) },
                     singleLine = true,
                     shape = CircleShape,
                     colors = OutlinedTextFieldDefaults.colors(
