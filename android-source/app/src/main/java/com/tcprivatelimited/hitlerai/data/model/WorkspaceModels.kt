@@ -870,7 +870,7 @@ object WorkspaceCatalog {
         AiVoicePreset("skye", "Skye", VoiceRegion.AUSTRALIAN_ENGLISH, VoiceGender.FEMALE, "Crisp Australian tone", 1.09f, 1.01f, 0)
     )
 
-    val voiceAgentKeys: List<String> = listOf("Head", "Vision", "Ultron", "Jarvis", "Friday", "Edith")
+    val voiceAgentKeys: List<String> = listOf("Head", "Ultron", "Vision", "Jarvis", "Friday", "Edith", "AgentX", "Mobius")
 
     fun voicePresetById(id: String?): AiVoicePreset =
         voicePresets.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: voicePresets.first()
@@ -881,6 +881,8 @@ object WorkspaceCatalog {
         "jarvis" -> "arbor"
         "friday" -> "breeze"
         "edith" -> "vale"
+        "agentx" -> "breeze"
+        "mobius" -> "vale"
         else -> "atlas"
     }
 
