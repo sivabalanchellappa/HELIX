@@ -9,7 +9,7 @@ const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webki
 export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{}}){
  const [listening,setListening]=useState(false),[speaking,setSpeaking]=useState(false),[busy,setBusy]=useState(false),[muted,setMuted]=useState(false);
  const [command,setCommand]=useState(''),[transcript,setTranscript]=useState(''),[reply,setReply]=useState(''),[status,setStatus]=useState('READY');
- const recognitionRef=useRef(null),listeningRef=useRef(false),processingRef=useRef(false),busyRef=useRef(false),restartTimerRef=useRef(null);
+ const recognitionRef=useRef(null),submitCommandRef=useRef(null),listeningRef=useRef(false),processingRef=useRef(false),busyRef=useRef(false),restartTimerRef=useRef(null);
  useEffect(()=>{busyRef.current=busy},[busy]);
  const restartRecognition=useCallback(()=>{
    if(!listeningRef.current||processingRef.current||!recognitionRef.current)return;
@@ -34,7 +34,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
          if(event.results[i].isFinal&&phrase)finalText+=((finalText?' ':'')+phrase);
          else if(phrase)setTranscript(phrase);
        }
-       if(finalText){setTranscript(finalText);setCommand(finalText);processingRef.current=true;try{recognition.stop()}catch{};void submitCommand(finalText,true);}
+       if(finalText){setTranscript(finalText);setCommand(finalText);processingRef.current=true;try{recognition.stop()}catch{};void submitCommandRef.current?.(finalText,true);}
      };
      recognition.onerror=event=>{
        if(event.error==='not-allowed'||event.error==='service-not-allowed'){listeningRef.current=false;setListening(false);setStatus('MICROPHONE PERMISSION REQUIRED');notify('Allow microphone access for HELIX, then tap the cursor to listen.');}
@@ -43,7 +43,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
      recognition.onend=()=>{if(listeningRef.current&&!processingRef.current)restartRecognition();else if(!listeningRef.current){setListening(false);setStatus('READY')}};
      recognitionRef.current=recognition;listeningRef.current=true;recognition.start();setListening(true);setStatus('LISTENING');
    }catch(error){listeningRef.current=false;setListening(false);setStatus('MICROPHONE UNAVAILABLE');notify(error.message||'Could not start microphone.');}
- },[notify,restartRecognition,submitCommand]);
+ },[notify,restartRecognition]);
  const speak=useCallback(text=>{
    if(muted||!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){processingRef.current=false;setSpeaking(false);if(listeningRef.current)restartRecognition();return}
    window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-IN';utterance.rate=1;utterance.pitch=1;
@@ -71,6 +71,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    }catch(error){const message=error.message||'AgentX could not complete the request.';setReply(message);processingRef.current=false;setStatus('ERROR');if(fromVoice)speak(message)}
    finally{setBusy(false);busyRef.current=false;if(!fromVoice&&listeningRef.current)restartRecognition()}
  },[command,getAuthToken,onNavigate,stopListening,speak,restartRecognition]);
+ submitCommandRef.current=submitCommand;
  useEffect(()=>()=>{listeningRef.current=false;clearTimeout(restartTimerRef.current);try{recognitionRef.current?.stop()}catch{};window.speechSynthesis?.cancel?.()},[]);
  const toggleListening=()=>listeningRef.current?stopListening():startListening();
  const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
