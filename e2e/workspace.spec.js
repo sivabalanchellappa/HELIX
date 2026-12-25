@@ -74,6 +74,16 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByText('AgentX · Mobius · Helix · Ultron · Vision · Jarvis · Friday · Edith')).toBeVisible();
   });
 
+  test('profile editor opens and exposes name and image controls', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'Open profile and settings' }).click();
+    await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Your profile', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Profile name')).toBeVisible();
+    await expect(page.getByLabel('Profile image')).toHaveAttribute('type', 'file');
+    await expect(page.getByRole('button', { name: 'Save profile changes' })).toBeVisible();
+  });
+
   test('all standard navigation modules open', async ({ page }, testInfo) => {
     const modules = ['AI Council', 'My AI Team', 'Projects', 'Library', 'Plugins', 'AGENTX', 'Mobius'];
     for (const module of modules) {
