@@ -292,7 +292,7 @@ fun AgentXScreen(currentUserId: String) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("HITLER AI  /  AUTONOMOUS WORKFLOWS", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Text("HELIX  /  AUTONOMOUS WORKFLOWS", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 Text("AGENTX", color = MaterialTheme.colorScheme.onBackground, fontSize = 31.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
                 Text("Collaborative planning. Specialist execution. Supervisor-verified delivery.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
             }
