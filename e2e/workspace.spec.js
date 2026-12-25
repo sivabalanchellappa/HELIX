@@ -242,7 +242,7 @@ test.describe('authenticated workspace', () => {
   });
 
   test('AgentX live provider smoke: planner and one-to-one chat', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-chromium', 'Run live provider smoke once on desktop to avoid duplicate provider calls.');
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     test.setTimeout(240000);
     await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
     await expect.poll(async () => page.evaluate(() => typeof window.__HELIX_E2E_GET_TOKEN)).toBe('function');
@@ -276,7 +276,7 @@ test.describe('authenticated workspace', () => {
   });
 
   test('HELIX live Council returns six specialist turns and Helix synthesis', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-chromium', 'Run live Council provider smoke once on desktop.');
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     test.setTimeout(480000);
     await page.getByRole('button', { name: 'AI Council', exact: true }).click();
     await expect(page.getByRole('heading', { name: /AI Council/i })).toBeVisible();
@@ -469,7 +469,7 @@ test.describe('authenticated workspace', () => {
   });
 
   test('account menu opens Settings and signs out', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'mobile-chromium', 'Account menu is tested on desktop; mobile drawer layout is covered separately.');
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Open profile and settings' }).click();
     await expect(page.getByText('SIGNED IN AS')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
@@ -481,7 +481,6 @@ test.describe('authenticated workspace', () => {
   });
 
   test('mobile layout has no horizontal overflow', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile-chromium', 'Mobile viewport assertion runs in the Pixel 7 project.');
     const dimensions = await page.evaluate(() => ({
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: document.documentElement.clientWidth,
