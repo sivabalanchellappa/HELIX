@@ -215,6 +215,37 @@ test.describe('authenticated workspace', () => {
     expect(String(chatBody.answer || '').trim().length).toBeGreaterThan(10);
   });
 
+  test('HELIX live Council returns six specialist turns and Helix synthesis', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chromium', 'Run live Council provider smoke once on desktop.');
+    test.setTimeout(480000);
+    await page.getByRole('button', { name: 'AI Council', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /AI Council/i })).toBeVisible();
+    await expect.poll(async () => page.evaluate(() => typeof window.__HELIX_E2E_GET_TOKEN)).toBe('function');
+    const token = await page.evaluate(async () => window.__HELIX_E2E_GET_TOKEN());
+    expect(token).toBeTruthy();
+    const backend = String(process.env.E2E_BACKEND_URL || 'https://hitler-ai-backend.onrender.com').replace(/\\/+$/, '');
+    const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    let health;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      health = await page.request.get(`${backend}/api/health`, { timeout: 15000 });
+      if (health.status() === 200) break;
+      await page.waitForTimeout(5000);
+    }
+    expect(health.status(), await health.text()).toBe(200);
+
+    const response = await page.request.post(`${backend}/api/council`, {
+      headers: authHeaders,
+      timeout: 360000,
+      data: { prompt: 'Give one concise, distinct recommendation for organizing a safe 30-minute study session.', mode: 'balanced' },
+    });
+    const body = await response.json();
+    expect(response.status(), JSON.stringify(body)).toBe(200);
+    expect(body.head).toBe('Helix');
+    expect(body.turns?.map(turn => turn.name)).toEqual(['Ultron', 'Vision', 'Jarvis', 'Friday', 'Edith', 'AgentX']);
+    expect(body.turns?.every(turn => typeof turn.answer === 'string' && turn.answer.trim().length > 10)).toBe(true);
+    expect(String(body.synthesis || '').trim().length).toBeGreaterThan(20);
+  });
+
   test('AgentX starts a dedicated one-to-one specialist chat', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     let receivedAgent = null;
