@@ -168,6 +168,31 @@ test.describe('authenticated workspace', () => {
     expect(receivedAgent).toBe('Ultron');
   });
 
+  test('AgentX live provider smoke: planner and one-to-one chat', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Run live provider smoke once on desktop to avoid duplicate provider calls.');
+    test.setTimeout(180000);
+
+    await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
+    await page.getByLabel('TASK OBJECTIVE').fill('Create a concise three-step plan for a 30-minute study session, with one measurable completion check.');
+    const planResponse = page.waitForResponse(response => response.url().includes('/api/agentx/plan') && response.request().method() === 'POST', { timeout: 120000 });
+    await page.getByRole('button', { name: /Generate execution plan/ }).click();
+    const planResult = await planResponse;
+    expect(planResult.status()).toBe(200);
+    const planBody = await planResult.json();
+    expect(planBody.plan?.tasks?.map(task => task.agent)).toEqual(expect.arrayContaining(['Researcher', 'Analyst', 'Developer', 'Documentation']));
+    await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible({ timeout: 30000 });
+
+    await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
+    await page.getByRole('button', { name: /AgentX/ }).click();
+    await page.getByPlaceholder('Ask anything...').fill('Give me a concise two-step plan to organize a study session.');
+    const chatResponse = page.waitForResponse(response => response.url().includes('/api/chat') && response.request().method() === 'POST', { timeout: 120000 });
+    await page.getByRole('button', { name: 'Send message' }).click();
+    const chatResult = await chatResponse;
+    expect(chatResult.status()).toBe(200);
+    const chatBody = await chatResult.json();
+    expect(String(chatBody.answer || '').trim().length).toBeGreaterThan(10);
+  });
+
   test('AgentX starts a dedicated one-to-one specialist chat', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     let receivedAgent = null;
