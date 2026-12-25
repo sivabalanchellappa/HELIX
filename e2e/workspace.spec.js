@@ -175,7 +175,7 @@ test.describe('authenticated workspace', () => {
     await expect.poll(async () => page.evaluate(() => typeof window.__HELIX_E2E_GET_TOKEN)).toBe('function');
     const token = await page.evaluate(async () => window.__HELIX_E2E_GET_TOKEN());
     expect(token).toBeTruthy();
-    const backend = String(process.env.E2E_BACKEND_URL || 'https://hitler-ai-backend.onrender.com').replace(/\\/+$/, '');
+    const backend = String(process.env.E2E_BACKEND_URL || 'https://hitler-ai-backend.onrender.com').replace(/\/+$/, '');
     const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
     const health = await page.request.get(`${backend}/api/health`, { timeout: 120000 });
     expect(health.status(), await health.text()).toBe(200);
