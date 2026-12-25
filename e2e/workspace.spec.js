@@ -49,12 +49,17 @@ test.describe('authenticated workspace', () => {
   test('all standard navigation modules open', async ({ page }, testInfo) => {
     const modules = ['AI Council', 'My AI Team', 'Projects', 'Library', 'Plugins', 'AGENTX', 'Mobius'];
     for (const module of modules) {
+      let navigationTarget = page.getByRole('button', { name: module, exact: true });
       if (testInfo.project.name === 'mobile-chromium') {
         await page.getByRole('button', { name: 'Open navigation' }).click();
+        const drawer = page.locator('.sidebar');
+        await expect(drawer).toHaveClass(/open/);
+        navigationTarget = drawer.getByRole('button', { name: module, exact: true });
       }
-      await page.getByRole('button', { name: module, exact: true }).click();
+      await navigationTarget.click();
       if (module === 'Mobius') await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
       else await expect(page.getByRole('heading', { name: module, exact: true })).toBeVisible();
+      if (testInfo.project.name === 'mobile-chromium') await expect(page.locator('.sidebar')).not.toHaveClass(/open/);
     }
   });
 
@@ -128,6 +133,23 @@ test.describe('authenticated workspace', () => {
     await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible({ timeout: 20000 });
     await expect(page.getByText('Automated AGENTX plan')).toBeVisible();
+
+    const executedAgents = [];
+    await page.route('**/api/agentx/agent', async route => {
+      const payload = route.request().postDataJSON();
+      executedAgents.push(payload.agent);
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ agent: payload.agent, output: payload.agent + ' deliverable verified by test.' }) });
+    });
+    await page.route('**/api/agentx/review', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ review: { score: 94, decision: 'approved', summary: 'All mocked deliverables satisfy the test objective.', issues: [], revisionTargets: [] } }),
+    }));
+    await page.getByRole('button', { name: /Approve plan & execute/ }).click();
+    await expect(page.getByText('Supervisor approved this workflow. Review the deliverables above before using them.')).toBeVisible({ timeout: 30000 });
+    expect(executedAgents).toEqual(['Researcher', 'Analyst', 'Developer', 'Documentation']);
+    for (const label of ['Researcher deliverable verified by test.', 'Analyst deliverable verified by test.', 'Developer deliverable verified by test.', 'Documentation deliverable verified by test.']) {
+      await expect(page.getByText(label)).toBeVisible();
+    }
   });
 
 
@@ -185,15 +207,22 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByRole('button', { name: 'Enable wake words' })).toBeVisible();
   });
 
-  test('Mobius opens as one voice cursor console without legacy panels', async ({ page }, testInfo) => {
-    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
-    await page.getByRole('button', { name: 'Mobius', exact: true }).click();
+  test('Mobius opens as a minimal cursor-first voice assistant', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') {
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await expect(page.locator('.sidebar')).toHaveClass(/open/);
+      await page.locator('.sidebar.open').getByRole('button', { name: 'Mobius', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Mobius', exact: true }).click();
+    }
     await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start Mobius listening' })).toBeVisible();
-    await expect(page.getByLabel('COMMAND')).toBeVisible();
-    await expect(page.getByText('Motion tracking')).toHaveCount(0);
-    await expect(page.getByText('Talk to Jarvis')).toHaveCount(0);
-    await expect(page.getByText('Pointer & drawing canvas')).toHaveCount(0);
+    await expect(page.getByLabel('COMMAND')).toHaveCount(0);
+    await expect(page.getByText('Connected desktop automation')).toHaveCount(0);
+    await expect(page.getByText('Mute voice')).toHaveCount(0);
+    await expect(page.getByText('Clear session')).toHaveCount(0);
+    await expect(page.getByText('Microphone access starts only when you tap the cursor.')).toHaveCount(0);
+    await expect(page.getByText('Tap the cursor to speak')).toBeVisible();
   });
 
   test('AGENTX contains its four tools while the drawer stays clean', async ({ page }, testInfo) => {
