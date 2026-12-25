@@ -225,6 +225,50 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByText('Tap the cursor to speak')).toBeVisible();
   });
 
+  test('Mobius routes spoken desktop commands through the authorized Electron bridge', async ({ page }, testInfo) => {
+    await page.evaluate(() => {
+      window.SpeechRecognition = class {
+        constructor() { window.__mobiusRecognition = this; }
+        start() { this.onstart?.(); }
+        stop() { this.onend?.(); }
+      };
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: {
+          cancel() {},
+          getVoices() { return []; },
+          speak(utterance) { utterance.onstart?.(); utterance.onend?.(); },
+        },
+      });
+      window.helixDesktop = {
+        available: true,
+        async click(button, count) { window.__mobiusAction = { type: 'click', button, count }; return { ok: true }; },
+        async movePointer(x, y) { window.__mobiusAction = { type: 'move', x, y }; return { ok: true }; },
+        async scroll(delta) { window.__mobiusAction = { type: 'scroll', delta }; return { ok: true }; },
+        async pressKey(key) { window.__mobiusAction = { type: 'key', key }; return { ok: true }; },
+        async closeActiveWindow() { window.__mobiusAction = { type: 'close' }; return { ok: true }; },
+      };
+    });
+    if (testInfo.project.name === 'mobile-chromium') {
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await expect(page.locator('.sidebar')).toHaveClass(/open/);
+      await page.locator('.sidebar.open').getByRole('button', { name: 'Mobius', exact: true }).click();
+    } else {
+      await page.getByRole('button', { name: 'Mobius', exact: true }).click();
+    }
+    await page.getByRole('button', { name: 'Start Mobius listening' }).click();
+    await expect(page.getByText('LISTENING')).toBeVisible();
+    await page.evaluate(() => {
+      const item = [{ transcript: 'double click' }];
+      item.isFinal = true;
+      window.__mobiusRecognition.onresult({ resultIndex: 0, results: [item] });
+    });
+    await expect(page.getByText('Double-click completed.')).toBeVisible({ timeout: 10000 });
+    const action = await page.evaluate(() => window.__mobiusAction);
+    expect(action).toEqual({ type: 'click', button: 'left', count: 2 });
+  });
+
   test('AGENTX contains its four tools while the drawer stays clean', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     const drawer = page.locator('.sidebar');
