@@ -46,6 +46,34 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
   });
 
+  test('AgentX is directly accessible from My AI Team and appears in Council', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'My AI Team', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Open AgentX workspace' }).click();
+    await expect(page.getByRole('heading', { name: 'AGENTX' })).toBeVisible();
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'AI Council', exact: true }).click();
+    await page.route('**/api/council', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({
+        turns: ['Ultron', 'Vision', 'Jarvis', 'Friday', 'Edith', 'AgentX'].map(name => ({ name, answer: name + ' perspective.' })),
+        synthesis: 'Council synthesis.',
+      }),
+    }));
+    await page.getByLabel('Council question').fill('How should HELIX improve its workflows?');
+    await page.getByRole('button', { name: 'Ask the Council' }).click();
+    await expect(page.getByText('AgentX', { exact: true })).toBeVisible();
+  });
+
+  test('wake-word controls are discoverable in Settings', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'Open profile and settings' }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(page.getByText('Wake-up words', { exact: true })).toBeVisible();
+    await expect(page.getByText('AgentX · Mobius · Helix · Ultron · Vision · Jarvis · Friday · Edith')).toBeVisible();
+  });
+
   test('all standard navigation modules open', async ({ page }, testInfo) => {
     const modules = ['AI Council', 'My AI Team', 'Projects', 'Library', 'Plugins', 'AGENTX', 'Mobius'];
     for (const module of modules) {
