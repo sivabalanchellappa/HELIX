@@ -4,6 +4,30 @@ const email = process.env.E2E_EMAIL;
 const password = process.env.E2E_PASSWORD;
 const hasCredentials = Boolean(email && password);
 
+async function postJsonWithEdgeRetry(page, url, options, attempts = 3) {
+  let lastDetail = 'No response received.';
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const response = await page.request.post(url, options);
+    const raw = await response.text();
+    const contentType = response.headers()['content-type'] || '';
+    const edgeHtml = response.status() >= 500 &&
+      (!contentType.includes('application/json') || /^\\s*<(?:!doctype|html)/i.test(raw));
+    if (edgeHtml && attempt < attempts - 1) {
+      lastDetail = `HTTP ${response.status()}: ${raw.slice(0, 240)}`;
+      await page.waitForTimeout(5000);
+      continue;
+    }
+    let body;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      throw new Error(`Expected JSON from ${url}, received HTTP ${response.status()}: ${raw.slice(0, 300)}`);
+    }
+    return { response, body };
+  }
+  throw new Error(`Backend edge did not recover after ${attempts} attempts: ${lastDetail}`);
+}
+
 test('CI is configured for authenticated browser coverage', async () => {
   if (process.env.CI && process.env.GITHUB_EVENT_NAME !== 'pull_request') expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
 });
@@ -196,21 +220,19 @@ test.describe('authenticated workspace', () => {
     }
     expect(health.status(), await health.text()).toBe(200);
 
-    const planResponse = await page.request.post(`${backend}/api/agentx/plan`, {
+    const { response: planResponse, body: planBody } = await postJsonWithEdgeRetry(page, `${backend}/api/agentx/plan`, {
       headers: authHeaders,
       timeout: 120000,
       data: { prompt: 'Create a concise three-step plan for a 30-minute study session, with one measurable completion check.', mode: 'balanced' },
     });
-    const planBody = await planResponse.json();
     expect(planResponse.status(), JSON.stringify(planBody)).toBe(200);
     expect(planBody.plan?.tasks?.map(task => task.agent)).toEqual(expect.arrayContaining(['Researcher', 'Analyst', 'Developer', 'Documentation']));
 
-    const chatResponse = await page.request.post(`${backend}/api/chat`, {
+    const { response: chatResponse, body: chatBody } = await postJsonWithEdgeRetry(page, `${backend}/api/chat`, {
       headers: authHeaders,
       timeout: 120000,
       data: { messages: [], agent: 'AgentX', mode: 'balanced', prompt: 'Give me a concise two-step plan to organize a study session.' },
     });
-    const chatBody = await chatResponse.json();
     expect(chatResponse.status(), JSON.stringify(chatBody)).toBe(200);
     expect(String(chatBody.answer || '').trim().length).toBeGreaterThan(10);
   });
@@ -233,12 +255,11 @@ test.describe('authenticated workspace', () => {
     }
     expect(health.status(), await health.text()).toBe(200);
 
-    const response = await page.request.post(`${backend}/api/council`, {
+    const { response, body } = await postJsonWithEdgeRetry(page, `${backend}/api/council`, {
       headers: authHeaders,
       timeout: 360000,
       data: { prompt: 'Give one concise, distinct recommendation for organizing a safe 30-minute study session.', mode: 'balanced' },
     });
-    const body = await response.json();
     expect(response.status(), JSON.stringify(body)).toBe(200);
     expect(body.head).toBe('Helix');
     expect(body.turns?.map(turn => turn.name)).toEqual(['Ultron', 'Vision', 'Jarvis', 'Friday', 'Edith', 'AgentX']);
