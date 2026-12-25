@@ -51,6 +51,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
+      - name: Run Android unit tests
+        run: gradle -p android-source :app:testDebugUnitTest
       - name: Assemble Android debug APK
         run: gradle -p android-source :app:assembleDebug
       - name: Upload Android debug APK
