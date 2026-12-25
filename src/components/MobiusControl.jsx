@@ -43,7 +43,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
      recognition.onend=()=>{if(listeningRef.current&&!processingRef.current)restartRecognition();else if(!listeningRef.current){setListening(false);setStatus('READY')}};
      recognitionRef.current=recognition;listeningRef.current=true;recognition.start();setListening(true);setStatus('LISTENING');
    }catch(error){listeningRef.current=false;setListening(false);setStatus('MICROPHONE UNAVAILABLE');notify(error.message||'Could not start microphone.');}
- },[notify,restartRecognition]);
+ },[notify,restartRecognition,submitCommand]);
  const speak=useCallback(text=>{
    if(muted||!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){processingRef.current=false;setSpeaking(false);if(listeningRef.current)restartRecognition();return}
    window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-IN';utterance.rate=1;utterance.pitch=1;
@@ -82,7 +82,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
        <span className="mobius-cursor-aura"/><span className="mobius-cursor-aura aura-inner"/>
        <svg viewBox="0 0 180 180" role="img" aria-label="Mobius pointer"><path d="M43 28c-5-2-10 2-9 8l22 112c1 7 10 9 14 3l21-34 38-17c7-3 6-13-1-16L43 28Z" fill="#061326" stroke="#a9e8ff" strokeWidth="4" strokeLinejoin="round"/><path d="m65 54 49 28-27 12-14 23-8-63Z" fill="#0b1b33" opacity=".72"/></svg>
      </button>
-     <div className="mobius-stage-status"><span className="mobius-status-dot"/>{busy?'THINKING':speaking?'SPEAKING':listening?'LISTENING':'TAP THE CURSOR TO SPEAK'}</div>
+     <div className="mobius-stage-status"><span className="mobius-status-dot"/>{busy?'THINKING':speaking?'SPEAKING':listening?'LISTENING':status!=='READY'?status:'TAP THE CURSOR TO SPEAK'}</div>
      <div className="mobius-stage-hint">{listening?'I’m listening. Tell me what you want to do.':speaking?'Mobius is replying.':busy?'Working on your request…':'One cursor. One conversation. Your connected tools.'}</div>
    </div>
    <div className="mobius-command-bar"><label htmlFor="mobius-command">COMMAND</label><div><input id="mobius-command" value={command} onChange={event=>setCommand(event.target.value)} onKeyDown={event=>{if(event.key==='Enter')submitCommand(command,false)}} placeholder="Tell Mobius what you want to accomplish…" disabled={busy}/><button type="button" onClick={()=>submitCommand(command,false)} disabled={busy||!command.trim()}>{busy?<LoaderCircle className="spin" size={17}/>:<ArrowUpRight size={18}/>}<span>Send</span></button></div></div>
