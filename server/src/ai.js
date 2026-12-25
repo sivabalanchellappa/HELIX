@@ -16,35 +16,26 @@ function lastPrompt(messages) {
   return String(messages?.[messages.length - 1]?.content || '').toLowerCase();
 }
 function providerChain(system, messages, providerOverride) {
-  const requested = (providerOverride || process.env.AI_PROVIDER || 'auto').toLowerCase();
-  if (requested !== 'auto') {
-    // Keep Astra as the primary/reference provider. Qwen/Ollama is an opt-in
-    // runtime fallback only when Astra has no credential; never use it when
-    // an Astra key is present, so Astra benchmark runs remain unchanged.
-    if (requested === 'astra') {
-      const fallback = (process.env.AI_FALLBACK_PROVIDER || '').toLowerCase();
-      if (fallback === 'nvidia' && process.env.NVIDIA_API_KEY) {
-        return process.env.OPENAI_API_KEY ? ['astra', 'nvidia'] : ['nvidia'];
-      }
-      if (!process.env.OPENAI_API_KEY && fallback === 'ollama' && process.env.OLLAMA_MODEL) return ['ollama'];
-    }
-    return [requested];
-  }
-  const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
-  const available = ['nvidia','openrouter','ollama','openai','anthropic','gemini'].filter(p => {
-    if (p === 'nvidia') return !!process.env.NVIDIA_API_KEY;
-    if (p === 'openrouter') return !!process.env.OPENROUTER_API_KEY;
-    if (p === 'ollama') return !!process.env.OLLAMA_MODEL && (!!process.env.OLLAMA_API_KEY || !/^https:\/\//i.test(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1'));
-    if (p === 'openai') return !!process.env.OPENAI_API_KEY && !!process.env.OPENAI_MODEL;
-    if (p === 'anthropic') return !!process.env.ANTHROPIC_API_KEY && !!process.env.ANTHROPIC_MODEL;
-    return !!process.env.GEMINI_API_KEY;
-  });
-  const preferred = /\b(code|coding|debug|software|terminal|refactor|migration|typescript|javascript|python|kotlin)\b/.test(prompt)
-    ? ['nvidia','openrouter','ollama','openai','anthropic','gemini']
-    : /\b(legal|contract|policy|finance|financial|research|long-form|analysis|source|citation)\b/.test(prompt)
-      ? ['nvidia','openrouter','anthropic','openai','ollama','gemini']
-      : ['nvidia','openrouter','gemini','ollama','openai','anthropic'];
-  return [...preferred.filter(p => available.includes(p))];
+  // A per-call provider override is intentionally strict (used by controlled
+  // specialist runs). The deployment's automatic route is NVIDIA first,
+  // Gemini second, OpenAI third, and phone-hosted Qwen last.
+  if (providerOverride) return [String(providerOverride).toLowerCase()];
+  const requested = String(process.env.AI_PROVIDER || 'auto').toLowerCase();
+  if (requested !== 'auto') return [requested];
+
+  const ollamaConfigured = Boolean(
+    process.env.OLLAMA_MODEL &&
+    (process.env.OLLAMA_API_KEY || !/^https:\/\//i.test(
+      process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1'
+    ))
+  );
+  const configured = {
+    nvidia: Boolean(process.env.NVIDIA_API_KEY),
+    gemini: Boolean(process.env.GEMINI_API_KEY),
+    openai: Boolean(process.env.OPENAI_API_KEY && process.env.OPENAI_MODEL),
+    ollama: ollamaConfigured
+  };
+  return ['nvidia', 'gemini', 'openai', 'ollama'].filter(provider => configured[provider]);
 }
 function extractGeminiText(data) {
   return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
