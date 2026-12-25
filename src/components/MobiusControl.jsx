@@ -73,7 +73,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   else if(q==='move cursor to top left'||q==='move pointer to top left'){desktopAction=()=>desktop?.movePointer?.(.05,.05);desktopAnswer='Moved the pointer to the top-left corner.'}
   else if(q==='move cursor to bottom right'||q==='move pointer to bottom right'){desktopAction=()=>desktop?.movePointer?.(.95,.95);desktopAnswer='Moved the pointer to the bottom-right corner.'}
   else {
-   const point=q.match(/^(?:move|put) (?:the )?(?:cursor|pointer) to (\\d{1,3})\\s*%?,\\s*(\\d{1,3})\\s*%?$/);
+   const point=q.match(/^(?:move|put) (?:the )?(?:cursor|pointer) to (\d{1,3})\\s*%?,\\s*(\d{1,3})\\s*%?$/);
    if(point){const x=Math.max(0,Math.min(100,Number(point[1])))/100;const y=Math.max(0,Math.min(100,Number(point[2])))/100;desktopAction=()=>desktop?.movePointer?.(x,y);desktopAnswer=`Moved the pointer to ${Math.round(x*100)}%, ${Math.round(y*100)}%.`}
    const key=q.match(/^press (enter|escape|tab|space|backspace|delete|home|end|page up|page down|up|down|left|right)$/);
    if(!desktopAction&&key){const aliases={'escape':'ESC','page up':'PAGEUP','page down':'PAGEDOWN'};const code=aliases[key[1]]||key[1].toUpperCase();desktopAction=()=>desktop?.pressKey?.(code);desktopAnswer=`Pressed ${key[1]}.`}
