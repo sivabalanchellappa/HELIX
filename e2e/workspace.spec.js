@@ -169,7 +169,7 @@ test.describe('authenticated workspace', () => {
   });
 
   test('AgentX live provider smoke: planner and one-to-one chat', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'chromium', 'Run live provider smoke once on desktop to avoid duplicate provider calls.');
+    test.skip(testInfo.project.name !== 'desktop-chromium', 'Run live provider smoke once on desktop to avoid duplicate provider calls.');
     test.setTimeout(180000);
 
     await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
