@@ -36,7 +36,7 @@ jobs:
         run: gradle -p android-source assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: HITLER-AI-Android-Debug-APK
+          name: HELIX-Android-Debug-APK
           path: android-source/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
