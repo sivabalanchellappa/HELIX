@@ -345,3 +345,10 @@ input,textarea,select{accent-color:var(--accent)}
 .voice-profile-grid>div{padding:14px;border:1px solid var(--edge);border-radius:12px}
 .voice-profile-grid p{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
 @media(max-width:760px){.team-grid,.council-turn-grid,.voice-profile-grid{grid-template-columns:1fr}.council-compose .primary-btn{width:100%}.settings-row{align-items:flex-start}}
+
+/* Consistent HELIX hand mark across authentication, sidebar and home */
+.hand-logo{display:block;width:132px;height:140px;max-width:100%;object-fit:contain;filter:drop-shadow(0 8px 24px rgba(133,206,209,.2))}
+.brand-mark .hand-logo{width:31px;height:34px;filter:none}
+.auth-brand .brand-mark .hand-logo{width:34px;height:36px}
+.hero-orb-wrap .hand-logo{width:clamp(112px,15vw,168px);height:auto;margin-inline:auto}
+@media(max-width:760px){.hero-orb-wrap .hand-logo{width:108px;height:auto}.brand-mark .hand-logo{width:29px;height:31px}}
