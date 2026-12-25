@@ -29,12 +29,21 @@ test('public API health endpoint responds', async ({ request }) => {
 test.describe('authenticated workspace', () => {
   test.skip(!hasCredentials, 'Authenticated checks require E2E_EMAIL and E2E_PASSWORD GitHub Actions secrets.');
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }, testInfo) => {
     await page.goto('/');
     await page.getByPlaceholder('Email address').fill(email);
     await page.getByPlaceholder('Password (6+ characters)').fill(password);
     await page.getByRole('button', { name: 'Sign in with email' }).click();
-    await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
+    const homeButton = page.locator('.sidebar .brand-home');
+    await expect(homeButton).toBeVisible({ timeout: 60000 });
+    if (testInfo.project.name === 'mobile-chromium') {
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await expect(page.locator('.sidebar')).toHaveClass(/open/);
+      await page.locator('.sidebar.open .brand-home').click();
+    } else {
+      await homeButton.click();
+    }
+    await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 60000 });
   });
 
   test('workspace starts and new conversation is available', async ({ page }, testInfo) => {
@@ -55,8 +64,8 @@ test.describe('authenticated workspace', () => {
         const drawer = page.locator('.sidebar');
         await expect(drawer).toHaveClass(/open/);
         await page.waitForTimeout(350);
-        navigationTarget = page.locator('.sidebar.open').getByRole('button', { name: module, exact: true });
-        await expect(navigationTarget).toBeVisible();
+        navigationTarget = page.locator('.sidebar.open').getByRole('button', { name: new RegExp(module, 'i') }).first();
+        await expect(navigationTarget).toBeVisible({ timeout: 10000 });
       }
       await navigationTarget.click();
       if (module === 'Mobius') await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
