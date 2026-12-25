@@ -143,6 +143,21 @@ test.describe('authenticated workspace', () => {
     expect(receivedAgent).toBe('Ultron');
   });
 
+  test('AgentX starts a dedicated one-to-one specialist chat', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    let receivedAgent = null;
+    await page.route('**/api/chat', async route => {
+      receivedAgent = route.request().postDataJSON().agent;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ answer: 'AgentX specialist response.' }) });
+    });
+    await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
+    await page.getByRole('button', { name: /AgentX/ }).click();
+    await page.getByPlaceholder('Ask anything...').fill('Coordinate my authorized device workflow');
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.getByText('AgentX specialist response.')).toBeVisible();
+    expect(receivedAgent).toBe('AgentX');
+  });
+
   test('AI Council displays six specialists and Helix synthesis', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     const turns = ['Ultron','Vision','Jarvis','Friday','Edith','AgentX'].map(name => ({ name, provider: 'test', answer: name + ' recommendation.' }));
