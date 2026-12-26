@@ -103,13 +103,27 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
      if(nextResponse.ok&&nextPlan.message){onComplete(nextPlan.message);return;}
     }catch{/* Use the verified execution summary if follow-up planning is unavailable. */}
    }
-   const report={request:originalPrompt,actions:priorResults.map(item=>({tool:item.tool,status:item.status,output:item.result}))};
+   let qualityReview=null;
+   if(token&&priorResults.length){
+    try{
+     const reviewResponse=await fetch(apiUrl('/api/mobius/review'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({request:originalPrompt,actions:priorResults,mode:'deep'})});
+     const reviewRaw=await reviewResponse.text();const reviewData=reviewRaw?JSON.parse(reviewRaw):{};
+     if(reviewResponse.ok&&reviewData.review)qualityReview=reviewData.review;
+    }catch{/* Never turn an unavailable review into a success claim. */}
+   }
+   const report={request:originalPrompt,actions:priorResults.map(item=>({tool:item.tool,status:item.status,output:item.result})),qualityReview};
    let summary=results.map(item=>labels[item.tool]+': '+summarizeResult(item.result)).join('\n');
    if(token&&results.length){
     try{
      const response=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages:[],agent:'AgentX',mode:'balanced',prompt:'Report the actual outcomes of this Mobius execution. Do not claim anything beyond these tool results. If a step was cancelled or failed, say so. User request: '+String(originalPrompt||'').slice(0,1500)+'\nTool results:\n'+JSON.stringify(report).slice(0,12000)})});
      const raw=await response.text();const data=raw?JSON.parse(raw):{};if(response.ok&&data.answer)summary=data.answer;
     }catch{/* Keep the deterministic result summary if AI summarization is unavailable. */}
+   }
+   if(qualityReview){
+    const qualityLine='Quality Engineer ('+qualityReview.score+'/100, '+qualityReview.decision+'): '+qualityReview.summary+(qualityReview.issues?.length?'\\n'+qualityReview.issues.map(issue=>'• '+issue).join('\\n'):'');
+    summary=(summary?summary+'\\n\\n':'')+qualityLine;
+   }else{
+    summary=(summary?summary+'\\n\\n':'')+'Quality Engineer review is unavailable; completion has not been independently verified.';
    }
    onComplete(summary||'Mobius completed the approved actions.');
   }catch(e){const message=e.message||'Mobius could not complete the action plan.';setError(message);onComplete('Mobius could not complete the approved action plan: '+message);}
