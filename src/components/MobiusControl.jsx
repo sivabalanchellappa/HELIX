@@ -2,6 +2,7 @@ import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Mic,MicOff} from 'lucide-react';
 import {apiUrl} from '../lib/apiBase';
 import {loadMobiusTasks,saveMobiusTask,deleteMobiusTask} from '../lib/mobiusMemory';
+import {extractMobiusWakeCommand} from '../lib/mobiusVoice';
 import MobiusActionApproval from './MobiusActionApproval';
 import MobiusEngineeringPanel from './MobiusEngineeringPanel';
 import './MobiusCursor.css';
