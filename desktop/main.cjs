@@ -25,26 +25,25 @@ function registerControl(channel, handler, windowsOnly = false) {
 }
 
 function registerNativeControls() {
-  registerControl('mobius:move', ({ x, y }) => native.move(x, y), true);
-  registerControl('mobius:click', ({ button, count }) => native.click(button, count), true);
-  registerControl('mobius:mouse-down', () => native.mouse(true), true);
-  registerControl('mobius:mouse-up', () => native.mouse(false), true);
-  registerControl('mobius:scroll', ({ delta }) => native.scroll(delta), true);
-  registerControl('mobius:key', ({ key }) => native.key(key), true);
-  registerControl('mobius:screen', () => native.screen(), true);
+  registerControl('mobius:move', ({ x, y }) => native.move(x, y));
+  registerControl('mobius:click', ({ button, count }) => native.click(button, count));
+  registerControl('mobius:mouse-down', () => native.mouse(true));
+  registerControl('mobius:mouse-up', () => native.mouse(false));
+  registerControl('mobius:scroll', ({ delta }) => native.scroll(delta));
+  registerControl('mobius:key', ({ key }) => native.key(key));
+  registerControl('mobius:screen', () => native.screen());
   registerControl('mobius:close-window', async () => {
-    const targetWindow = await native.foregroundWindow();
     const choice = await dialog.showMessageBox(mainWindow, {
       type: 'warning',
       buttons: ['Cancel', 'Close active window'],
       defaultId: 0,
       cancelId: 0,
       title: 'Confirm window close',
-      message: 'Allow Helix to close the currently focused Windows application?',
+      message: 'Allow Mobius to close the currently focused application?',
       detail: 'This sends a normal close request. Unsaved work may be lost.'
     });
     if (choice.response !== 1) return { ok: false, cancelled: true };
-    return native.closeWindow(targetWindow);
+    return native.closeWindow();
   }, true);
 }
 

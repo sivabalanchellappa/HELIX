@@ -46,3 +46,20 @@ Engineering-intent requests are detected with word-boundary matching and receive
 After approved operations finish, the authenticated `/api/mobius/plan` with `mode: review` endpoint invokes the dedicated Quality Engineer. It audits only the recorded tool results. A code change is not marked verified unless an actual test, build, lint, or type-check command has a successful exit code. Failed or cancelled operations force a `needs_attention` decision even if the model's proposed review says otherwise.
 
 The review endpoint is available through both the Vercel serverless API and the Express backend. Its requests require Firebase authentication and are size-limited.
+
+
+## Persistent task memory and hands-free voice
+
+- Every natural-language task is written to the signed-in user's `users/{uid}/mobiusTasks/{taskId}` collection with a minimal prompt, title, status, reply, timestamps and client platform.
+- Firestore rules restrict list/read/create/update/delete to the owning Firebase UID and validate field sizes and task states. The browser keeps a per-user localStorage fallback when cloud persistence is unavailable; it is not shared across devices until Firestore rules are deployed.
+- The Mobius view shows recent tasks and allows the user to delete individual history entries.
+- Hands-free mode is explicit opt-in. While enabled, Mobius listens in the foreground and only submits a command after hearing the wake phrase “Hey Mobius” (also accepts “Okay Mobius” and “Hello Mobius”). The user can turn it off at any time; microphone activity is shown in the UI.
+- Speech recognition uses the browser/system Web Speech implementation. Browser support, microphone permission and background execution limits still apply; this is not a hidden always-on operating-system service.
+
+## Cross-platform native control
+
+- Windows retains the existing PowerShell/User32 adapter.
+- Linux adds an optional `xdotool` adapter for pointer movement, clicks, scroll, key presses and close-window requests.
+- macOS adds an optional `cliclick` adapter for pointer movement and clicks, plus System Events for keyboard and close-window requests. macOS accessibility permissions and the `cliclick` utility are required.
+- Unsupported operations return explicit errors rather than claiming success. macOS scroll and pointer hold/release are not implemented in this adapter yet.
+- Native controls continue to require an authenticated HELIX renderer origin and a native confirmation for closing the active window. File, terminal and application operations retain their existing workspace restrictions and per-action confirmations.

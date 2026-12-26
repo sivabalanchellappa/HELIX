@@ -257,6 +257,30 @@ service cloud.firestore {
 
         allow delete: if isOwner(userId) && isValidId(taskId);
       }
+
+      // Mobius personal task memory. Each record is private to its signed-in owner.
+      match /mobiusTasks/{taskId} {
+        function validMobiusTask(data) {
+          return data.userId == userId &&
+                 data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+                 data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000 &&
+                 data.status in ['planning', 'awaiting_approval', 'running', 'completed', 'failed', 'cancelled'] &&
+                 data.reply is string && data.reply.size() <= 2000 &&
+                 data.createdAt is number && data.updatedAt is number &&
+                 data.platform is string && data.platform.size() <= 20;
+        }
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+          validMobiusTask(incoming()) &&
+          incoming().keys().hasAll(['userId', 'title', 'prompt', 'status', 'reply', 'createdAt', 'updatedAt', 'platform']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'prompt', 'status', 'reply', 'createdAt', 'updatedAt', 'platform']);
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          validMobiusTask(incoming()) && incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'prompt', 'status', 'reply', 'updatedAt', 'platform']);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
     }
   }
 }
