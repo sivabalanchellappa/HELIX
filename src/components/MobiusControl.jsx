@@ -228,7 +228,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    <div className="mobius-orbit orbit-a"/><div className="mobius-orbit orbit-b"/><div className="mobius-orbit orbit-c"/>
    <button type="button" className="mobius-cursor-button" onClick={toggle} aria-label={listening?'Stop Mobius listening':'Start Mobius listening'} aria-pressed={listening} disabled={busy}>
     <span className="mobius-cursor-glow"/><span className="mobius-nebula-dust" aria-hidden="true"/><span className="mobius-cosmic-core" aria-hidden="true"/>
-    <svg className="mobius-pointer-icon" viewBox="0 0 180 180" role="img" aria-label="Mobius cursor pointer"><path d="M43 28c-5-2-10 2-9 8l22 112c1 7 10 9 14 3l21-34 38-17c7-3 6-13-1-16L43 28Z" fill="#071629" stroke="#b6efff" strokeWidth="4" strokeLinejoin="round"/><path d="m65 54 49 28-27 12-14 23-8-63Z" fill="#102c48"/></svg>
+    <img className="mobius-core-image" src="/mobius-core.webp" alt="Mobius cosmic cursor core"/>
    </button>
    <div className="mobius-live-status"><i/>{busy?'THINKING':speaking?'SPEAKING':listening?'LISTENING':status}</div>
    <p className="mobius-guidance">{busy?'Working through your request…':speaking?'Mobius is replying.':listening?'I’m listening. Tell me what you want to accomplish.':'Tap the cursor to speak'}</p>
