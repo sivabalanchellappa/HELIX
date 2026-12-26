@@ -111,10 +111,10 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
     if(!desktop?.available)throw new Error('Computer control is available only in the HELIX Windows desktop app.');
     const result=await desktopAction();
     const answer=result?.cancelled?'The desktop action was cancelled.':desktopAnswer;
-    setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+    setReply(answer);await recordTask({status:result?.cancelled?'cancelled':'completed',reply:answer});if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
    }catch(error){
     const message=error.message||'The desktop action could not be completed.';
-    setReply(message);setStatus('ERROR');processingRef.current=false;if(fromVoice)speak(message);
+    setReply(message);setStatus('ERROR');processingRef.current=false;await recordTask({status:'failed',reply:message});if(fromVoice)speak(message);
    }finally{busyRef.current=false;setBusy(false);if(!fromVoice&&listeningRef.current)restart()}
    return;
   }
@@ -123,7 +123,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   if(destination){
    onNavigate(destination[1]);
    const answer=`Opening ${destination[1]}.`;
-   setReply(answer);
+   setReply(answer);void recordTask({status:'completed',reply:answer});
    if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
    return;
   }
