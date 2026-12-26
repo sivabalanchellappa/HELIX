@@ -192,7 +192,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
     if(interim&&!finalText)setTranscript(interim);
     if(finalText){
      if(handsFreeRef.current){
-      const wake=finalText.match(/^(?:hey|okay|ok|hello)\\s+mobius[\\s,:-]*(.*)$/i);
+      const wake=finalText.match(/^(?:hey|okay|ok|hello)\s+mobius[\s,:-]*(.*)$/i);
       if(!wake){setTranscript('Say “Hey Mobius” to give a command.');return;}
       finalText=wake[1].trim();
       if(!finalText){setTranscript('Hey Mobius');speak('I’m listening. What can I do?');return;}
