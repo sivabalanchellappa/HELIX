@@ -19,14 +19,16 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  const [handsFree,setHandsFree]=useState(false);
  const [tasks,setTasks]=useState([]);
  const taskIdRef=useRef(null);
+ const taskRecordRef=useRef(null);
  const handsFreeRef=useRef(false);
  const recordTask=useCallback(async patch=>{
   const id=taskIdRef.current;if(!id)return;
-  const prior=tasks.find(item=>item.id===id)||{};
+  const prior=taskRecordRef.current||{};
   const next={...prior,...patch,id,updatedAt:Date.now()};
+  taskRecordRef.current=next;
   setTasks(current=>[next,...current.filter(item=>item.id!==id)].slice(0,50));
   await saveMobiusTask(next);
- },[tasks]);
+ },[]);
  useEffect(()=>{let active=true;loadMobiusTasks().then(items=>{if(active)setTasks(items)});return()=>{active=false}},[]);
  const resumeAfterPlanRef=useRef(false);
  const recognitionRef=useRef(null);
@@ -81,6 +83,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   const id='mobius_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
   taskIdRef.current=id;
   const newTask={id,title:text.slice(0,120),prompt:text,status:'planning',reply:'',createdAt:Date.now(),updatedAt:Date.now(),platform:(typeof navigator!=='undefined'&&navigator.userAgent.includes('Android'))?'android':(typeof navigator!=='undefined'&&navigator.platform)||'web'};
+  taskRecordRef.current=newTask;
   setTasks(current=>[newTask,...current.filter(item=>item.id!==id)].slice(0,50));
   void saveMobiusTask(newTask);
   const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
