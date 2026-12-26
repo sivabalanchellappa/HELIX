@@ -59,7 +59,7 @@ async function macScreen(){
   const parsed=JSON.parse(stdout);
   const displays=parsed.SPDisplaysDataType||[];
   const text=JSON.stringify(displays);
-  const matches=[...text.matchAll(/(\\d{3,5}) x (\\d{3,5})/g)].map(match=>({width:Number(match[1]),height:Number(match[2])}));
+  const matches=[...text.matchAll(/(\d{3,5}) x (\d{3,5})/g)].map(match=>({width:Number(match[1]),height:Number(match[2])}));
   if(!matches.length)throw new Error('Could not determine the macOS display size.');
   return matches.sort((a,b)=>b.width*b.height-a.width*a.height)[0];
 }
