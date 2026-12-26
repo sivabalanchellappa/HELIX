@@ -5,6 +5,8 @@ Mobius is the personal-assistant and engineering execution layer inside HELIX. I
 ## Experience
 
 - Voice input and spoken replies remain in `src/components/MobiusControl.jsx`.
+- Voice requests now use the authenticated `/api/mobius/plan` endpoint. The planner returns a normal reply, a clarification request, or a validated list of local tool actions.
+- Mobius displays an action plan and requires an explicit user approval before execution. Each sensitive local operation then receives its own native operating-system confirmation.
 - The Mobius engineering panel is mounted below the voice interface.
 - The original supplied Mobius MP4 is the visual reference for the energy-core/orbit treatment. The uploaded file is a 15.4-second video-only asset; it has no audio track and therefore is not a source for speech recognition or voice synthesis.
 - The MP4 itself must be copied into the repository's public asset directory before it can be served by the deployed web app. Do not replace the source with a generated substitute.
