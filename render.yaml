@@ -11,7 +11,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: AI_PROVIDER
-        value: astra
+        value: auto
       - key: ASTRA_MODEL
         value: gpt-6.3-astra
       - key: ASTRA_REASONING_EFFORT
@@ -26,7 +26,23 @@ services:
         value: gen-lang-client-0422625744
       - key: CLIENT_ORIGIN
         value: https://hitler-ai.vercel.app
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: NVIDIA_MODEL
+        value: nvidia/nemotron-3.5-lightning-30b-a3b
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
       - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: OLLAMA_BASE_URL
+        sync: false
+      - key: OLLAMA_MODEL
+        sync: false
+      - key: OLLAMA_API_KEY
         sync: false
       - key: FIREBASE_SERVICE_ACCOUNT_JSON
         sync: false
