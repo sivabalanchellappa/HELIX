@@ -195,7 +195,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
 
  const finishPlan=summary=>{
   setPendingPlan(null);setReply(summary);processingRef.current=false;setStatus('READY');
-  if(resumeAfterPlanRef.current){resumeAfterPlanRef.current=false;listeningRef.current=true;setListening(true);restart()}
+  if(resumeAfterPlanRef.current){resumeAfterPlanRef.current=false;listeningRef.current=true;setListening(true);speak(summary)}
  };
  const continuePlan=nextPlan=>{
   setPendingPlan(nextPlan);setReply('The next engineering step is ready for your approval.');setStatus('READY');
@@ -203,7 +203,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  };
  const cancelPlan=()=>{
   setPendingPlan(null);setReply('The action plan was cancelled.');processingRef.current=false;setStatus('READY');
-  if(resumeAfterPlanRef.current){resumeAfterPlanRef.current=false;listeningRef.current=true;setListening(true);restart()}
+  if(resumeAfterPlanRef.current){resumeAfterPlanRef.current=false;listeningRef.current=true;setListening(true);speak('The action plan was cancelled.')}
  };
  const toggle=()=>listeningRef.current?stop():start();
 
