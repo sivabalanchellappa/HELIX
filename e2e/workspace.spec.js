@@ -137,6 +137,15 @@ test.describe('authenticated workspace', () => {
   });
 
 
+  test('HELIX brand returns to the new chat home', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'AI Council', exact: true }).click();
+    await expect(page.getByLabel('Council question')).toBeVisible();
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'HELIX home — new chat' }).click();
+    await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
+  });
+
   test('drawer hides the removed navigation entries and section labels', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     const drawer = page.locator('.sidebar');
