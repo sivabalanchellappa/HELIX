@@ -369,3 +369,12 @@ input,textarea,select{accent-color:var(--accent)}
 .orb-logo-image{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 15px var(--glow)) drop-shadow(0 8px 18px rgba(0,0,0,.34))}
 .orb-small .orb-core{width:25px;height:25px}
 .orb-small .orb-logo-image{filter:none}
+
+
+/* HELIX profile avatar: square crop with softly rounded corners (not circular). */
+.profile-trigger-round{width:48px;height:48px;min-width:48px;border-radius:14px!important;padding:4px!important;}
+.profile-trigger-round .profile-avatar,
+.profile-avatar,
+.profile-editor-avatar{width:38px;height:38px;min-width:38px;aspect-ratio:1/1;border-radius:10px!important;overflow:hidden;display:grid;place-items:center;}
+.profile-avatar img,
+.profile-editor-avatar img{display:block;width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:inherit;}
