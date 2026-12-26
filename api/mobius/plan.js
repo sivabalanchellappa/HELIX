@@ -14,6 +14,7 @@ export default async function handler(req, res) {
     const plan = await planMobiusRequest({
       prompt: body.prompt,
       mode: ['fast','balanced','deep'].includes(body.mode) ? body.mode : 'balanced',
+      context: body.context && typeof body.context === 'object' ? body.context : {},
       environment: {
         desktopAvailable: environment.desktopAvailable === true,
         workspaceAvailable: environment.workspaceAvailable === true,
