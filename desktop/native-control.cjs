@@ -116,7 +116,7 @@ async function platformKey(key){
 }
 async function platformCloseWindow(){
   if(process.platform==='win32')return closeWindow(await foregroundWindow());
-  if(process.platform==='darwin'){await runTool('osascript',['-e','tell application "System Events" to keystroke "q" using {command down}']);return {ok:true};}
+  if(process.platform==='darwin'){await runTool('osascript',['-e','tell application "System Events" to keystroke "w" using {command down}']);return {ok:true};}
   await requireTool('xdotool');await runTool('xdotool',['key','alt+F4']);return {ok:true};
 }
 
