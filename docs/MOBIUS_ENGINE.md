@@ -37,3 +37,12 @@ Mobius is the personal-assistant and engineering execution layer inside HELIX. I
 ## Current foundation versus future work
 
 This change establishes the local execution foundation and desktop bridge. Full natural-language tool planning/execution still needs a structured AGENTX tool-call contract, task ledger, cancellation, streaming progress, quality-review loop and cross-platform native adapters. Browser/app automation and advanced desktop vision remain routed through the existing Freefall bridge and require its runtime to be connected.
+
+
+## AGENTX and Quality Engineer verification
+
+Engineering-intent requests are detected with word-boundary matching and receive an AGENTX plan before Mobius generates an executable tool plan. The existing AGENTX remains the orchestration authority; Mobius does not create a second agent council.
+
+After approved operations finish, the authenticated `/api/mobius/review` endpoint invokes the dedicated Quality Engineer. It audits only the recorded tool results. A code change is not marked verified unless an actual test, build, lint, or type-check command has a successful exit code. Failed or cancelled operations force a `needs_attention` decision even if the model's proposed review says otherwise.
+
+The review endpoint is available through both the Vercel serverless API and the Express backend. Its requests require Firebase authentication and are size-limited.
