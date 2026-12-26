@@ -1,6 +1,7 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Mic,MicOff} from 'lucide-react';
 import {apiUrl} from '../lib/apiBase';
+import MobiusEngineeringPanel from './MobiusEngineeringPanel';
 import './MobiusCursor.css';
 
 const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webkitSpeechRecognition):null;
@@ -205,5 +206,6 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    <button type="button" onClick={toggle} aria-label={listening?'Stop listening':'Start listening'}>{listening?<MicOff size={16}/>:<Mic size={16}/>}<span>{listening?'Stop':'Speak'}</span></button>
    <span>Voice commands are processed through your signed-in HELIX AgentX.</span>
   </div>
+  <MobiusEngineeringPanel notify={notify}/>
  </section>;
 }
