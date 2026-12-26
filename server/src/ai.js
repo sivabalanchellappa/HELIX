@@ -317,7 +317,7 @@ export async function planMobiusRequest({ prompt, mode = 'balanced', environment
     workspaceAvailable: environment.workspaceAvailable === true,
     freefallAvailable: environment.freefallAvailable === true,
     platform: String(environment.platform || 'unknown')
-  }}) }], undefined, mode);
+  }}), mode: String(mode || 'balanced') } }]);
   let parsed;
   try { parsed = parseModelJson(raw); }
   catch { return { kind: 'reply', message: String(raw || 'Mobius could not interpret that request.').slice(0, 3000), actions: [] }; }
