@@ -15,6 +15,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  const [transcript,setTranscript]=useState('');
  const [reply,setReply]=useState('');
  const [pendingPlan,setPendingPlan]=useState(null);
+ const [taskHistory,setTaskHistory]=useState(()=>{try{return JSON.parse(localStorage.getItem('helix.mobius.history.v1')||'[]').slice(0,25)}catch{return []}});
  const resumeAfterPlanRef=useRef(false);
  const recognitionRef=useRef(null);
  const listeningRef=useRef(false);
@@ -22,6 +23,8 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  const busyRef=useRef(false);
  const restartTimerRef=useRef(null);
  const submitRef=useRef(null);
+
+ useEffect(()=>{const refreshHistory=()=>{try{setTaskHistory(JSON.parse(localStorage.getItem('helix.mobius.history.v1')||'[]').slice(0,25))}catch{setTaskHistory([])}};window.addEventListener('helix:mobius-history',refreshHistory);return()=>window.removeEventListener('helix:mobius-history',refreshHistory)},[]);
 
  const restart=useCallback(()=>{
   if(!listeningRef.current||processingRef.current||!recognitionRef.current)return;
@@ -224,7 +227,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   <div className={`mobius-cursor-stage ${listening?'listening':''} ${speaking?'speaking':''} ${busy?'thinking':''}`}>
    <div className="mobius-orbit orbit-a"/><div className="mobius-orbit orbit-b"/><div className="mobius-orbit orbit-c"/>
    <button type="button" className="mobius-cursor-button" onClick={toggle} aria-label={listening?'Stop Mobius listening':'Start Mobius listening'} aria-pressed={listening} disabled={busy}>
-    <span className="mobius-cursor-glow"/>
+    <span className="mobius-cursor-glow"/><span className="mobius-nebula-dust" aria-hidden="true"/><span className="mobius-cosmic-core" aria-hidden="true"/>
     <svg className="mobius-pointer-icon" viewBox="0 0 180 180" role="img" aria-label="Mobius cursor pointer"><path d="M43 28c-5-2-10 2-9 8l22 112c1 7 10 9 14 3l21-34 38-17c7-3 6-13-1-16L43 28Z" fill="#071629" stroke="#b6efff" strokeWidth="4" strokeLinejoin="round"/><path d="m65 54 49 28-27 12-14 23-8-63Z" fill="#102c48"/></svg>
    </button>
    <div className="mobius-live-status"><i/>{busy?'THINKING':speaking?'SPEAKING':listening?'LISTENING':status}</div>
@@ -239,6 +242,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    <button type="button" onClick={toggle} aria-label={listening?'Stop listening':'Start listening'}>{listening?<MicOff size={16}/>:<Mic size={16}/>}<span>{listening?'Stop':'Speak'}</span></button>
    <span>Voice commands are processed through your signed-in HELIX AgentX.</span>
   </div>
+  <section className="mobius-task-history" aria-label="Mobius task history"><div className="mobius-task-history-heading"><div><span>LOCAL ACTIVITY</span><h2>Task history</h2></div><small>{taskHistory.length}/25 saved runs</small></div>{taskHistory.length===0?<p>Your approved Mobius runs will appear here.</p>:taskHistory.slice(0,8).map(item=><article key={item.id}><div><b>{item.request}</b><span className={'mobius-history-status '+item.status}>{String(item.status||'running').replace('_',' ')}</span></div><div className="mobius-history-track"><i style={{width:(item.progress||0)+'%'}}/></div><small>{item.steps?.length||0} steps · {new Date(item.startedAt).toLocaleString()}</small></article>)}</section>
   <MobiusEngineeringPanel notify={notify}/>
  </section>;
 }
