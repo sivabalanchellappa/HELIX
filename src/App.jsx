@@ -7,7 +7,7 @@ const AgentX=React.lazy(()=>import('./components/AgentX'));
 const MobiusControl=React.lazy(()=>import('./components/MobiusControl'));
 const RemoteDesktopWorkspace=React.lazy(()=>import('./components/RemoteDesktopWorkspace'));
 import { apiUrl } from './lib/apiBase';
-const HELIX_LOGO_SRC = `${import.meta.env.BASE_URL}helix-logo.webp`;
+const HELIX_LOGO_SRC = `${import.meta.env.BASE_URL}helix-logo.jpg`;
 const AGENTS=[['Ultron','Defensive security & systems strategy','#ff777d','U'],['Vision','Leadership, design & foresight','#f1bd68','V'],['Jarvis','Coding, automation & security','#66d9bf','J'],['Friday','Travel, wellbeing & creative support','#b6a2ff','F'],['Edith','UI/UX, testing, 3D & animation','#69baff','E'],['AgentX','Mobile, PC & workflow orchestration','#e7a3cf','A']];
 const NAV=[['AI Council',BrainCircuit],['My AI Team',Users],['Projects',FolderKanban],['Library',Bookmark],['Plugins',Globe],['AGENTX',Workflow],['Mobius',AudioLines]];
 const quick=[['Deep code','Architecture, debugging & production code','Code2'],['Create a plan','Turn a goal into clear next steps','WandSparkles'],['Write something','Draft, refine or brainstorm','FileText']];
