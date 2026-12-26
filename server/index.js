@@ -103,9 +103,9 @@ app.post('/api/chat', requireFirebaseUser, async (req, res) => {
 
 app.post('/api/mobius/plan', requireFirebaseUser, async (req, res) => {
   try {
-    const { prompt = '', mode = 'balanced', environment = {} } = req.body || {};
+    const { prompt = '', mode = 'balanced', environment = {}, context = {} } = req.body || {};
     if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000) return res.status(400).json({ error: 'A Mobius request between 1 and 4,000 characters is required.' });
-    const plan = await planMobiusRequest({ prompt: prompt.trim(), mode, environment: {
+    const plan = await planMobiusRequest({ prompt: prompt.trim(), mode, context, environment: {
       desktopAvailable: environment.desktopAvailable === true,
       workspaceAvailable: environment.workspaceAvailable === true,
       freefallAvailable: environment.freefallAvailable === true,
