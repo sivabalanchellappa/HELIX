@@ -38,4 +38,86 @@ async function scroll(delta){const d=Math.round(num(delta,-1200,1200));await pow
 async function key(key){const k=String(key||'').toUpperCase();const code=KEY_CODES[k]||(/^[A-Z0-9]$/.test(k)?k.charCodeAt(0):null);if(!code)throw new Error('Key is not on the allowed list');await powershell(`[MobiusNative]::keybd_event(${code},0,0,[UIntPtr]::Zero); [MobiusNative]::keybd_event(${code},0,2,[UIntPtr]::Zero)`);return {ok:true};}
 async function foregroundWindow(){const {stdout}=await powershell('[MobiusNative]::GetForegroundWindow().ToInt64().ToString(\'X\')');return stdout.trim();}
 async function closeWindow(handle){const value=String(handle||'');if(!/^[0-9A-Fa-f]{1,16}$/.test(value))throw new Error('Invalid foreground window handle');await powershell(`[MobiusNative]::PostMessage([IntPtr]::new([Convert]::ToInt64('${value}',16)),0x0010,[IntPtr]::Zero,[IntPtr]::Zero) | Out-Null`);return {ok:true};}
-module.exports={screen,move,click,mouse,scroll,key,foregroundWindow,closeWindow};
+
+function runTool(command,args,timeout=5000){
+  return run(command,args,{windowsHide:true,timeout,maxBuffer:1024*1024});
+}
+async function requireTool(command){
+  if(process.platform==='win32')return true;
+  try{await runTool(process.platform==='darwin'?'which':'which',[command]);return true;}
+  catch{throw new Error('Mobius native desktop control requires '+command+' to be installed and accessible on PATH.');}
+}
+async function linuxScreen(){
+  await requireTool('xdotool');
+  const {stdout}=await runTool('xdotool',['getdisplaygeometry']);
+  const [width,height]=stdout.trim().split(/\\s+/).map(Number);
+  if(!width||!height)throw new Error('Could not determine the Linux display size.');
+  return {width,height};
+}
+async function macScreen(){
+  const {stdout}=await runTool('system_profiler',['SPDisplaysDataType','-json'],10000);
+  const parsed=JSON.parse(stdout);
+  const displays=parsed.SPDisplaysDataType||[];
+  const text=JSON.stringify(displays);
+  const matches=[...text.matchAll(/(\\d{3,5}) x (\\d{3,5})/g)].map(match=>({width:Number(match[1]),height:Number(match[2])}));
+  if(!matches.length)throw new Error('Could not determine the macOS display size.');
+  return matches.sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+}
+async function platformScreen(){
+  if(process.platform==='win32')return screen();
+  return process.platform==='darwin'?macScreen():linuxScreen();
+}
+async function platformMove(x,y){
+  if(process.platform==='win32')return move(x,y);
+  const s=await platformScreen(),px=Math.round(num(x,0,1)*(s.width-1)),py=Math.round(num(y,0,1)*(s.height-1));
+  if(process.platform==='darwin'){await requireTool('cliclick');await runTool('cliclick',['m:'+px+','+py]);}
+  else{await requireTool('xdotool');await runTool('xdotool',['mousemove',String(px),String(py)]);}
+  return {ok:true,x:px,y:py};
+}
+async function platformClick(button='left',count=1){
+  if(process.platform==='win32')return click(button,count);
+  const n=Math.max(1,Math.min(2,Math.round(num(count,1,2))));
+  if(process.platform==='darwin'){
+    await requireTool('cliclick');
+    const code=button==='right'?'rc':button==='middle'?'mc':'c';
+    for(let i=0;i<n;i++)await runTool('cliclick',[code+':']);
+  }else{
+    await requireTool('xdotool');
+    const code=button==='right'?'3':button==='middle'?'2':'1';
+    await runTool('xdotool',['click','--repeat',String(n),code]);
+  }
+  return {ok:true};
+}
+async function platformMouse(down){
+  if(process.platform==='win32')return mouse(down);
+  if(process.platform==='darwin')throw new Error('Pointer hold/release is not available through the installed macOS adapter.');
+  await requireTool('xdotool');await runTool('xdotool',[down?'mousedown':'mouseup','1']);return {ok:true};
+}
+async function platformScroll(delta){
+  if(process.platform==='win32')return scroll(delta);
+  const amount=Math.max(-1200,Math.min(1200,Math.round(num(delta,-1200,1200))));
+  const clicks=Math.max(1,Math.min(12,Math.round(Math.abs(amount)/100)));
+  if(process.platform==='darwin'){await requireTool('cliclick');for(let i=0;i<clicks;i++)await runTool('cliclick',[amount>0?'w:100':'w:100']);}
+  else{await requireTool('xdotool');await runTool('xdotool',['click','--repeat',String(clicks),amount>0?'4':'5']);}
+  return {ok:true};
+}
+async function platformKey(key){
+  if(process.platform==='win32')return module.exports.key(key);
+  const value=String(key||'').toLowerCase();
+  const aliases={esc:'Escape',escape:'Escape',pageup:'Page_Up',pagedown:'Page_Down',ctrl:'Control_L',win:'Super_L'};
+  const mapped=aliases[value]||value;
+  if(process.platform==='darwin'){
+    await requireTool('cliclick');
+    const keyNames={enter:'ENTER',escape:'ESC',esc:'ESC',tab:'TAB',space:'SPACE',backspace:'DELETE',delete:'FWDDELETE',up:'ARROWUP',down:'ARROWDOWN',left:'ARROWLEFT',right:'ARROWRIGHT'};
+    const name=keyNames[value]||value.toUpperCase();
+    await runTool('cliclick',['kp:'+name]);
+  }else{await requireTool('xdotool');await runTool('xdotool',['key',mapped]);}
+  return {ok:true};
+}
+async function platformCloseWindow(){
+  if(process.platform==='win32')return closeWindow(await foregroundWindow());
+  if(process.platform==='darwin'){await runTool('osascript',['-e','tell application "System Events" to keystroke "q" using {command down}']);return {ok:true};}
+  await requireTool('xdotool');await runTool('xdotool',['key','alt+F4']);return {ok:true};
+}
+
+module.exports={screen:platformScreen,move:platformMove,click:platformClick,mouse:platformMouse,scroll:platformScroll,key:platformKey,foregroundWindow,closeWindow:platformCloseWindow};
