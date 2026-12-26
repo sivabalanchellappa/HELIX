@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
-import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, getAIStatus } from './src/ai.js';
+import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, planMobiusRequest, getAIStatus } from './src/ai.js';
 import { getFirebaseAuth } from './src/firebaseAdmin.js';
 import { getNeuraleseStatus, relayNeuraleseEnvelope } from './src/neuralese.js';
 
@@ -98,6 +98,23 @@ app.post('/api/chat', requireFirebaseUser, async (req, res) => {
   } catch (error) {
     console.error('Chat request failed:', error);
     res.status(error.status || 500).json({ error: error.message || 'AI request failed.' });
+  }
+});
+
+app.post('/api/mobius/plan', requireFirebaseUser, async (req, res) => {
+  try {
+    const { prompt = '', mode = 'balanced', environment = {} } = req.body || {};
+    if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000) return res.status(400).json({ error: 'A Mobius request between 1 and 4,000 characters is required.' });
+    const plan = await planMobiusRequest({ prompt: prompt.trim(), mode, environment: {
+      desktopAvailable: environment.desktopAvailable === true,
+      workspaceAvailable: environment.workspaceAvailable === true,
+      freefallAvailable: environment.freefallAvailable === true,
+      platform: typeof environment.platform === 'string' ? environment.platform.slice(0, 30) : 'unknown'
+    } });
+    res.json(plan);
+  } catch (error) {
+    console.error('Mobius planning failed:', error);
+    res.status(error.status || 500).json({ error: error.message || 'Mobius could not plan the request.' });
   }
 });
 
