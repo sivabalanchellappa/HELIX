@@ -6,6 +6,7 @@ import MobiusEngineeringPanel from './MobiusEngineeringPanel';
 import './MobiusCursor.css';
 
 const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webkitSpeechRecognition):null;
+const MOBIUS_CORE_SRC = `${import.meta.env.BASE_URL}mobius-core.webp`;
 
 export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{}}){
  const [listening,setListening]=useState(false);
@@ -228,7 +229,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    <div className="mobius-orbit orbit-a"/><div className="mobius-orbit orbit-b"/><div className="mobius-orbit orbit-c"/>
    <button type="button" className="mobius-cursor-button" onClick={toggle} aria-label={listening?'Stop Mobius listening':'Start Mobius listening'} aria-pressed={listening} disabled={busy}>
     <span className="mobius-cursor-glow"/><span className="mobius-nebula-dust" aria-hidden="true"/><span className="mobius-cosmic-core" aria-hidden="true"/>
-    <img className="mobius-core-image" src="/mobius-core.webp" alt="Mobius cosmic cursor core"/>
+    <img className="mobius-core-image" src={MOBIUS_CORE_SRC} loading="eager" decoding="async" alt="Mobius cosmic cursor core"/>
    </button>
    <div className="mobius-live-status"><i/>{busy?'THINKING':speaking?'SPEAKING':listening?'LISTENING':status}</div>
    <p className="mobius-guidance">{busy?'Working through your request…':speaking?'Mobius is replying.':listening?'I’m listening. Tell me what you want to accomplish.':'Tap the cursor to speak'}</p>
