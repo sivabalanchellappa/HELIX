@@ -1,0 +1,36 @@
+# Mobius Personal Assistant & Engineering Foundation
+
+Mobius is the personal-assistant and engineering execution layer inside HELIX. It uses the existing HELIX sign-in, AI provider routing, AGENTX planner/specialists/reviewer, Five-AI Council, local Qwen and Freefall bridge. It is not a separate assistant or a replacement for those systems.
+
+## Experience
+
+- Voice input and spoken replies remain in `src/components/MobiusControl.jsx`.
+- The Mobius engineering panel is mounted below the voice interface.
+- The original supplied Mobius MP4 is the visual reference for the energy-core/orbit treatment. The uploaded file is a 15.4-second video-only asset; it has no audio track and therefore is not a source for speech recognition or voice synthesis.
+- The MP4 itself must be copied into the repository's public asset directory before it can be served by the deployed web app. Do not replace the source with a generated substitute.
+
+## Engineering capabilities
+
+| Engineer | Foundation |
+| --- | --- |
+| AI Development Engineer | Uses AGENTX/AI provider routing to plan code generation, debugging, refactoring and migration tasks. |
+| Terminal Engineer | Local commands run from a user-selected workspace, without a shell, from an executable allowlist, with a native approval dialog and timeout. |
+| File Engineer | Lists, reads, creates, edits and deletes files within the selected workspace. Writes and deletions require native approval. |
+| Desktop Engineer | Uses the existing native pointer/keyboard bridge and an allowlisted application launcher. App launches require native approval. |
+| Engineering Agent | AGENTX coordinates plans and specialist outputs; Mobius provides the local tool surface. |
+| Quality Engineer | Runs approved project test/build commands and reports exit status, stdout and stderr. |
+
+## Security boundaries
+
+- Electron IPC accepts calls only from the configured HELIX origin.
+- File and terminal operations require an explicitly selected workspace.
+- Absolute paths, path traversal and symlink escapes are blocked.
+- File reads are capped at 2 MB; file writes are capped at 2 MB.
+- Terminal commands use `spawn(..., { shell: false })`, an executable allowlist, a 120-second timeout and output caps.
+- File writes, file/directory deletions, terminal commands and application launches show a native approval dialog.
+- URL opening accepts HTTP(S) only.
+- The engine does not expose arbitrary remote shell access and does not bypass Freefall's own safety controls.
+
+## Current foundation versus future work
+
+This change establishes the local execution foundation and desktop bridge. Full natural-language tool planning/execution still needs a structured AGENTX tool-call contract, task ledger, cancellation, streaming progress, quality-review loop and cross-platform native adapters. Browser/app automation and advanced desktop vision remain routed through the existing Freefall bridge and require its runtime to be connected.
