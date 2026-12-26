@@ -50,6 +50,9 @@ test('CI is configured for authenticated browser coverage', async () => {
 test('public login screen renders and is usable', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible();
+  const loginLogo = page.locator('.auth-brand .hand-logo');
+  await expect(loginLogo).toBeVisible();
+  await expect.poll(() => loginLogo.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
   await expect(page.getByPlaceholder('Email address')).toBeVisible();
   await expect(page.getByPlaceholder('Password (6+ characters)')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in with email' })).toBeVisible();
@@ -124,6 +127,13 @@ test.describe('authenticated workspace', () => {
   test('profile editor opens and exposes name and image controls', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Open profile and settings' }).click();
+    const accountMenu = page.locator('.profile-menu');
+    await expect(accountMenu).toBeVisible();
+    await expect(accountMenu).not.toContainText('SIGNED IN AS');
+    await expect(accountMenu).not.toContainText(email);
+    await expect(accountMenu.locator('.profile-menu-name')).toBeVisible();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Your profile', exact: true })).toBeVisible();
     await expect(page.getByLabel('Profile name')).toBeVisible();
@@ -393,6 +403,9 @@ test.describe('authenticated workspace', () => {
       await page.getByRole('button', { name: 'Mobius', exact: true }).click();
     }
     await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
+    const referenceVideo = page.locator('.mobius-core-video');
+    await expect(referenceVideo).toBeVisible();
+    await expect.poll(() => referenceVideo.evaluate(video => video.currentSrc.endsWith('/mobius.mp4') && video.readyState >= 1), { timeout: 20000 }).toBe(true);
     await expect(page.getByRole('button', { name: 'Start Mobius listening' })).toBeVisible();
     await expect(page.getByLabel('COMMAND')).toHaveCount(0);
     await expect(page.getByText('Connected desktop automation')).toHaveCount(0);
@@ -511,9 +524,13 @@ test.describe('authenticated workspace', () => {
   test('account menu opens Settings and signs out on desktop and mobile', async ({ page }, testInfo) => {
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Open profile and settings' }).click();
-    await expect(page.getByText('SIGNED IN AS')).toBeVisible();
+    const accountMenu = page.locator('.profile-menu');
+    await expect(accountMenu).toBeVisible();
+    await expect(accountMenu).not.toContainText('SIGNED IN AS');
+    await expect(accountMenu).not.toContainText(email);
+    await expect(accountMenu.locator('.profile-menu-name')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
-    await page.getByRole('button', { name: 'Settings', exact: true }).last().click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
     if (testInfo.project.name === 'mobile-chromium') {
       const openNavigation = page.getByRole('button', { name: 'Open navigation' });
