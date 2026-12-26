@@ -15,8 +15,8 @@ function compact(value){
  if(typeof value==='string')return value.slice(0,1200);
  if(value&&typeof value==='object'){
   const copy={...value};
-  if(typeof copy.content==='string')copy.content=copy.content.slice(0,1200)+(copy.content.length>1200?'…':'');
-  if(typeof copy.stdout==='string')copy.stdout=copy.stdout.slice(0,1200);
+  if(typeof copy.content==='string')copy.content=copy.content.slice(0,9000)+(copy.content.length>9000?'… [truncated]':'');
+  if(typeof copy.stdout==='string')copy.stdout=copy.stdout.slice(0,3000);
   if(typeof copy.stderr==='string')copy.stderr=copy.stderr.slice(0,1200);
   if(Array.isArray(copy.content))copy.content=copy.content.filter(x=>x.type==='text').map(x=>String(x.text||'').slice(0,1200));
   return copy;
@@ -56,7 +56,7 @@ function summarizeResult(result){
  return 'Completed.';
 }
 
-export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,onComplete,onCancel}){
+export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,onComplete,onNextPlan,onCancel}){
  const [running,setRunning]=useState(false);
  const [current,setCurrent]=useState(-1);
  const [logs,setLogs]=useState([]);
@@ -70,14 +70,39 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
    for(let i=0;i<plan.actions.length;i++){
     setCurrent(i);
     const action=plan.actions[i];
-    const result=await execute(action);
+    let result=await execute(action);
+    if(action.tool==='freefall.observe'){
+     const frame=result?.content?.find(item=>item.type==='image'&&item.data&&item.mimeType);
+     if(frame){
+      try{
+       const token=await getAuthToken?.();
+       const vision=await fetch(apiUrl('/api/vision'),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({imageBase64:frame.data,mimeType:frame.mimeType,prompt:originalPrompt||'Describe the visible screen and the next useful step.'})});
+       const rawVision=await vision.text();const visionData=rawVision?JSON.parse(rawVision):{};
+       if(vision.ok&&visionData.answer)result={screenAnalysis:visionData.answer};
+       else result={screenAnalysis:visionData.error||'Screen observation received, but visual analysis failed.'};
+      }catch(e){result={screenAnalysis:e.message||'Screen observation received, but visual analysis failed.'};}
+     }
+    }
     results.push({tool:action.tool,result:compact(result),status:result?.cancelled?'cancelled':result?.ok===false?'failed':'completed'});
     setLogs([...results]);
     if(result?.cancelled)break;
     if(result?.ok===false)throw new Error(action.tool+' returned an unsuccessful result.');
    }
    const token=await getAuthToken?.();
-   const report={request:originalPrompt,actions:results.map(item=>({tool:item.tool,status:item.status,output:item.result}))};
+   const priorResults=[...(plan.context?.priorResults||[]),...results];
+   const completedTools=[...(plan.context?.completedTools||[]),...results.map(item=>item.tool)];
+   const context={step:(plan.step||0)+1,priorResults,completedTools};
+   if(results.length&&results.every(item=>item.status==='completed')&&(plan.step||0)<3){
+    try{
+     const b=bridge();let engineStatus=null;try{engineStatus=await b?.mobiusEngineStatus?.()}catch{}
+     let freefallAvailable=false;try{freefallAvailable=!!(await b?.freefallStatus?.())?.connected}catch{}
+     const nextResponse=await fetch(apiUrl('/api/mobius/plan'),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({prompt:originalPrompt,mode:'balanced',environment:{desktopAvailable:!!b?.available,workspaceAvailable:!!engineStatus?.workspace,freefallAvailable,platform:engineStatus?.platform||'web'},context})});
+     const nextRaw=await nextResponse.text();const nextPlan=nextRaw?JSON.parse(nextRaw):{};
+     if(nextResponse.ok&&nextPlan.kind==='actions'&&Array.isArray(nextPlan.actions)&&nextPlan.actions.length){onNextPlan?.({...nextPlan,originalPrompt,context,step:(plan.step||0)+1});return;}
+     if(nextResponse.ok&&nextPlan.message){onComplete(nextPlan.message);return;}
+    }catch{/* Use the verified execution summary if follow-up planning is unavailable. */}
+   }
+   const report={request:originalPrompt,actions:priorResults.map(item=>({tool:item.tool,status:item.status,output:item.result}))};
    let summary=results.map(item=>labels[item.tool]+': '+summarizeResult(item.result)).join('\n');
    if(token&&results.length){
     try{
