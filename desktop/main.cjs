@@ -2,17 +2,19 @@ const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
 const path = require('node:path');
 const native = require('./native-control.cjs');
 const freefall = require('./freefall-mcp.cjs');
+const { createMobiusEngine } = require('./mobius-engine.cjs');
 
 const DEFAULT_APP_URL = 'https://helix-ai.vercel.app';
 let mainWindow;
 let trustedOrigin;
+let mobiusEngine;
 
 function assertTrusted(event, windowsOnly = false) {
   const frameUrl = event.senderFrame?.url || '';
   let origin;
   try { origin = new URL(frameUrl).origin; } catch { throw new Error('Untrusted renderer.'); }
   if (!trustedOrigin || origin !== trustedOrigin) throw new Error('Control request rejected: untrusted page.');
-  if (windowsOnly && process.platform !== 'win32') throw new Error('Native Mobius control is currently supported on Windows.');
+  if (windowsOnly && process.platform !== 'win32') throw new Error('Native Mobius pointer control is currently supported on Windows.');
 }
 
 function registerControl(channel, handler, windowsOnly = false) {
@@ -44,6 +46,21 @@ function registerNativeControls() {
     if (choice.response !== 1) return { ok: false, cancelled: true };
     return native.closeWindow(targetWindow);
   }, true);
+}
+
+function registerMobiusEngine() {
+  mobiusEngine = createMobiusEngine({ dialog, shell, getParentWindow: () => mainWindow });
+  registerControl('mobius:engine:status', () => mobiusEngine.status());
+  registerControl('mobius:workspace:select', () => mobiusEngine.selectWorkspace());
+  registerControl('mobius:files:list', ({ path: relativePath = '.' }) => mobiusEngine.listFiles(relativePath));
+  registerControl('mobius:files:read', ({ path: relativePath }) => mobiusEngine.readFile(relativePath));
+  registerControl('mobius:files:mkdir', ({ path: relativePath }) => mobiusEngine.createDirectory(relativePath));
+  registerControl('mobius:files:write', ({ path: relativePath, content }) => mobiusEngine.writeFile(relativePath, content));
+  registerControl('mobius:files:delete', ({ path: relativePath }) => mobiusEngine.deleteFile(relativePath));
+  registerControl('mobius:terminal:run', ({ executable, args = [] }) => mobiusEngine.runCommand(executable, args));
+  registerControl('mobius:application:launch', ({ name }) => mobiusEngine.launchApplication(name));
+  registerControl('mobius:path:open', ({ path: relativePath }) => mobiusEngine.openPath(relativePath));
+  registerControl('mobius:url:open', ({ url }) => mobiusEngine.openUrl(url));
 }
 
 function registerFreefallControls() {
@@ -88,6 +105,7 @@ function createWindow() {
 
 app.whenReady().then(() => {
   registerNativeControls();
+  registerMobiusEngine();
   registerFreefallControls();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

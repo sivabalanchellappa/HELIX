@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
-import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, getAIStatus } from './src/ai.js';
+import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, planMobiusRequest, reviewMobiusExecution, getAIStatus } from './src/ai.js';
 import { getFirebaseAuth } from './src/firebaseAdmin.js';
 import { getNeuraleseStatus, relayNeuraleseEnvelope } from './src/neuralese.js';
 
@@ -29,7 +29,7 @@ const requestLimit = Math.max(1, Number(process.env.AI_REQUESTS_PER_15_MIN || 18
 
 async function requireFirebaseUser(req, res, next) {
   try {
-    const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '');
+    const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!token) return res.status(401).json({ error: 'Sign in is required.' });
     req.firebaseUser = await getFirebaseAuth().verifyIdToken(token);
     const now = Date.now();
@@ -98,6 +98,28 @@ app.post('/api/chat', requireFirebaseUser, async (req, res) => {
   } catch (error) {
     console.error('Chat request failed:', error);
     res.status(error.status || 500).json({ error: error.message || 'AI request failed.' });
+  }
+});
+
+app.post('/api/mobius/plan', requireFirebaseUser, async (req, res) => {
+  try {
+    const { prompt = '', mode = 'balanced', environment = {}, context = {}, request = '', actions = [], reviewMode = 'deep' } = req.body || {};
+    if (mode === 'review') {
+      if (typeof request !== 'string' || !request.trim() || request.length > 4000) return res.status(400).json({ error: 'A task request between 1 and 4,000 characters is required.' });
+      if (!Array.isArray(actions) || actions.length < 1 || actions.length > 24) return res.status(400).json({ error: 'Between 1 and 24 execution results are required for review.' });
+      return res.json({ review: await reviewMobiusExecution({ request: request.trim(), actions, mode: reviewMode }) });
+    }
+    if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000) return res.status(400).json({ error: 'A Mobius request between 1 and 4,000 characters is required.' });
+    const plan = await planMobiusRequest({ prompt: prompt.trim(), mode, context, environment: {
+      desktopAvailable: environment.desktopAvailable === true,
+      workspaceAvailable: environment.workspaceAvailable === true,
+      freefallAvailable: environment.freefallAvailable === true,
+      platform: typeof environment.platform === 'string' ? environment.platform.slice(0, 30) : 'unknown'
+    } });
+    res.json(plan);
+  } catch (error) {
+    console.error('Mobius planning failed:', error);
+    res.status(error.status || 500).json({ error: error.message || 'Mobius could not plan the request.' });
   }
 });
 

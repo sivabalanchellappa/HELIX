@@ -294,6 +294,77 @@ export async function planAgentX({ prompt, mode = 'deep' }) {
   };
 }
 
+
+export function isMobiusExecutionIntent(value) {
+  return /\b(create|edit|modify|delete|remove|open|close|launch|run|build|test|git|terminal|click|move|scroll|press|screen|computer|desktop|file|folder|project|code|coding|debug|refactor|migrate|design)\b/i.test(String(value || ''));
+}
+
+const MOBIUS_EXECUTABLES = new Set(['git','npm','npx','node','python','python3','pytest','go','cargo','rustc','dotnet','java','javac','gradle','mvn','pnpm','yarn']);
+const MOBIUS_TOOLS = new Set(['files.list','files.read','files.mkdir','files.write','files.delete','terminal.run','application.launch','path.open','url.open','desktop.click','desktop.move','desktop.scroll','desktop.key','desktop.close-window','freefall.observe','freefall.task','freefall.stop']);
+
+export async function planMobiusRequest({ prompt, mode = 'balanced', environment = {}, context = {} }) {
+  const objective = String(prompt || '').trim().slice(0, 4000);
+  if (!objective) throw Object.assign(new Error('A Mobius request is required.'), { status: 400 });
+  const executionIntent = isMobiusExecutionIntent(objective);
+  const agentxPlan = executionIntent ? await planAgentX({ prompt: objective, mode }) : null;
+  const system = [
+    'You are Mobius, the personal assistant and engineering tool planner inside HELIX. AGENTX remains the orchestration authority.',
+    'Return JSON only: {"kind":"reply|clarify|actions","message":"short user-facing statement","actions":[{"tool":"tool.name","args":{}}]}.',
+    'Use kind=reply for explanations, summaries of supplied text, brainstorming, design advice, drafts and ordinary conversation. Use kind=clarify when an essential path, target, permission or desktop connection is missing.',
+    'Use kind=actions only when the user clearly asks you to perform an operation on their selected local workspace, desktop or connected Freefall session. Never claim an action is complete before tool results return.',
+    'Allowed tools and exact argument shapes: files.list {path?}; files.read {path}; files.mkdir {path}; files.write {path,content}; files.delete {path}; terminal.run {executable,args}; application.launch {name}; path.open {path}; url.open {url}; desktop.click {button,count?}; desktop.move {x,y}; desktop.scroll {delta}; desktop.key {key}; desktop.close-window {}; freefall.observe {}; freefall.task {text}; freefall.stop {}.',
+    'For terminal.run, executable must be one of: git,npm,npx,node,python,python3,pytest,go,cargo,rustc,dotnet,java,javac,gradle,mvn,pnpm,yarn. args must be an array of strings, never a shell command string. Never use shell chaining, pipes, redirects, scripts from remote URLs or privilege escalation.',
+    'Use only the listed tools. Use at most 6 actions. Use a selected workspace-relative path, never an absolute path. Do not invent file contents from unseen files; read first when editing an existing file. If prior tool results include the requested file contents, continue the edit by returning a files.write action with the complete revised file. Never repeat a completed action unless the previous result shows it failed or was cancelled.',
+    'File writes, deletes, terminal commands, application launches and window closes will require separate native confirmation. Keep those actions explicit and minimal.',
+    'For software changes, coordinate through AGENTX Developer and include Quality Engineer verification: after writing code, plan appropriate test/build commands with terminal.run, inspect actual exit status and output, and fix failures in a later approved round. Do not claim tests passed without successful command results.',
+    'Do not expose hidden reasoning. Do not invent successful outcomes, available devices, or connected capabilities.'
+  ].join(' ');
+  const raw = await generate(system, [{ role: 'user', content: JSON.stringify({
+    request: objective,
+    mode: String(mode || 'balanced'),
+    environment: {
+      desktopAvailable: environment.desktopAvailable === true,
+      workspaceAvailable: environment.workspaceAvailable === true,
+      freefallAvailable: environment.freefallAvailable === true,
+      platform: String(environment.platform || 'unknown')
+    },
+    agentxPlan,
+    priorToolContext: context && typeof context === 'object' ? context : {}
+  }).slice(0, 18000) }]);
+  let parsed;
+  try { parsed = parseModelJson(raw); }
+  catch { return { kind: 'reply', message: String(raw || 'Mobius could not interpret that request.').slice(0, 3000), actions: [] }; }
+  const kind = ['reply','clarify','actions'].includes(parsed.kind) ? parsed.kind : 'reply';
+  const message = cleanText(parsed.message, kind === 'actions' ? 'I prepared an action plan. Review it before execution.' : 'How would you like me to help?', 1200);
+  if (kind !== 'actions') return { kind, message, actions: [] };
+  const requested = Array.isArray(parsed.actions) ? parsed.actions.slice(0, 6) : [];
+  const actions = [];
+  for (const item of requested) {
+    if (!item || !MOBIUS_TOOLS.has(item.tool) || !item.args || typeof item.args !== 'object' || Array.isArray(item.args)) continue;
+    const a = item.args;
+    const textArg = key => typeof a[key] === 'string' && a[key].trim() && a[key].length <= 2000;
+    let valid = false;
+    switch (item.tool) {
+      case 'files.list': valid = environment.workspaceAvailable === true && (a.path == null || (typeof a.path === 'string' && a.path.length <= 1000 && !a.path.startsWith('/') && !a.path.includes('..'))); if (a.path == null) a.path = '.'; break;
+      case 'files.read': case 'files.mkdir': case 'files.delete': case 'path.open': valid = environment.workspaceAvailable === true && textArg('path') && !a.path.startsWith('/') && !a.path.includes('..'); break;
+      case 'files.write': valid = environment.workspaceAvailable === true && textArg('path') && !a.path.startsWith('/') && !a.path.includes('..') && typeof a.content === 'string' && Buffer.byteLength(a.content,'utf8') <= 2*1024*1024; break;
+      case 'terminal.run': valid = environment.workspaceAvailable === true && typeof a.executable === 'string' && MOBIUS_EXECUTABLES.has(a.executable.toLowerCase()) && Array.isArray(a.args) && a.args.length <= 40 && a.args.every(v => typeof v === 'string' && v.length <= 1000); break;
+      case 'application.launch': valid = environment.desktopAvailable === true && textArg('name'); break;
+      case 'url.open': valid = environment.desktopAvailable === true && textArg('url') && /^https?:\/\//i.test(a.url); break;
+      case 'desktop.click': valid = environment.desktopAvailable === true && environment.platform === 'win32' && ['left','right','middle'].includes(a.button) && (a.count == null || [1,2].includes(a.count)); break;
+      case 'desktop.move': valid = environment.desktopAvailable === true && environment.platform === 'win32' && Number.isFinite(a.x) && Number.isFinite(a.y) && a.x >= 0 && a.x <= 1 && a.y >= 0 && a.y <= 1; break;
+      case 'desktop.scroll': valid = environment.desktopAvailable === true && environment.platform === 'win32' && Number.isFinite(a.delta) && Math.abs(a.delta) <= 1200; break;
+      case 'desktop.key': valid = environment.desktopAvailable === true && environment.platform === 'win32' && typeof a.key === 'string' && (/^[A-Z0-9]$/i.test(a.key) || ['ENTER','ESC','TAB','SPACE','BACKSPACE','UP','DOWN','LEFT','RIGHT','CTRL','ALT','SHIFT','WIN','DELETE','HOME','END','PAGEUP','PAGEDOWN'].includes(a.key.toUpperCase())); break;
+      case 'desktop.close-window': valid = environment.desktopAvailable === true && environment.platform === 'win32'; break;
+      case 'freefall.observe': case 'freefall.stop': valid = environment.freefallAvailable === true; break;
+      case 'freefall.task': valid = environment.freefallAvailable === true && textArg('text'); break;
+    }
+    if (valid) actions.push({ tool: item.tool, args: a });
+  }
+  if (!actions.length) return { kind: 'clarify', message: 'I could not create a safe executable plan. Select a desktop workspace or connect the required desktop service, then try again.', actions: [] };
+  return { kind: 'actions', message, actions };
+}
+
 const agentInstructions = {
   Researcher: 'Gather and organize relevant context from the user brief and prior supplied outputs. Clearly label established facts, assumptions, unknowns, and questions. Do not fabricate sources, citations, current facts, or imply that you browsed the web.',
   Analyst: 'Evaluate the evidence and alternatives. State criteria, compare options, identify dependencies, risks and trade-offs, then give a reasoned recommendation. Distinguish inference from fact.',
@@ -439,3 +510,47 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
   }
   fail('No vision-capable AI provider is configured. Add a server-side GEMINI_API_KEY, OPENAI_API_KEY + OPENAI_MODEL, OPENROUTER_API_KEY, or ANTHROPIC_API_KEY + ANTHROPIC_MODEL.', 503);
 }
+
+export async function reviewMobiusExecution({ request, actions = [], mode = 'deep' }) {
+  const objective = String(request || '').trim().slice(0, 4000);
+  const evidence = Array.isArray(actions) ? actions.slice(0, 24) : [];
+  if (!objective || !evidence.length) {
+    return { score: 0, decision: 'needs_attention', summary: 'There is not enough execution evidence to verify this task.', issues: ['No completed tool results were supplied.'], verification: { testCommandPassed: false } };
+  }
+  const system = [
+    'You are the Quality Engineer inside HELIX Mobius, reporting to AGENTX.',
+    'Audit the requested outcome using only the supplied tool execution records. Do not infer success from a plan or a claimed summary.',
+    'Return JSON only with keys: score (integer 0-100), decision ("verified" or "needs_attention"), summary (string), issues (array of strings).',
+    'A terminal command passes only when its actual result has ok=true and code=0. A failed, cancelled, missing, or ambiguous result is not success.',
+    'For code changes, look for actual test, build, lint, or type-check command evidence. If code was written but no relevant verification command passed, require attention.',
+    'Do not claim that a file was changed unless the file tool result says ok=true. Do not claim that a desktop or browser operation succeeded unless its tool result confirms it.',
+    'Never recommend bypassing permissions, tests, or security checks. Do not expose private reasoning.',
+    modes[mode] || modes.deep
+  ].join(' ');
+  let parsed;
+  try {
+    const raw = await generate(system, [{ role: 'user', content: JSON.stringify({ request: objective, executionEvidence: evidence }).slice(0, 18000) }]);
+    parsed = parseModelJson(raw);
+  } catch {
+    parsed = { score: 0, decision: 'needs_attention', summary: 'The Quality Engineer could not complete a reliable structured review.', issues: ['Structured quality review was unavailable.'] };
+  }
+  const terminal = evidence.filter(item => item && item.tool === 'terminal.run').map(item => item.result || {});
+  const testCommandPassed = terminal.some(result => result.ok === true && result.code === 0 && /\b(test|check|build|lint|typecheck)\b/i.test(String(result.command || '')));
+  const failedActions = evidence.filter(item => item && (item.status === 'failed' || item.status === 'cancelled' || item.result?.cancelled === true || item.result?.ok === false || (item.tool === 'terminal.run' && item.result?.code !== 0)));
+  const changedFiles = evidence.some(item => item && item.tool === 'files.write' && item.result?.ok === true);
+  const codeWork = /\b(code|coding|debug|refactor|migrate|build|test|software|application|project)\b/i.test(objective);
+  const issues = Array.isArray(parsed.issues) ? parsed.issues.filter(value => typeof value === 'string').slice(0, 8).map(value => value.slice(0, 300)) : [];
+  if (failedActions.length) issues.push('One or more approved operations failed or were cancelled; inspect their actual output.');
+  if (codeWork && changedFiles && !testCommandPassed) issues.push('Code was changed, but no successful test, build, lint, or type-check command was recorded.');
+  const score = Math.max(0, Math.min(100, Math.round(Number(parsed.score) || 0)));
+  const modelApproved = parsed.decision === 'verified' && score >= 80;
+  const verified = modelApproved && failedActions.length === 0 && !(codeWork && changedFiles && !testCommandPassed);
+  return {
+    score: verified ? score : Math.min(score, 79),
+    decision: verified ? 'verified' : 'needs_attention',
+    summary: cleanText(parsed.summary, verified ? 'The execution evidence passed the quality review.' : 'The task needs further verification before it can be marked complete.', 1200),
+    issues: [...new Set(issues)].slice(0, 10),
+    verification: { testCommandPassed, terminalCommands: terminal.map(result => ({ command: String(result.command || '').slice(0, 200), exitCode: Number.isInteger(result.code) ? result.code : null, ok: result.ok === true })) }
+  };
+}
+
