@@ -22,3 +22,58 @@
 .mobius-cursor-stage.listening .mobius-core-image,.mobius-cursor-stage.speaking .mobius-core-image{filter:drop-shadow(0 0 24px rgba(97,220,255,.55)) drop-shadow(0 0 34px rgba(255,174,93,.34))}
 @media(max-width:600px){.mobius-core-image{width:180px;height:180px}}
 @media(prefers-reduced-motion:reduce){.mobius-core-image{filter:none}}
+
+
+/* Mobius reference-video presentation: retain the supplied cosmic artwork and
+   use its square composition rather than the previous synthetic orb layers. */
+.mobius-cursor-button{
+  width:min(72vw,280px)!important;
+  height:min(72vw,280px)!important;
+  flex:none;
+  overflow:hidden!important;
+  isolation:isolate;
+  border:1px solid rgba(255,222,181,.48)!important;
+  border-radius:24px!important;
+  padding:0!important;
+  background:#b9b7b3!important;
+  box-shadow:0 18px 60px rgba(0,0,0,.34),0 0 42px rgba(83,177,222,.16),0 0 34px rgba(255,174,93,.14)!important;
+}
+.mobius-cursor-button:hover{transform:translateY(-2px) scale(1.012)!important}
+.mobius-cursor-button .mobius-nebula-dust,
+.mobius-cursor-button .mobius-cosmic-core{display:none!important}
+.mobius-cursor-button .mobius-cursor-glow{inset:0!important;border:0!important;border-radius:inherit!important;box-shadow:inset 0 0 24px rgba(255,255,255,.13);pointer-events:none}
+.mobius-core-video,.mobius-core-image{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  border:0!important;
+  border-radius:inherit!important;
+  mix-blend-mode:multiply;
+  filter:saturate(1.16) contrast(1.08);
+  pointer-events:none;
+}
+.mobius-cursor-stage.listening .mobius-core-video,
+.mobius-cursor-stage.speaking .mobius-core-video,
+.mobius-cursor-stage.thinking .mobius-core-video{
+  filter:saturate(1.22) contrast(1.1) brightness(1.035);
+}
+.mobius-cursor-stage.listening .mobius-cursor-button,
+.mobius-cursor-stage.speaking .mobius-cursor-button{
+  border-color:rgba(255,206,142,.92)!important;
+  box-shadow:0 0 0 5px rgba(255,187,113,.12),0 0 70px rgba(82,190,244,.28),0 0 58px rgba(255,171,92,.22)!important;
+}
+.mobius-cursor-stage.thinking .mobius-cursor-button{
+  box-shadow:0 0 0 5px rgba(123,190,255,.1),0 0 66px rgba(123,190,255,.24)!important;
+}
+@media(max-width:600px){
+  .mobius-cursor-button{width:min(76vw,260px)!important;height:min(76vw,260px)!important;border-radius:20px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .mobius-core-video{display:none!important}
+  .mobius-core-image{display:block!important}
+}
