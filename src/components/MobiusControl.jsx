@@ -1,6 +1,7 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Mic,MicOff} from 'lucide-react';
 import {apiUrl} from '../lib/apiBase';
+import MobiusActionApproval from './MobiusActionApproval';
 import MobiusEngineeringPanel from './MobiusEngineeringPanel';
 import './MobiusCursor.css';
 
@@ -13,6 +14,8 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  const [status,setStatus]=useState('READY');
  const [transcript,setTranscript]=useState('');
  const [reply,setReply]=useState('');
+ const [pendingPlan,setPendingPlan]=useState(null);
+ const resumeAfterPlanRef=useRef(false);
  const recognitionRef=useRef(null);
  const listeningRef=useRef(false);
  const processingRef=useRef(false);
@@ -106,18 +109,35 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   try{
    const token=await getAuthToken?.();
    if(!token)throw new Error('Your HELIX sign-in session has expired. Please sign in again.');
-   const response=await fetch(apiUrl('/api/chat'),{
+   const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
+   let engineStatus=null;
+   if(desktop?.mobiusEngineStatus){try{engineStatus=await desktop.mobiusEngineStatus()}catch{}}
+   let freefallAvailable=false;
+   if(desktop?.freefallStatus&&/screen|computer|desktop|browser|freefall/i.test(text)){try{freefallAvailable=!!(await desktop.freefallStatus()).connected}catch{}}
+   const response=await fetch(apiUrl('/api/mobius/plan'),{
     method:'POST',
-    headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
-    body:JSON.stringify({messages:[],agent:'AgentX',mode:'balanced',prompt:text})
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify({mode:'balanced',prompt:text,environment:{
+     desktopAvailable:!!desktop?.available,
+     workspaceAvailable:!!engineStatus?.workspace,
+     freefallAvailable,
+     platform:engineStatus?.platform||'web'
+    }})
    });
    const raw=await response.text();
    let data={};
-   try{data=raw?JSON.parse(raw):{}}catch{throw new Error(`HELIX returned an invalid response (HTTP ${response.status}).`)}
-   if(!response.ok)throw new Error(data.error||`AgentX request failed (HTTP ${response.status}).`);
-   const answer=String(data.answer||'AgentX could not produce a response. Please try again.');
-   setReply(answer);
-   if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+   try{data=raw?JSON.parse(raw):{}}catch{throw new Error('HELIX returned an invalid Mobius plan (HTTP '+response.status+').')}
+   if(!response.ok)throw new Error(data.error||'Mobius planning failed (HTTP '+response.status+').');
+   if(data.kind==='actions'&&Array.isArray(data.actions)&&data.actions.length){
+    setPendingPlan({...data,originalPrompt:text});
+    setReply('Action plan prepared. Review the steps below before execution.');
+    if(fromVoice){resumeAfterPlanRef.current=!!listeningRef.current;listeningRef.current=false;setListening(false);speak('I prepared '+data.actions.length+' actions. Review and approve them before I execute.')}
+    else{processingRef.current=false;setStatus('READY')}
+   }else{
+    const answer=String(data.message||'Mobius could not produce a response. Please try again.');
+    setReply(answer);
+    if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+   }
   }catch(error){
    const message=error.message||'Mobius could not complete that request.';
    setReply(message);setStatus('ERROR');processingRef.current=false;
@@ -173,6 +193,14 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   }
  },[notify,restart]);
 
+ const finishPlan=summary=>{
+  setPendingPlan(null);setReply(summary);processingRef.current=false;setStatus('READY');
+  if(resumeAfterPlanRef.current){resumeAfterPlanRef.current=false;listeningRef.current=true;setListening(true);restart()}
+ };
+ const cancelPlan=()=>{
+  setPendingPlan(null);setReply('The action plan was cancelled.');processingRef.current=false;setStatus('READY');
+  if(resumeAfterPlanRef.current){resumeAfterPlanRef.current=false;listeningRef.current=true;setListening(true);restart()}
+ };
  const toggle=()=>listeningRef.current?stop():start();
 
  useEffect(()=>{
@@ -202,6 +230,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    {transcript&&<p><span>YOU</span>{transcript}</p>}
    {reply&&<p><span>AGENTX</span>{reply}</p>}
   </div>}
+  {pendingPlan&&<MobiusActionApproval plan={pendingPlan} originalPrompt={pendingPlan.originalPrompt} getAuthToken={getAuthToken} onComplete={finishPlan} onCancel={cancelPlan}/>}
   <div className="mobius-minimal-actions">
    <button type="button" onClick={toggle} aria-label={listening?'Stop listening':'Start listening'}>{listening?<MicOff size={16}/>:<Mic size={16}/>}<span>{listening?'Stop':'Speak'}</span></button>
    <span>Voice commands are processed through your signed-in HELIX AgentX.</span>
