@@ -48,7 +48,7 @@ function createMobiusEngine({dialog,shell,getParentWindow=()=>null}){
   if(!await confirm('Approve terminal command','Run "'+preview+'"?','Working directory: '+cwd+'\nThe command runs inside the selected workspace, with a 120-second timeout and restricted environment.'))return{ok:false,cancelled:true};
   let spawnCommand=command,spawnArgs=args;
   if(process.platform==='win32'&&['npm','npx','pnpm','yarn'].includes(command)){
-   if(args.some(arg=>/[\\r\\n"&|<>^%!()]/.test(arg)))throw new Error('This Windows command contains shell metacharacters and was blocked.');
+   if(args.some(arg=>/[\r\n"&|<>^%!()]/.test(arg)))throw new Error('This Windows command contains shell metacharacters and was blocked.');
    spawnCommand=process.env.ComSpec||'cmd.exe';
    spawnArgs=['/d','/s','/c',command+'.cmd '+args.map(arg=>'"'+arg+'"').join(' ')];
   }
