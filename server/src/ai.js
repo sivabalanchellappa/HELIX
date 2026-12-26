@@ -298,7 +298,7 @@ export async function planAgentX({ prompt, mode = 'deep' }) {
 const MOBIUS_EXECUTABLES = new Set(['git','npm','npx','node','python','python3','pytest','go','cargo','rustc','dotnet','java','javac','gradle','mvn','pnpm','yarn']);
 const MOBIUS_TOOLS = new Set(['files.list','files.read','files.mkdir','files.write','files.delete','terminal.run','application.launch','path.open','url.open','desktop.click','desktop.move','desktop.scroll','desktop.key','desktop.close-window','freefall.observe','freefall.task','freefall.stop']);
 
-export async function planMobiusRequest({ prompt, mode = 'balanced', environment = {} }) {
+export async function planMobiusRequest({ prompt, mode = 'balanced', environment = {}, context = {} }) {
   const objective = String(prompt || '').trim().slice(0, 4000);
   if (!objective) throw Object.assign(new Error('A Mobius request is required.'), { status: 400 });
   const system = [
@@ -308,7 +308,7 @@ export async function planMobiusRequest({ prompt, mode = 'balanced', environment
     'Use kind=actions only when the user clearly asks you to perform an operation on their selected local workspace, desktop or connected Freefall session. Never claim an action is complete before tool results return.',
     'Allowed tools and exact argument shapes: files.list {path?}; files.read {path}; files.mkdir {path}; files.write {path,content}; files.delete {path}; terminal.run {executable,args}; application.launch {name}; path.open {path}; url.open {url}; desktop.click {button,count?}; desktop.move {x,y}; desktop.scroll {delta}; desktop.key {key}; desktop.close-window {}; freefall.observe {}; freefall.task {text}; freefall.stop {}.',
     'For terminal.run, executable must be one of: git,npm,npx,node,python,python3,pytest,go,cargo,rustc,dotnet,java,javac,gradle,mvn,pnpm,yarn. args must be an array of strings, never a shell command string. Never use shell chaining, pipes, redirects, scripts from remote URLs or privilege escalation.',
-    'Use only the listed tools. Use at most 6 actions. Use a selected workspace-relative path, never an absolute path. Do not invent file contents from unseen files; read first when editing an existing file.',
+    'Use only the listed tools. Use at most 6 actions. Use a selected workspace-relative path, never an absolute path. Do not invent file contents from unseen files; read first when editing an existing file. If prior tool results include the requested file contents, continue the edit by returning a files.write action with the complete revised file. Never repeat a completed action unless the previous result shows it failed or was cancelled.',
     'File writes, deletes, terminal commands, application launches and window closes will require separate native confirmation. Keep those actions explicit and minimal.',
     'Do not expose hidden reasoning. Do not invent successful outcomes, available devices, or connected capabilities.'
   ].join(' ');
