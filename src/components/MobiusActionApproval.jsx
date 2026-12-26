@@ -120,10 +120,10 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
     }catch{/* Keep the deterministic result summary if AI summarization is unavailable. */}
    }
    if(qualityReview){
-    const qualityLine='Quality Engineer ('+qualityReview.score+'/100, '+qualityReview.decision+'): '+qualityReview.summary+(qualityReview.issues?.length?'\\n'+qualityReview.issues.map(issue=>'• '+issue).join('\\n'):'');
-    summary=(summary?summary+'\\n\\n':'')+qualityLine;
+    const qualityLine='Quality Engineer ('+qualityReview.score+'/100, '+qualityReview.decision+'): '+qualityReview.summary+(qualityReview.issues?.length?'\n'+qualityReview.issues.map(issue=>'• '+issue).join('\n'):'');
+    summary=(summary?summary+'\n\n':'')+qualityLine;
    }else{
-    summary=(summary?summary+'\\n\\n':'')+'Quality Engineer review is unavailable; completion has not been independently verified.';
+    summary=(summary?summary+'\n\n':'')+'Quality Engineer review is unavailable; completion has not been independently verified.';
    }
    onComplete(summary||'Mobius completed the approved actions.');
   }catch(e){const message=e.message||'Mobius could not complete the action plan.';setError(message);onComplete('Mobius could not complete the approved action plan: '+message);}
