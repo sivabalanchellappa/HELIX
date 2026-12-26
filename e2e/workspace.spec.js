@@ -140,7 +140,7 @@ test.describe('authenticated workspace', () => {
         const drawer = page.locator('.sidebar');
         await expect(drawer).toHaveClass(/open/);
         await page.waitForTimeout(350);
-        navigationTarget = page.locator('.sidebar.open .nav-item').filter({ hasText: module }).first();
+        navigationTarget = drawer.getByRole('button', { name: module, exact: true });
         await expect(navigationTarget).toBeVisible({ timeout: 10000 });
       }
       await navigationTarget.click();
