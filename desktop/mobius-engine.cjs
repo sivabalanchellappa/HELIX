@@ -20,7 +20,7 @@ function createMobiusEngine({dialog,shell,getParentWindow=()=>null}){
   const root=requireWorkspace(),relative=boundedString(input,'Workspace path',1000);
   if(path.isAbsolute(relative))throw new Error('Absolute paths are not accepted. Use a path relative to the selected workspace.');
   const candidate=path.resolve(root,relative);if(!inside(root,candidate))throw new Error('Path is outside the selected workspace.');
-  let actual;try{actual=await fs.realpath(candidate);}catch(error){if(mustExist||error.code!=='ENOENT')throw error;const parent=await fs.realpath(path.dirname(candidate));if(!inside(root,parent))throw new Error('Parent directory resolves outside the selected workspace.');actual=candidate;}
+  let actual;try{actual=await fs.realpath(candidate);}catch(error){if(mustExist||error.code!=='ENOENT')throw error;let ancestor=path.dirname(candidate);while(true){try{const realAncestor=await fs.realpath(ancestor);if(!inside(root,realAncestor))throw new Error('Parent directory resolves outside the selected workspace.');break;}catch(ancestorError){if(ancestorError.code!=='ENOENT')throw ancestorError;const parent=path.dirname(ancestor);if(parent===ancestor)throw ancestorError;ancestor=parent;}}actual=candidate;}
   if(!inside(root,actual))throw new Error('Symlink or path traversal outside the selected workspace was blocked.');
   return candidate;
  }
