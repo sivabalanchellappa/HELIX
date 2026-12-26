@@ -127,10 +127,28 @@ export default function AgentX({ user, getAuthToken, notify, onNavigate = () => 
     try {
       const response = await callAgentX('/api/agentx/plan', { prompt: objective.trim(), mode }, getAuthToken);
       const now = Date.now();
-      const plan = response.plan;
-      if (!plan || typeof plan !== 'object' || !Array.isArray(plan.tasks)) {
-        throw new Error('AGENTX returned an incomplete execution plan. Please retry; no workflow was started.');
+      const rawPlan = response.plan;
+      if (!rawPlan || typeof rawPlan !== 'object' || Array.isArray(rawPlan)) {
+        throw new Error('AGENTX did not return a structured execution plan. Please retry; no workflow was started.');
       }
+      // Normalize every planner response to the four stages the execution engine runs.
+      // This keeps the plan UI and the approved execution sequence in sync even if a
+      // provider omits or renames one of the specialist tasks.
+      const plannedTasks = Array.isArray(rawPlan.tasks) ? rawPlan.tasks : [];
+      const plan = {
+        ...rawPlan,
+        objective: rawPlan.objective || objective.trim(),
+        successCriteria: Array.isArray(rawPlan.successCriteria) ? rawPlan.successCriteria.filter(item => typeof item === 'string') : [],
+        risks: Array.isArray(rawPlan.risks) ? rawPlan.risks.filter(item => typeof item === 'string') : [],
+        tasks: STAGES.map(stage => {
+          const match = plannedTasks.find(item => item && String(item.agent || '').toLowerCase() === stage.agent.toLowerCase());
+          return {
+            ...stage,
+            title: typeof match?.title === 'string' && match.title.trim() ? match.title.trim() : stage.title,
+            description: typeof match?.description === 'string' && match.description.trim() ? match.description.trim() : stage.title
+          };
+        })
+      };
       const task = {
         id: globalThis.crypto?.randomUUID?.() || ('task-' + now),
         title: plan.title || objective.trim().slice(0, 60),
