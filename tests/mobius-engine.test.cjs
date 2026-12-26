@@ -6,12 +6,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { createMobiusEngine } = require('../desktop/mobius-engine.cjs');
 
-async function fixture(t) {
+async function fixture(t, approval = 1) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'helix-mobius-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   const dialog = {
     showOpenDialog: async () => ({ canceled: false, filePaths: [root] }),
-    showMessageBox: async () => ({ response: 1 })
+    showMessageBox: async () => ({ response: approval })
   };
   const shell = { openPath: async () => '', openExternal: async () => {} };
   const engine = createMobiusEngine({ dialog, shell });
@@ -47,4 +47,16 @@ test('Mobius terminal refuses executables outside its allowlist', async t => {
 test('Mobius only opens HTTP and HTTPS URLs', async t => {
   const { engine } = await fixture(t);
   await assert.rejects(() => engine.openUrl('file:///etc/passwd'), /Only HTTP and HTTPS/);
+});
+
+test('Mobius blocks deletion of the selected workspace root', async t => {
+  const { engine } = await fixture(t);
+  await assert.rejects(() => engine.deleteFile('.'), /workspace root is blocked/);
+});
+
+test('Mobius requires approval before reading sensitive environment files', async t => {
+  const { engine, root } = await fixture(t, 0);
+  await fs.writeFile(path.join(root, '.env'), 'API_SECRET=sample', 'utf8');
+  const result = await engine.readFile('.env');
+  assert.equal(result.cancelled, true);
 });
