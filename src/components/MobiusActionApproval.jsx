@@ -106,7 +106,7 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
    let qualityReview=null;
    if(token&&priorResults.length){
     try{
-     const reviewResponse=await fetch(apiUrl('/api/mobius/review'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({request:originalPrompt,actions:priorResults,mode:'deep'})});
+     const reviewResponse=await fetch(apiUrl('/api/mobius/plan'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({request:originalPrompt,actions:priorResults,mode:'review',reviewMode:'deep'})});
      const reviewRaw=await reviewResponse.text();const reviewData=reviewRaw?JSON.parse(reviewRaw):{};
      if(reviewResponse.ok&&reviewData.review)qualityReview=reviewData.review;
     }catch{/* Never turn an unavailable review into a success claim. */}
