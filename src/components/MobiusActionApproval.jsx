@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {CheckCircle2,Play,ShieldCheck,Square,AlertTriangle} from 'lucide-react';
+import {Play,ShieldCheck,Square,AlertTriangle} from 'lucide-react';
 import {apiUrl} from '../lib/apiBase';
 import './MobiusActionApproval.css';
 
@@ -10,6 +10,7 @@ const labels={
  'freefall.observe':'Observe screen','freefall.task':'Run Freefall task','freefall.stop':'Stop Freefall'
 };
 const bridge=()=>typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
+function previewArgs(args){const copy={...(args||{})};if(typeof copy.content==='string')copy.content=copy.content.slice(0,360)+(copy.content.length>360?'… [content preview]':'');return JSON.stringify(copy)}
 function compact(value){
  if(typeof value==='string')return value.slice(0,1200);
  if(value&&typeof value==='object'){
@@ -60,9 +61,10 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
  const [current,setCurrent]=useState(-1);
  const [logs,setLogs]=useState([]);
  const [error,setError]=useState('');
+ const [attempted,setAttempted]=useState(false);
  const approve=async()=>{
   if(running)return;
-  setRunning(true);setError('');
+  setRunning(true);setAttempted(true);setError('');
   const results=[];
   try{
    for(let i=0;i<plan.actions.length;i++){
@@ -84,18 +86,18 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
     }catch{/* Keep the deterministic result summary if AI summarization is unavailable. */}
    }
    onComplete(summary||'Mobius completed the approved actions.');
-  }catch(e){setError(e.message||'Mobius could not complete the action plan.');}
+  }catch(e){const message=e.message||'Mobius could not complete the action plan.';setError(message);onComplete('Mobius could not complete the approved action plan: '+message);}
   finally{setCurrent(-1);setRunning(false);}
  };
  return <section className="mobius-action-approval" aria-label="Mobius action approval">
   <div className="mobius-action-title"><div><span className="mobius-action-kicker">AGENTX / ACTION PLAN</span><h3>Review before execution</h3></div><span className="mobius-action-count">{plan.actions.length} actions</span></div>
   <p className="mobius-action-message">{plan.message}</p>
-  <ol className="mobius-action-list">{plan.actions.map((action,index)=><li key={index}><div><b>{labels[action.tool]||action.tool}</b><code>{JSON.stringify(action.args||{})}</code></div><span>{running&&current===index?'Running…':logs[index]?logs[index].status:'Awaiting approval'}</span></li>)}</ol>
+  <ol className="mobius-action-list">{plan.actions.map((action,index)=><li key={index}><div><b>{labels[action.tool]||action.tool}</b><code>{previewArgs(action.args||{})}</code></div><span>{running&&current===index?'Running…':logs[index]?logs[index].status:'Awaiting approval'}</span></li>)}</ol>
   {logs.length>0&&<div className="mobius-action-log">{logs.map((item,index)=><div key={index}><b>{labels[item.tool]||item.tool}</b><pre>{JSON.stringify(item.result,null,2)}</pre></div>)}</div>}
   {error&&<div className="mobius-action-error"><AlertTriangle size={15}/>{error}</div>}
   <div className="mobius-action-safety"><ShieldCheck size={15}/> File changes, deletion, terminal commands and app launches will each request separate operating-system approval.</div>
   <div className="mobius-action-buttons">
-   <button type="button" className="mobius-action-run" onClick={approve} disabled={running||logs.length>=plan.actions.length}><Play size={14}/>{running?'Executing…':'Approve & execute'}</button>
+   <button type="button" className="mobius-action-run" onClick={approve} disabled={running||attempted}><Play size={14}/>{running?'Executing…':attempted?'Execution attempted':'Approve & execute'}</button>
    <button type="button" className="mobius-action-cancel" onClick={onCancel} disabled={running}><Square size={13}/> Cancel</button>
   </div>
  </section>;
