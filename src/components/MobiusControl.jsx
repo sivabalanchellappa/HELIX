@@ -15,6 +15,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  const [transcript,setTranscript]=useState('');
  const [reply,setReply]=useState('');
  const [pendingPlan,setPendingPlan]=useState(null);
+ const [taskHistory,setTaskHistory]=useState(()=>{try{return JSON.parse(localStorage.getItem('helix.mobius.history.v1')||'[]').slice(0,25)}catch{return []}});
  const resumeAfterPlanRef=useRef(false);
  const recognitionRef=useRef(null);
  const listeningRef=useRef(false);
@@ -22,6 +23,8 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  const busyRef=useRef(false);
  const restartTimerRef=useRef(null);
  const submitRef=useRef(null);
+
+ useEffect(()=>{const refreshHistory=()=>{try{setTaskHistory(JSON.parse(localStorage.getItem('helix.mobius.history.v1')||'[]').slice(0,25))}catch{setTaskHistory([])}};window.addEventListener('helix:mobius-history',refreshHistory);return()=>window.removeEventListener('helix:mobius-history',refreshHistory)},[]);
 
  const restart=useCallback(()=>{
   if(!listeningRef.current||processingRef.current||!recognitionRef.current)return;
@@ -239,6 +242,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    <button type="button" onClick={toggle} aria-label={listening?'Stop listening':'Start listening'}>{listening?<MicOff size={16}/>:<Mic size={16}/>}<span>{listening?'Stop':'Speak'}</span></button>
    <span>Voice commands are processed through your signed-in HELIX AgentX.</span>
   </div>
+  <section className="mobius-task-history" aria-label="Mobius task history"><div className="mobius-task-history-heading"><div><span>LOCAL ACTIVITY</span><h2>Task history</h2></div><small>{taskHistory.length}/25 saved runs</small></div>{taskHistory.length===0?<p>Your approved Mobius runs will appear here.</p>:taskHistory.slice(0,8).map(item=><article key={item.id}><div><b>{item.request}</b><span className={'mobius-history-status '+item.status}>{String(item.status||'running').replace('_',' ')}</span></div><div className="mobius-history-track"><i style={{width:(item.progress||0)+'%'}}/></div><small>{item.steps?.length||0} steps · {new Date(item.startedAt).toLocaleString()}</small></article>)}</section>
   <MobiusEngineeringPanel notify={notify}/>
  </section>;
 }
