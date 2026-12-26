@@ -97,7 +97,7 @@ async function platformScroll(delta){
   if(process.platform==='win32')return scroll(delta);
   const amount=Math.max(-1200,Math.min(1200,Math.round(num(delta,-1200,1200))));
   const clicks=Math.max(1,Math.min(12,Math.round(Math.abs(amount)/100)));
-  if(process.platform==='darwin'){await requireTool('cliclick');for(let i=0;i<clicks;i++)await runTool('cliclick',[amount>0?'w:100':'w:100']);}
+  if(process.platform==='darwin')throw new Error('Scroll control is not available in the macOS adapter yet.');
   else{await requireTool('xdotool');await runTool('xdotool',['click','--repeat',String(clicks),amount>0?'4':'5']);}
   return {ok:true};
 }
