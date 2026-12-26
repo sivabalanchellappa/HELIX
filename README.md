@@ -51,7 +51,7 @@ Open https://console.firebase.google.com/project/gen-lang-client-0422625744
 
 1. Authentication → Sign-in method → enable **Google** and **Email/Password**.
 2. Authentication → Settings → Authorized domains → add the production domain(s), including the Cloud Run URL after first deployment and your Firebase Hosting/Vercel domains if used.
-3. Confirm Firestore is provisioned with the named database above in the same project and deploy `firestore.rules`.
+3. Confirm Firestore is provisioned with the named database above in the same project and deploy `firestore.rules`. The Mobius task-memory collection (`users/{uid}/mobiusTasks`) is owner-scoped by these rules; deploy the updated rules before expecting cross-device task sync.
 4. If using phone authentication, enable Phone provider and configure reCAPTCHA / SMS regions and billing as Firebase requires. Phone sign-in is not implemented in this web build.
 5. Review the OAuth consent screen and Google Cloud OAuth settings if prompted.
 
