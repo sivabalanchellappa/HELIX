@@ -19,7 +19,7 @@ test('ordinary conversation and summaries do not require an execution plan', () 
   for (const request of [
     'Summarize the text I pasted',
     'Explain what a compiler does',
-    'Give me three design ideas',
+    'Give me three creative ideas',
     'What is the difference between TCP and UDP?'
   ]) assert.equal(isMobiusExecutionIntent(request), false, request);
 });
