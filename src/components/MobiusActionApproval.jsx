@@ -1,0 +1,102 @@
+import React,{useState} from 'react';
+import {CheckCircle2,Play,ShieldCheck,Square,AlertTriangle} from 'lucide-react';
+import {apiUrl} from '../lib/apiBase';
+import './MobiusActionApproval.css';
+
+const labels={
+ 'files.list':'List workspace files','files.read':'Read a file','files.mkdir':'Create a folder','files.write':'Create or edit a file','files.delete':'Delete a file or folder',
+ 'terminal.run':'Run terminal command','application.launch':'Launch application','path.open':'Open local path','url.open':'Open web URL',
+ 'desktop.click':'Mouse click','desktop.move':'Move pointer','desktop.scroll':'Scroll','desktop.key':'Press key','desktop.close-window':'Close active window',
+ 'freefall.observe':'Observe screen','freefall.task':'Run Freefall task','freefall.stop':'Stop Freefall'
+};
+const bridge=()=>typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
+function compact(value){
+ if(typeof value==='string')return value.slice(0,1200);
+ if(value&&typeof value==='object'){
+  const copy={...value};
+  if(typeof copy.content==='string')copy.content=copy.content.slice(0,1200)+(copy.content.length>1200?'…':'');
+  if(typeof copy.stdout==='string')copy.stdout=copy.stdout.slice(0,1200);
+  if(typeof copy.stderr==='string')copy.stderr=copy.stderr.slice(0,1200);
+  if(Array.isArray(copy.content))copy.content=copy.content.filter(x=>x.type==='text').map(x=>String(x.text||'').slice(0,1200));
+  return copy;
+ }
+ return value;
+}
+async function execute(action){
+ const b=bridge(),a=action.args||{};
+ if(!b)throw new Error('The HELIX desktop application is required for this operation.');
+ switch(action.tool){
+  case 'files.list': return b.listWorkspaceFiles(a.path||'.');
+  case 'files.read': return b.readWorkspaceFile(a.path);
+  case 'files.mkdir': return b.createWorkspaceDirectory(a.path);
+  case 'files.write': return b.writeWorkspaceFile(a.path,a.content);
+  case 'files.delete': return b.deleteWorkspaceFile(a.path);
+  case 'terminal.run': return b.runTerminalCommand(a.executable,a.args||[]);
+  case 'application.launch': return b.launchApplication(a.name);
+  case 'path.open': return b.openWorkspacePath(a.path);
+  case 'url.open': return b.openUrl(a.url);
+  case 'desktop.click': return b.click(a.button,a.count||1);
+  case 'desktop.move': return b.movePointer(a.x,a.y);
+  case 'desktop.scroll': return b.scroll(a.delta);
+  case 'desktop.key': return b.pressKey(a.key);
+  case 'desktop.close-window': return b.closeActiveWindow();
+  case 'freefall.observe': return b.freefallObserve();
+  case 'freefall.task': return b.freefallRunTask(a.text);
+  case 'freefall.stop': return b.freefallStop();
+  default: throw new Error('Mobius blocked an unknown tool: '+action.tool);
+ }
+}
+function summarizeResult(result){
+ if(result?.cancelled)return 'Cancelled by user.';
+ if(result?.ok===false)return 'The operation did not complete successfully.';
+ if(result?.code!=null)return 'Exit code '+result.code+'. '+String(result.stdout||'').slice(0,500);
+ if(typeof result?.content==='string')return 'Read '+result.path+' ('+result.bytes+' bytes).';
+ if(result?.connected!=null)return result.connected?'Connected.':'Not connected.';
+ return 'Completed.';
+}
+
+export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,onComplete,onCancel}){
+ const [running,setRunning]=useState(false);
+ const [current,setCurrent]=useState(-1);
+ const [logs,setLogs]=useState([]);
+ const [error,setError]=useState('');
+ const approve=async()=>{
+  if(running)return;
+  setRunning(true);setError('');
+  const results=[];
+  try{
+   for(let i=0;i<plan.actions.length;i++){
+    setCurrent(i);
+    const action=plan.actions[i];
+    const result=await execute(action);
+    results.push({tool:action.tool,result:compact(result),status:result?.cancelled?'cancelled':result?.ok===false?'failed':'completed'});
+    setLogs([...results]);
+    if(result?.cancelled)break;
+    if(result?.ok===false)throw new Error(action.tool+' returned an unsuccessful result.');
+   }
+   const token=await getAuthToken?.();
+   const report={request:originalPrompt,actions:results.map(item=>({tool:item.tool,status:item.status,output:item.result}))};
+   let summary=results.map(item=>labels[item.tool]+': '+summarizeResult(item.result)).join('\n');
+   if(token&&results.length){
+    try{
+     const response=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages:[],agent:'AgentX',mode:'balanced',prompt:'Report the actual outcomes of this Mobius execution. Do not claim anything beyond these tool results. If a step was cancelled or failed, say so. User request: '+String(originalPrompt||'').slice(0,1500)+'\nTool results:\n'+JSON.stringify(report).slice(0,12000)})});
+     const raw=await response.text();const data=raw?JSON.parse(raw):{};if(response.ok&&data.answer)summary=data.answer;
+    }catch{/* Keep the deterministic result summary if AI summarization is unavailable. */}
+   }
+   onComplete(summary||'Mobius completed the approved actions.');
+  }catch(e){setError(e.message||'Mobius could not complete the action plan.');}
+  finally{setCurrent(-1);setRunning(false);}
+ };
+ return <section className="mobius-action-approval" aria-label="Mobius action approval">
+  <div className="mobius-action-title"><div><span className="mobius-action-kicker">AGENTX / ACTION PLAN</span><h3>Review before execution</h3></div><span className="mobius-action-count">{plan.actions.length} actions</span></div>
+  <p className="mobius-action-message">{plan.message}</p>
+  <ol className="mobius-action-list">{plan.actions.map((action,index)=><li key={index}><div><b>{labels[action.tool]||action.tool}</b><code>{JSON.stringify(action.args||{})}</code></div><span>{running&&current===index?'Running…':logs[index]?logs[index].status:'Awaiting approval'}</span></li>)}</ol>
+  {logs.length>0&&<div className="mobius-action-log">{logs.map((item,index)=><div key={index}><b>{labels[item.tool]||item.tool}</b><pre>{JSON.stringify(item.result,null,2)}</pre></div>)}</div>}
+  {error&&<div className="mobius-action-error"><AlertTriangle size={15}/>{error}</div>}
+  <div className="mobius-action-safety"><ShieldCheck size={15}/> File changes, deletion, terminal commands and app launches will each request separate operating-system approval.</div>
+  <div className="mobius-action-buttons">
+   <button type="button" className="mobius-action-run" onClick={approve} disabled={running||logs.length>=plan.actions.length}><Play size={14}/>{running?'Executing…':'Approve & execute'}</button>
+   <button type="button" className="mobius-action-cancel" onClick={onCancel} disabled={running}><Square size={13}/> Cancel</button>
+  </div>
+ </section>;
+}
