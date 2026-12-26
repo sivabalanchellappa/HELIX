@@ -362,3 +362,10 @@ input,textarea,select{accent-color:var(--accent)}
 .profile-editor-avatar img,.profile-avatar img{width:100%;height:100%;object-fit:cover}
 .profile-editor .primary-btn{margin-top:8px;min-height:44px}
 .team-agentx-open{display:flex;align-items:center;gap:8px;margin:18px 0 0}
+
+/* Final identity overrides: this file loads after styles.css. */
+.auth-brand .brand-mark .hand-logo{width:50px;height:50px;max-width:none}
+.orb-core{width:164px;height:164px;background:transparent;border:0;box-shadow:none;overflow:visible}
+.orb-logo-image{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 15px var(--glow)) drop-shadow(0 8px 18px rgba(0,0,0,.34))}
+.orb-small .orb-core{width:25px;height:25px}
+.orb-small .orb-logo-image{filter:none}

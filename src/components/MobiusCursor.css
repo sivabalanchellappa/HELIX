@@ -12,3 +12,13 @@
 
 .mobius-cursor-button .mobius-nebula-dust{z-index:0}.mobius-cursor-button .mobius-cosmic-core{z-index:1}.mobius-cursor-button .mobius-cursor-glow{z-index:1}.mobius-cursor-button .mobius-pointer-icon{position:relative;z-index:2}
 .mobius-task-history{width:min(900px,100%);margin:18px auto 0;padding:16px 18px;border:1px solid rgba(143,194,220,.16);border-radius:16px;background:rgba(7,17,32,.52);backdrop-filter:blur(16px)}.mobius-task-history-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.mobius-task-history-heading span{font-size:8px;letter-spacing:1.7px;color:#83b7cf}.mobius-task-history-heading h2{font-size:14px;margin:4px 0;color:#e2f2fa}.mobius-task-history-heading small,.mobius-task-history article small{font-size:9px;color:#8199aa}.mobius-task-history>p{font-size:11px;color:#91aaba}.mobius-task-history article{padding:10px 0;border-top:1px solid rgba(143,194,220,.1)}.mobius-task-history article>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px}.mobius-task-history article b{font-size:10px;font-weight:600;color:#d4e6ef;overflow-wrap:anywhere}.mobius-task-history .mobius-history-track{height:3px;margin:7px 0 4px;background:rgba(130,204,218,.1);border-radius:4px;overflow:hidden}.mobius-task-history .mobius-history-track i{display:block;height:100%;background:linear-gradient(90deg,#4c9caa,#a6e5d9)}
+
+/* Supplied Mobius nebula artwork; keep the cursor upright while the outer halo rotates. */
+.mobius-cursor-button{background:radial-gradient(circle at 50% 50%,rgba(4,13,28,.96),rgba(4,13,28,.72) 62%,rgba(5,13,25,.94));}
+.mobius-cursor-button .mobius-cosmic-core{display:none}
+.mobius-cursor-button .mobius-nebula-dust{z-index:0;inset:-30%;mix-blend-mode:screen}
+.mobius-cursor-button .mobius-cursor-glow{z-index:1}
+.mobius-core-image{position:relative;z-index:2;display:block;width:208px;height:208px;max-width:none;object-fit:contain;pointer-events:none;filter:drop-shadow(0 0 20px rgba(97,193,244,.34)) drop-shadow(0 0 26px rgba(255,174,93,.22));}
+.mobius-cursor-stage.listening .mobius-core-image,.mobius-cursor-stage.speaking .mobius-core-image{filter:drop-shadow(0 0 24px rgba(97,220,255,.55)) drop-shadow(0 0 34px rgba(255,174,93,.34))}
+@media(max-width:600px){.mobius-core-image{width:180px;height:180px}}
+@media(prefers-reduced-motion:reduce){.mobius-core-image{filter:none}}
