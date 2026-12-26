@@ -49,7 +49,7 @@ async function execute(action){
 }
 const HISTORY_KEY='helix.mobius.history.v1';
 function readHistory(){try{const value=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');return Array.isArray(value)?value.slice(0,25):[]}catch{return []}}
-function saveHistory(update){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(update.slice(0,25)))}catch{}}
+function saveHistory(update){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(update.slice(0,25)));window.dispatchEvent(new Event('helix:mobius-history'))}catch{}}
 function summarizeResult(result){
  if(result?.cancelled)return 'Cancelled by user.';
  if(result?.ok===false)return 'The operation did not complete successfully.';
