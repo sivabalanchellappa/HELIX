@@ -100,7 +100,7 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
      const nextResponse=await fetch(apiUrl('/api/mobius/plan'),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({prompt:originalPrompt,mode:'balanced',environment:{desktopAvailable:!!b?.available,workspaceAvailable:!!engineStatus?.workspace,freefallAvailable,platform:engineStatus?.platform||'web'},context})});
      const nextRaw=await nextResponse.text();const nextPlan=nextRaw?JSON.parse(nextRaw):{};
      if(nextResponse.ok&&nextPlan.kind==='actions'&&Array.isArray(nextPlan.actions)&&nextPlan.actions.length){onNextPlan?.({...nextPlan,originalPrompt,context,step:(plan.step||0)+1});return;}
-     if(nextResponse.ok&&nextPlan.message){onComplete(nextPlan.message);return;}
+     // Continue to the evidence-based Quality Engineer review even when the planner has no further actions.
     }catch{/* Use the verified execution summary if follow-up planning is unavailable. */}
    }
    let qualityReview=null;
