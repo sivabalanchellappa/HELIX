@@ -312,12 +312,16 @@ export async function planMobiusRequest({ prompt, mode = 'balanced', environment
     'File writes, deletes, terminal commands, application launches and window closes will require separate native confirmation. Keep those actions explicit and minimal.',
     'Do not expose hidden reasoning. Do not invent successful outcomes, available devices, or connected capabilities.'
   ].join(' ');
-  const raw = await generate(system, [{ role: 'user', content: JSON.stringify({ request: objective, environment: {
-    desktopAvailable: environment.desktopAvailable === true,
-    workspaceAvailable: environment.workspaceAvailable === true,
-    freefallAvailable: environment.freefallAvailable === true,
-    platform: String(environment.platform || 'unknown')
-  }}), mode: String(mode || 'balanced') } }]);
+  const raw = await generate(system, [{ role: 'user', content: JSON.stringify({
+    request: objective,
+    mode: String(mode || 'balanced'),
+    environment: {
+      desktopAvailable: environment.desktopAvailable === true,
+      workspaceAvailable: environment.workspaceAvailable === true,
+      freefallAvailable: environment.freefallAvailable === true,
+      platform: String(environment.platform || 'unknown')
+    }
+  }) }]);
   let parsed;
   try { parsed = parseModelJson(raw); }
   catch { return { kind: 'reply', message: String(raw || 'Mobius could not interpret that request.').slice(0, 3000), actions: [] }; }
