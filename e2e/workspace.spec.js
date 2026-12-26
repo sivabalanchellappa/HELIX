@@ -28,6 +28,21 @@ async function postJsonWithEdgeRetry(page, url, options, attempts = 3) {
   throw new Error(`Backend edge did not recover after ${attempts} attempts: ${lastDetail}`);
 }
 
+async function waitForBackendHealth(page, backend, attempts = 3) {
+  let lastDetail = 'No response received.';
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const response = await page.request.get(`${backend}/api/health`, { timeout: 45000 });
+      if (response.status() === 200) return response;
+      lastDetail = `HTTP ${response.status()}`;
+    } catch (error) {
+      lastDetail = error?.message || String(error);
+    }
+    if (attempt < attempts - 1) await page.waitForTimeout(5000);
+  }
+  throw new Error(`Render backend health check did not recover after ${attempts} attempts: ${lastDetail}`);
+}
+
 test('CI is configured for authenticated browser coverage', async () => {
   expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
 });
@@ -274,13 +289,7 @@ test.describe('authenticated workspace', () => {
     expect(token).toBeTruthy();
     const backend = String(process.env.E2E_BACKEND_URL || 'https://hitler-ai-backend.onrender.com').replace(/\/+$/, '');
     const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-    let health;
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      health = await page.request.get(`${backend}/api/health`, { timeout: 15000 });
-      if (health.status() === 200) break;
-      await page.waitForTimeout(5000);
-    }
-    expect(health.status(), await health.text()).toBe(200);
+    await waitForBackendHealth(page, backend);
 
     const { response: planResponse, body: planBody } = await postJsonWithEdgeRetry(page, `${backend}/api/agentx/plan`, {
       headers: authHeaders,
@@ -322,13 +331,7 @@ test.describe('authenticated workspace', () => {
     expect(token).toBeTruthy();
     const backend = String(process.env.E2E_BACKEND_URL || 'https://hitler-ai-backend.onrender.com').replace(/\/+$/, '');
     const authHeaders = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-    let health;
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      health = await page.request.get(`${backend}/api/health`, { timeout: 15000 });
-      if (health.status() === 200) break;
-      await page.waitForTimeout(5000);
-    }
-    expect(health.status(), await health.text()).toBe(200);
+    await waitForBackendHealth(page, backend);
 
     const { response, body } = await postJsonWithEdgeRetry(page, `${backend}/api/council`, {
       headers: authHeaders,
