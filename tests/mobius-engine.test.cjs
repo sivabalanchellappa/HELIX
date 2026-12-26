@@ -59,4 +59,11 @@ test('Mobius requires approval before reading sensitive environment files', asyn
   await fs.writeFile(path.join(root, '.env'), 'API_SECRET=sample', 'utf8');
   const result = await engine.readFile('.env');
   assert.equal(result.cancelled, true);
+  await fs.mkdir(path.join(root, 'config'), { recursive: true });
+  await fs.writeFile(path.join(root, 'config', '.env.local'), 'TOKEN=sample', 'utf8');
+  const nestedEnv = await engine.readFile('config/.env.local');
+  assert.equal(nestedEnv.cancelled, true);
+  await fs.writeFile(path.join(root, 'private.pem'), 'PRIVATE KEY', 'utf8');
+  const privateKey = await engine.readFile('private.pem');
+  assert.equal(privateKey.cancelled, true);
 });
