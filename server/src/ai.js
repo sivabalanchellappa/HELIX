@@ -336,17 +336,17 @@ export async function planMobiusRequest({ prompt, mode = 'balanced', environment
     const textArg = key => typeof a[key] === 'string' && a[key].trim() && a[key].length <= 2000;
     let valid = false;
     switch (item.tool) {
-      case 'files.list': valid = environment.workspaceAvailable === true && (a.path == null || (typeof a.path === 'string' && a.path.length <= 1000)); if (a.path == null) a.path = '.'; break;
+      case 'files.list': valid = environment.workspaceAvailable === true && (a.path == null || (typeof a.path === 'string' && a.path.length <= 1000 && !a.path.startsWith('/') && !a.path.includes('..'))); if (a.path == null) a.path = '.'; break;
       case 'files.read': case 'files.mkdir': case 'files.delete': case 'path.open': valid = environment.workspaceAvailable === true && textArg('path') && !a.path.startsWith('/') && !a.path.includes('..'); break;
       case 'files.write': valid = environment.workspaceAvailable === true && textArg('path') && !a.path.startsWith('/') && !a.path.includes('..') && typeof a.content === 'string' && Buffer.byteLength(a.content,'utf8') <= 2*1024*1024; break;
       case 'terminal.run': valid = environment.workspaceAvailable === true && typeof a.executable === 'string' && MOBIUS_EXECUTABLES.has(a.executable.toLowerCase()) && Array.isArray(a.args) && a.args.length <= 40 && a.args.every(v => typeof v === 'string' && v.length <= 1000); break;
       case 'application.launch': valid = environment.desktopAvailable === true && textArg('name'); break;
       case 'url.open': valid = environment.desktopAvailable === true && textArg('url') && /^https?:\/\//i.test(a.url); break;
-      case 'desktop.click': valid = environment.desktopAvailable === true && ['left','right','middle'].includes(a.button) && (a.count == null || [1,2].includes(a.count)); break;
-      case 'desktop.move': valid = environment.desktopAvailable === true && Number.isFinite(a.x) && Number.isFinite(a.y) && a.x >= 0 && a.x <= 1 && a.y >= 0 && a.y <= 1; break;
-      case 'desktop.scroll': valid = environment.desktopAvailable === true && Number.isFinite(a.delta) && Math.abs(a.delta) <= 1200; break;
-      case 'desktop.key': valid = environment.desktopAvailable === true && typeof a.key === 'string' && (/^[A-Z0-9]$/i.test(a.key) || ['ENTER','ESC','TAB','SPACE','BACKSPACE','UP','DOWN','LEFT','RIGHT','CTRL','ALT','SHIFT','WIN','DELETE','HOME','END','PAGEUP','PAGEDOWN'].includes(a.key.toUpperCase())); break;
-      case 'desktop.close-window': valid = environment.desktopAvailable === true; break;
+      case 'desktop.click': valid = environment.desktopAvailable === true && environment.platform === 'win32' && ['left','right','middle'].includes(a.button) && (a.count == null || [1,2].includes(a.count)); break;
+      case 'desktop.move': valid = environment.desktopAvailable === true && environment.platform === 'win32' && Number.isFinite(a.x) && Number.isFinite(a.y) && a.x >= 0 && a.x <= 1 && a.y >= 0 && a.y <= 1; break;
+      case 'desktop.scroll': valid = environment.desktopAvailable === true && environment.platform === 'win32' && Number.isFinite(a.delta) && Math.abs(a.delta) <= 1200; break;
+      case 'desktop.key': valid = environment.desktopAvailable === true && environment.platform === 'win32' && typeof a.key === 'string' && (/^[A-Z0-9]$/i.test(a.key) || ['ENTER','ESC','TAB','SPACE','BACKSPACE','UP','DOWN','LEFT','RIGHT','CTRL','ALT','SHIFT','WIN','DELETE','HOME','END','PAGEUP','PAGEDOWN'].includes(a.key.toUpperCase())); break;
+      case 'desktop.close-window': valid = environment.desktopAvailable === true && environment.platform === 'win32'; break;
       case 'freefall.observe': case 'freefall.stop': valid = environment.freefallAvailable === true; break;
       case 'freefall.task': valid = environment.freefallAvailable === true && textArg('text'); break;
     }
