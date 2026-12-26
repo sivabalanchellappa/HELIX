@@ -313,7 +313,7 @@ test.describe('authenticated workspace', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ answer: 'AgentX specialist response.' }) });
     });
     await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
-    await page.getByRole('button', { name: /AgentX/ }).click();
+    await page.getByRole('button', { name: /AgentX Specialist agent/ }).click();
     await page.getByPlaceholder('Ask anything...').fill('Coordinate my authorized device workflow');
     await page.getByRole('button', { name: 'Send message' }).click();
     await expect(page.getByText('AgentX specialist response.')).toBeVisible();
