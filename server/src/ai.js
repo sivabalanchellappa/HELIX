@@ -295,13 +295,17 @@ export async function planAgentX({ prompt, mode = 'deep' }) {
 }
 
 
+export function isMobiusExecutionIntent(value) {
+  return /\b(create|edit|modify|delete|remove|open|close|launch|run|build|test|git|terminal|click|move|scroll|press|screen|computer|desktop|file|folder|project|code|coding|debug|refactor|migrate|design)\b/i.test(String(value || ''));
+}
+
 const MOBIUS_EXECUTABLES = new Set(['git','npm','npx','node','python','python3','pytest','go','cargo','rustc','dotnet','java','javac','gradle','mvn','pnpm','yarn']);
 const MOBIUS_TOOLS = new Set(['files.list','files.read','files.mkdir','files.write','files.delete','terminal.run','application.launch','path.open','url.open','desktop.click','desktop.move','desktop.scroll','desktop.key','desktop.close-window','freefall.observe','freefall.task','freefall.stop']);
 
 export async function planMobiusRequest({ prompt, mode = 'balanced', environment = {}, context = {} }) {
   const objective = String(prompt || '').trim().slice(0, 4000);
   if (!objective) throw Object.assign(new Error('A Mobius request is required.'), { status: 400 });
-  const executionIntent = /\\b(create|edit|modify|delete|remove|open|close|launch|run|build|test|git|terminal|click|move|scroll|press|screen|computer|desktop|file|folder|project|code|coding|debug|refactor|migrate|design)\\b/i.test(objective);
+  const executionIntent = isMobiusExecutionIntent(objective);
   const agentxPlan = executionIntent ? await planAgentX({ prompt: objective, mode }) : null;
   const system = [
     'You are Mobius, the personal assistant and engineering tool planner inside HELIX. AGENTX remains the orchestration authority.',
