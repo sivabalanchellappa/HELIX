@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
-import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, planMobiusRequest, getAIStatus } from './src/ai.js';
+import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, planMobiusRequest, reviewMobiusExecution, getAIStatus } from './src/ai.js';
 import { getFirebaseAuth } from './src/firebaseAdmin.js';
 import { getNeuraleseStatus, relayNeuraleseEnvelope } from './src/neuralese.js';
 
@@ -115,6 +115,19 @@ app.post('/api/mobius/plan', requireFirebaseUser, async (req, res) => {
   } catch (error) {
     console.error('Mobius planning failed:', error);
     res.status(error.status || 500).json({ error: error.message || 'Mobius could not plan the request.' });
+  }
+});
+
+
+app.post('/api/mobius/review', requireFirebaseUser, async (req, res) => {
+  try {
+    const { request = '', actions = [], mode = 'deep' } = req.body || {};
+    if (typeof request !== 'string' || !request.trim() || request.length > 4000) return res.status(400).json({ error: 'A task request between 1 and 4,000 characters is required.' });
+    if (!Array.isArray(actions) || actions.length < 1 || actions.length > 24) return res.status(400).json({ error: 'Between 1 and 24 execution results are required for review.' });
+    res.json({ review: await reviewMobiusExecution({ request: request.trim(), actions, mode }) });
+  } catch (error) {
+    console.error('Mobius quality review failed:', error);
+    res.status(error.status || 500).json({ error: error.message || 'Mobius quality review failed.' });
   }
 });
 
