@@ -1,6 +1,7 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Mic,MicOff} from 'lucide-react';
 import {apiUrl} from '../lib/apiBase';
+import {loadMobiusTasks,saveMobiusTask,deleteMobiusTask} from '../lib/mobiusMemory';
 import MobiusActionApproval from './MobiusActionApproval';
 import MobiusEngineeringPanel from './MobiusEngineeringPanel';
 import './MobiusCursor.css';
@@ -15,6 +16,18 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  const [transcript,setTranscript]=useState('');
  const [reply,setReply]=useState('');
  const [pendingPlan,setPendingPlan]=useState(null);
+ const [handsFree,setHandsFree]=useState(false);
+ const [tasks,setTasks]=useState([]);
+ const taskIdRef=useRef(null);
+ const handsFreeRef=useRef(false);
+ const recordTask=useCallback(async patch=>{
+  const id=taskIdRef.current;if(!id)return;
+  const prior=tasks.find(item=>item.id===id)||{};
+  const next={...prior,...patch,id,updatedAt:Date.now()};
+  setTasks(current=>[next,...current.filter(item=>item.id!==id)].slice(0,50));
+  await saveMobiusTask(next);
+ },[tasks]);
+ useEffect(()=>{let active=true;loadMobiusTasks().then(items=>{if(active)setTasks(items)});return()=>{active=false}},[]);
  const resumeAfterPlanRef=useRef(false);
  const recognitionRef=useRef(null);
  const listeningRef=useRef(false);
@@ -65,6 +78,11 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   if(/^(stop listening|stop mobius|stop)$/i.test(q)){
    stop();setReply('Listening has stopped. Tap the cursor whenever you are ready.');processingRef.current=false;return;
   }
+  const id='mobius_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
+  taskIdRef.current=id;
+  const newTask={id,title:text.slice(0,120),prompt:text,status:'planning',reply:'',createdAt:Date.now(),updatedAt:Date.now(),platform:(typeof navigator!=='undefined'&&navigator.userAgent.includes('Android'))?'android':(typeof navigator!=='undefined'&&navigator.platform)||'web'};
+  setTasks(current=>[newTask,...current.filter(item=>item.id!==id)].slice(0,50));
+  void saveMobiusTask(newTask);
   const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
   let desktopAction=null;
   let desktopAnswer='';
@@ -131,22 +149,25 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    if(data.kind==='actions'&&Array.isArray(data.actions)&&data.actions.length){
     setPendingPlan({...data,originalPrompt:text});
     setReply('Action plan prepared. Review the steps below before execution.');
+    await recordTask({status:'awaiting_approval',reply:'Action plan prepared for your approval.'});
     if(fromVoice){resumeAfterPlanRef.current=!!listeningRef.current;listeningRef.current=false;setListening(false);speak('I prepared '+data.actions.length+' actions. Review and approve them before I execute.')}
     else{processingRef.current=false;setStatus('READY')}
    }else{
     const answer=String(data.message||'Mobius could not produce a response. Please try again.');
     setReply(answer);
+    await recordTask({status:'completed',reply:answer});
     if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
    }
   }catch(error){
    const message=error.message||'Mobius could not complete that request.';
    setReply(message);setStatus('ERROR');processingRef.current=false;
+   await recordTask({status:'failed',reply:message});
    if(fromVoice)speak(message);
   }finally{
    busyRef.current=false;setBusy(false);
    if(!fromVoice&&listeningRef.current)restart();
   }
- },[getAuthToken,onNavigate,speak,stop,restart]);
+ },[getAuthToken,onNavigate,speak,stop,restart,recordTask]);
 
  submitRef.current=submit;
 
@@ -170,6 +191,12 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
     }
     if(interim&&!finalText)setTranscript(interim);
     if(finalText){
+     if(handsFreeRef.current){
+      const wake=finalText.match(/^(?:hey|okay|ok|hello)\\s+mobius[\\s,:-]*(.*)$/i);
+      if(!wake){setTranscript('Say “Hey Mobius” to give a command.');return;}
+      finalText=wake[1].trim();
+      if(!finalText){setTranscript('Hey Mobius');speak('I’m listening. What can I do?');return;}
+     }
      setTranscript(finalText);
      processingRef.current=true;
      try{recognition.stop()}catch{}
@@ -191,21 +218,29 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    listeningRef.current=false;setListening(false);setStatus('MICROPHONE UNAVAILABLE');
    notify(error.message||'Could not start the microphone.');
   }
- },[notify,restart]);
+ },[notify,restart,speak]);
 
  const finishPlan=summary=>{
   setPendingPlan(null);setReply(summary);processingRef.current=false;setStatus('READY');
+  void recordTask({status:'completed',reply:summary});
   if(resumeAfterPlanRef.current){resumeAfterPlanRef.current=false;listeningRef.current=true;setListening(true);speak(summary)}
  };
  const continuePlan=nextPlan=>{
   setPendingPlan(nextPlan);setReply('The next engineering step is ready for your approval.');setStatus('READY');
+  void recordTask({status:'awaiting_approval',reply:'Next engineering step awaits approval.'});
   if(resumeAfterPlanRef.current)speak('The next step is ready. Review and approve it when you are ready.');
  };
  const cancelPlan=()=>{
   setPendingPlan(null);setReply('The action plan was cancelled.');processingRef.current=false;setStatus('READY');
+  void recordTask({status:'cancelled',reply:'The action plan was cancelled.'});
   if(resumeAfterPlanRef.current){resumeAfterPlanRef.current=false;listeningRef.current=true;setListening(true);speak('The action plan was cancelled.')}
  };
  const toggle=()=>listeningRef.current?stop():start();
+ const toggleHandsFree=()=>{
+  const next=!handsFreeRef.current;handsFreeRef.current=next;setHandsFree(next);
+  if(next){start();notify('Hands-free mode enabled. Say “Hey Mobius” before each command.');}
+  else{stop();notify('Hands-free mode disabled.');}
+ };
 
  useEffect(()=>{
   const onKeyDown=event=>{if(event.key==='Escape'&&listeningRef.current)stop()};
@@ -237,8 +272,13 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   {pendingPlan&&<MobiusActionApproval plan={pendingPlan} originalPrompt={pendingPlan.originalPrompt} getAuthToken={getAuthToken} onComplete={finishPlan} onNextPlan={continuePlan} onCancel={cancelPlan}/>}
   <div className="mobius-minimal-actions">
    <button type="button" onClick={toggle} aria-label={listening?'Stop listening':'Start listening'}>{listening?<MicOff size={16}/>:<Mic size={16}/>}<span>{listening?'Stop':'Speak'}</span></button>
-   <span>Voice commands are processed through your signed-in HELIX AgentX.</span>
+   <button type="button" className={handsFree?'hands-free-active':''} onClick={toggleHandsFree} aria-pressed={handsFree}><span>{handsFree?'Hands-free ON':'Hands-free mode'}</span></button>
+   <span>Hands-free listens only while enabled. Say “Hey Mobius” before a command.</span>
   </div>
+  <section className="mobius-task-memory" aria-label="Mobius task memory">
+   <div className="mobius-memory-heading"><div><span>PERSONAL TASK MEMORY</span><h2>Recent work</h2><p>Private to your signed-in HELIX account, with an on-device fallback.</p></div><span>{tasks.length} saved</span></div>
+   {tasks.length===0?<p className="mobius-memory-empty">Your Mobius tasks will appear here as you work.</p>:<div className="mobius-memory-list">{tasks.slice(0,12).map(task=><article className="mobius-memory-item" key={task.id}><div><strong>{task.title}</strong><p>{task.reply||task.prompt}</p><small>{new Date(task.updatedAt).toLocaleString()} · {task.status.replace('_',' ')}</small></div><button type="button" onClick={()=>{setTasks(current=>current.filter(item=>item.id!==task.id));void deleteMobiusTask(task.id)}} aria-label={'Delete task '+task.title}>×</button></article>)}</div>}
+  </section>
   <MobiusEngineeringPanel notify={notify}/>
  </section>;
 }
