@@ -50,7 +50,7 @@ async function requireTool(command){
 async function linuxScreen(){
   await requireTool('xdotool');
   const {stdout}=await runTool('xdotool',['getdisplaygeometry']);
-  const [width,height]=stdout.trim().split(/\\s+/).map(Number);
+  const [width,height]=stdout.trim().split(/\s+/).map(Number);
   if(!width||!height)throw new Error('Could not determine the Linux display size.');
   return {width,height};
 }
