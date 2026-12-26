@@ -86,13 +86,14 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
     results.push({tool:action.tool,result:compact(result),status:result?.cancelled?'cancelled':result?.ok===false?'failed':'completed'});
     setLogs([...results]);
     if(result?.cancelled)break;
-    if(result?.ok===false)throw new Error(action.tool+' returned an unsuccessful result.');
+    if(result?.ok===false&&action.tool!=='terminal.run')throw new Error(action.tool+' returned an unsuccessful result.');
    }
    const token=await getAuthToken?.();
    const priorResults=[...(plan.context?.priorResults||[]),...results];
    const completedTools=[...(plan.context?.completedTools||[]),...results.map(item=>item.tool)];
    const context={step:(plan.step||0)+1,priorResults,completedTools};
-   if(results.length&&results.every(item=>item.status==='completed')&&(plan.step||0)<3){
+   const canContinue=results.length&&results.every(item=>item.status==='completed'||(item.tool==='terminal.run'&&item.status==='failed'));
+   if(canContinue&&(plan.step||0)<3){
     try{
      const b=bridge();let engineStatus=null;try{engineStatus=await b?.mobiusEngineStatus?.()}catch{}
      let freefallAvailable=false;try{freefallAvailable=!!(await b?.freefallStatus?.())?.connected}catch{}
