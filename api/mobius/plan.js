@@ -1,0 +1,28 @@
+import { planMobiusRequest } from '../../server/src/ai.js';
+import { authenticateApiRequest } from '../../server/src/firebaseAdmin.js';
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed. Use POST.' });
+  const user = await authenticateApiRequest(req, res);
+  if (!user) return;
+  try {
+    const body = req.body || {};
+    if (typeof body.prompt !== 'string' || !body.prompt.trim() || body.prompt.length > 4000) {
+      return res.status(400).json({ error: 'A Mobius request between 1 and 4,000 characters is required.' });
+    }
+    const environment = body.environment && typeof body.environment === 'object' ? body.environment : {};
+    const plan = await planMobiusRequest({
+      prompt: body.prompt,
+      mode: ['fast','balanced','deep'].includes(body.mode) ? body.mode : 'balanced',
+      environment: {
+        desktopAvailable: environment.desktopAvailable === true,
+        workspaceAvailable: environment.workspaceAvailable === true,
+        freefallAvailable: environment.freefallAvailable === true,
+        platform: typeof environment.platform === 'string' ? environment.platform.slice(0, 30) : 'unknown'
+      }
+    });
+    return res.status(200).json(plan);
+  } catch (error) {
+    return res.status(error.status || 500).json({ error: error.message || 'Mobius could not plan the request.' });
+  }
+}
