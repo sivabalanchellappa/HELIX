@@ -510,3 +510,47 @@ export async function analyzeScreen({ imageBase64, mimeType = 'image/jpeg', prom
   }
   fail('No vision-capable AI provider is configured. Add a server-side GEMINI_API_KEY, OPENAI_API_KEY + OPENAI_MODEL, OPENROUTER_API_KEY, or ANTHROPIC_API_KEY + ANTHROPIC_MODEL.', 503);
 }
+
+export async function reviewMobiusExecution({ request, actions = [], mode = 'deep' }) {
+  const objective = String(request || '').trim().slice(0, 4000);
+  const evidence = Array.isArray(actions) ? actions.slice(0, 24) : [];
+  if (!objective || !evidence.length) {
+    return { score: 0, decision: 'needs_attention', summary: 'There is not enough execution evidence to verify this task.', issues: ['No completed tool results were supplied.'], verification: { testCommandPassed: false } };
+  }
+  const system = [
+    'You are the Quality Engineer inside HELIX Mobius, reporting to AGENTX.',
+    'Audit the requested outcome using only the supplied tool execution records. Do not infer success from a plan or a claimed summary.',
+    'Return JSON only with keys: score (integer 0-100), decision ("verified" or "needs_attention"), summary (string), issues (array of strings).',
+    'A terminal command passes only when its actual result has ok=true and code=0. A failed, cancelled, missing, or ambiguous result is not success.',
+    'For code changes, look for actual test, build, lint, or type-check command evidence. If code was written but no relevant verification command passed, require attention.',
+    'Do not claim that a file was changed unless the file tool result says ok=true. Do not claim that a desktop or browser operation succeeded unless its tool result confirms it.',
+    'Never recommend bypassing permissions, tests, or security checks. Do not expose private reasoning.',
+    modes[mode] || modes.deep
+  ].join(' ');
+  let parsed;
+  try {
+    const raw = await generate(system, [{ role: 'user', content: JSON.stringify({ request: objective, executionEvidence: evidence }).slice(0, 18000) }]);
+    parsed = parseModelJson(raw);
+  } catch {
+    parsed = { score: 0, decision: 'needs_attention', summary: 'The Quality Engineer could not complete a reliable structured review.', issues: ['Structured quality review was unavailable.'] };
+  }
+  const terminal = evidence.filter(item => item && item.tool === 'terminal.run').map(item => item.result || {});
+  const testCommandPassed = terminal.some(result => result.ok === true && result.code === 0 && /\b(test|check|build|lint|typecheck)\b/i.test(String(result.command || '')));
+  const failedActions = evidence.filter(item => item && (item.status === 'failed' || item.status === 'cancelled' || item.result?.cancelled === true || item.result?.ok === false || (item.tool === 'terminal.run' && item.result?.code !== 0)));
+  const changedFiles = evidence.some(item => item && item.tool === 'files.write' && item.result?.ok === true);
+  const codeWork = /\b(code|coding|debug|refactor|migrate|build|test|software|application|project)\b/i.test(objective);
+  const issues = Array.isArray(parsed.issues) ? parsed.issues.filter(value => typeof value === 'string').slice(0, 8).map(value => value.slice(0, 300)) : [];
+  if (failedActions.length) issues.push('One or more approved operations failed or were cancelled; inspect their actual output.');
+  if (codeWork && changedFiles && !testCommandPassed) issues.push('Code was changed, but no successful test, build, lint, or type-check command was recorded.');
+  const score = Math.max(0, Math.min(100, Math.round(Number(parsed.score) || 0)));
+  const modelApproved = parsed.decision === 'verified' && score >= 80;
+  const verified = modelApproved && failedActions.length === 0 && !(codeWork && changedFiles && !testCommandPassed);
+  return {
+    score: verified ? score : Math.min(score, 79),
+    decision: verified ? 'verified' : 'needs_attention',
+    summary: cleanText(parsed.summary, verified ? 'The execution evidence passed the quality review.' : 'The task needs further verification before it can be marked complete.', 1200),
+    issues: [...new Set(issues)].slice(0, 10),
+    verification: { testCommandPassed, terminalCommands: terminal.map(result => ({ command: String(result.command || '').slice(0, 200), exitCode: Number.isInteger(result.code) ? result.code : null, ok: result.ok === true })) }
+  };
+}
+
