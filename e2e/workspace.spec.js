@@ -88,6 +88,12 @@ test.describe('authenticated workspace', () => {
   });
 
   test('workspace starts and new conversation is available', async ({ page }, testInfo) => {
+    const sidebarLogo = page.locator('.sidebar .brand-home .hand-logo');
+    await expect(sidebarLogo).toBeVisible();
+    await expect.poll(() => sidebarLogo.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    const homeLogo = page.locator('.hero-orb-wrap .hand-logo');
+    await expect(homeLogo).toBeVisible();
+    await expect.poll(() => homeLogo.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
     if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await expect(page.getByRole('button', { name: 'New Chat', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start temporary chat' })).toBeVisible();
@@ -132,9 +138,9 @@ test.describe('authenticated workspace', () => {
     await expect(accountMenu).not.toContainText('SIGNED IN AS');
     await expect(accountMenu).not.toContainText(email);
     await expect(accountMenu.locator('.profile-menu-name')).toBeVisible();
+    await expect(accountMenu.getByRole('button', { name: 'Edit profile', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Your profile', exact: true })).toBeVisible();
     await expect(page.getByLabel('Profile name')).toBeVisible();
     await expect(page.getByLabel('Profile image')).toHaveAttribute('type', 'file');
