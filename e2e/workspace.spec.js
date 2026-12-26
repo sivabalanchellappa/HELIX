@@ -29,7 +29,7 @@ async function postJsonWithEdgeRetry(page, url, options, attempts = 3) {
 }
 
 test('CI is configured for authenticated browser coverage', async () => {
-  if (process.env.CI && process.env.GITHUB_EVENT_NAME !== 'pull_request') expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
+  expect(hasCredentials, 'E2E_EMAIL and E2E_PASSWORD must be configured as repository Actions secrets').toBe(true);
 });
 
 test('public login screen renders and is usable', async ({ page }) => {
@@ -51,7 +51,6 @@ test('public API health endpoint responds', async ({ request }) => {
 });
 
 test.describe('authenticated workspace', () => {
-  test.skip(!hasCredentials, 'Authenticated checks require E2E_EMAIL and E2E_PASSWORD GitHub Actions secrets.');
 
   test.beforeEach(async ({ page }, testInfo) => {
     await page.goto('/');
@@ -126,7 +125,7 @@ test.describe('authenticated workspace', () => {
         const drawer = page.locator('.sidebar');
         await expect(drawer).toHaveClass(/open/);
         await page.waitForTimeout(350);
-        navigationTarget = page.locator('.sidebar.open').getByRole('button', { name: new RegExp(module, 'i') }).first();
+        navigationTarget = page.locator('.sidebar.open .nav-item').filter({ hasText: module }).first();
         await expect(navigationTarget).toBeVisible({ timeout: 10000 });
       }
       await navigationTarget.click();
@@ -241,8 +240,33 @@ test.describe('authenticated workspace', () => {
     expect(receivedAgent).toBe('Ultron');
   });
 
-  test('AgentX live provider smoke: planner and one-to-one chat', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-chromium', 'Run live provider smoke once on desktop to avoid duplicate provider calls.');
+  test('AgentX planner and chat smoke across desktop and mobile', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') {
+      await page.route('**/api/agentx/plan', route => route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ plan: {
+          title: 'Mobile AGENTX plan', objective: 'Validate mobile planning',
+          successCriteria: ['Planner is visible'], risks: ['Deterministic mobile smoke'],
+          tasks: ['Researcher', 'Analyst', 'Developer', 'Documentation'].map(agent => ({ agent, title: agent + ' task', description: 'Mobile smoke task.' }))
+        } })
+      }));
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
+      await page.getByLabel('TASK OBJECTIVE').fill('Validate the AGENTX mobile planner');
+      await page.getByRole('button', { name: /Generate execution plan/ }).click();
+      await expect(page.getByText('Mobile AGENTX plan')).toBeVisible({ timeout: 20000 });
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
+      await page.route('**/api/chat', route => route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ answer: 'AgentX mobile specialist response.' })
+      }));
+      await page.locator('.team-card.team-select').filter({ hasText: 'AgentX' }).click();
+      await page.getByPlaceholder('Ask anything...').fill('Coordinate my authorized device workflow');
+      await page.getByRole('button', { name: 'Send message' }).click();
+      await expect(page.getByText('AgentX mobile specialist response.')).toBeVisible();
+      return;
+    }
     test.setTimeout(240000);
     await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
     await expect.poll(async () => page.evaluate(() => typeof window.__HELIX_E2E_GET_TOKEN)).toBe('function');
@@ -275,8 +299,21 @@ test.describe('authenticated workspace', () => {
     expect(String(chatBody.answer || '').trim().length).toBeGreaterThan(10);
   });
 
-  test('HELIX live Council returns six specialist turns and Helix synthesis', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop-chromium', 'Run live Council provider smoke once on desktop.');
+  test('HELIX Council smoke runs on desktop and mobile', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') {
+      const turns = ['Ultron','Vision','Jarvis','Friday','Edith','AgentX'].map(name => ({ name, provider: 'mobile-test', answer: name + ' mobile recommendation.' }));
+      await page.route('**/api/council', route => route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ head: 'Helix', turns, synthesis: 'Mobile Council synthesis.' })
+      }));
+      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await page.getByRole('button', { name: 'AI Council', exact: true }).click();
+      await page.getByLabel('Council question').fill('Validate the mobile Council experience');
+      await page.getByRole('button', { name: 'Ask the Council' }).click();
+      for (const name of ['Ultron','Vision','Jarvis','Friday','Edith','AgentX']) await expect(page.getByText(name, { exact: true })).toBeVisible();
+      await expect(page.getByText('Mobile Council synthesis.')).toBeVisible();
+      return;
+    }
     test.setTimeout(480000);
     await page.getByRole('button', { name: 'AI Council', exact: true }).click();
     await expect(page.getByRole('heading', { name: /AI Council/i })).toBeVisible();
@@ -468,20 +505,23 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByText('Keyboard submission passed.')).toBeVisible();
   });
 
-  test('account menu opens Settings and signs out', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'mobile-chromium', 'Account menu is tested on desktop; mobile drawer layout is covered separately.');
+  test('account menu opens Settings and signs out on desktop and mobile', async ({ page }, testInfo) => {
+    if (testInfo.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Open profile and settings' }).click();
     await expect(page.getByText('SIGNED IN AS')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await page.getByRole('button', { name: 'Settings', exact: true }).last().click();
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    if (testInfo.project.name === 'mobile-chromium') {
+      const openNavigation = page.getByRole('button', { name: 'Open navigation' });
+      if (await openNavigation.isVisible()) await openNavigation.click();
+    }
     await page.getByRole('button', { name: 'Open profile and settings' }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible({ timeout: 15000 });
   });
 
-  test('mobile layout has no horizontal overflow', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile-chromium', 'Mobile viewport assertion runs in the Pixel 7 project.');
+  test('workspace layout has no horizontal overflow on desktop or mobile', async ({ page }) => {
     const dimensions = await page.evaluate(() => ({
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: document.documentElement.clientWidth,
