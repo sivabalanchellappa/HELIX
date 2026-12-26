@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
-import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen } from './src/ai.js';
+import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, planMobiusRequest, reviewMobiusExecution } from './src/ai.js';
 import { getFirebaseAuth } from './src/firebaseAdmin.js';
 
 const app = express();
@@ -167,6 +167,28 @@ app.post('/api/agentx/plan', requireFirebaseUser, async (req, res) => {
     res.status(error.status || 500).json({ error: error.message || 'AGENTX planning failed.' });
   }
 });
+app.post('/api/mobius/plan', requireFirebaseUser, async (req, res) => {
+  try {
+    const { prompt = '', mode = 'balanced', environment = {}, context = {}, request = '', actions = [], reviewMode = 'deep' } = req.body || {};
+    if (mode === 'review') {
+      if (typeof request !== 'string' || !request.trim() || request.length > 4000) return res.status(400).json({ error: 'A task request between 1 and 4,000 characters is required.' });
+      if (!Array.isArray(actions) || actions.length < 1 || actions.length > 24) return res.status(400).json({ error: 'Between 1 and 24 execution results are required for review.' });
+      return res.json({ review: await reviewMobiusExecution({ request: request.trim(), actions, mode: reviewMode }) });
+    }
+    if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 4000) return res.status(400).json({ error: 'A Mobius request between 1 and 4,000 characters is required.' });
+    const plan = await planMobiusRequest({ prompt: prompt.trim(), mode, context, environment: {
+      desktopAvailable: environment.desktopAvailable === true,
+      workspaceAvailable: environment.workspaceAvailable === true,
+      freefallAvailable: environment.freefallAvailable === true,
+      platform: String(environment.platform || 'unknown').slice(0, 30)
+    } });
+    return res.json({ plan });
+  } catch (error) {
+    console.error('Mobius planning failed:', error);
+    return res.status(error.status || 500).json({ error: error.message || 'Mobius planning failed.' });
+  }
+});
+
 app.post('/api/agentx/agent', requireFirebaseUser, async (req, res) => {
   try {
     const { agent, objective, task, plan, priorOutputs = {}, mode = 'balanced' } = req.body || {};
