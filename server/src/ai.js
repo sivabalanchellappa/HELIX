@@ -301,6 +301,8 @@ const MOBIUS_TOOLS = new Set(['files.list','files.read','files.mkdir','files.wri
 export async function planMobiusRequest({ prompt, mode = 'balanced', environment = {}, context = {} }) {
   const objective = String(prompt || '').trim().slice(0, 4000);
   if (!objective) throw Object.assign(new Error('A Mobius request is required.'), { status: 400 });
+  const executionIntent = /\\b(create|edit|modify|delete|remove|open|close|launch|run|build|test|git|terminal|click|move|scroll|press|screen|computer|desktop|file|folder|project|code|coding|debug|refactor|migrate|design)\\b/i.test(objective);
+  const agentxPlan = executionIntent ? await planAgentX({ prompt: objective, mode }) : null;
   const system = [
     'You are Mobius, the personal assistant and engineering tool planner inside HELIX. AGENTX remains the orchestration authority.',
     'Return JSON only: {"kind":"reply|clarify|actions","message":"short user-facing statement","actions":[{"tool":"tool.name","args":{}}]}.',
@@ -310,6 +312,7 @@ export async function planMobiusRequest({ prompt, mode = 'balanced', environment
     'For terminal.run, executable must be one of: git,npm,npx,node,python,python3,pytest,go,cargo,rustc,dotnet,java,javac,gradle,mvn,pnpm,yarn. args must be an array of strings, never a shell command string. Never use shell chaining, pipes, redirects, scripts from remote URLs or privilege escalation.',
     'Use only the listed tools. Use at most 6 actions. Use a selected workspace-relative path, never an absolute path. Do not invent file contents from unseen files; read first when editing an existing file. If prior tool results include the requested file contents, continue the edit by returning a files.write action with the complete revised file. Never repeat a completed action unless the previous result shows it failed or was cancelled.',
     'File writes, deletes, terminal commands, application launches and window closes will require separate native confirmation. Keep those actions explicit and minimal.',
+    'For software changes, coordinate through AGENTX Developer and include Quality Engineer verification: after writing code, plan appropriate test/build commands with terminal.run, inspect actual exit status and output, and fix failures in a later approved round. Do not claim tests passed without successful command results.',
     'Do not expose hidden reasoning. Do not invent successful outcomes, available devices, or connected capabilities.'
   ].join(' ');
   const raw = await generate(system, [{ role: 'user', content: JSON.stringify({
@@ -321,6 +324,7 @@ export async function planMobiusRequest({ prompt, mode = 'balanced', environment
       freefallAvailable: environment.freefallAvailable === true,
       platform: String(environment.platform || 'unknown')
     },
+    agentxPlan,
     priorToolContext: context && typeof context === 'object' ? context : {}
   }).slice(0, 18000) }]);
   let parsed;
