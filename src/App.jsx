@@ -7,12 +7,13 @@ const AgentX=React.lazy(()=>import('./components/AgentX'));
 const MobiusControl=React.lazy(()=>import('./components/MobiusControl'));
 const RemoteDesktopWorkspace=React.lazy(()=>import('./components/RemoteDesktopWorkspace'));
 import { apiUrl } from './lib/apiBase';
+const HELIX_LOGO_SRC = `${import.meta.env.BASE_URL}helix-logo.webp`;
 const AGENTS=[['Ultron','Defensive security & systems strategy','#ff777d','U'],['Vision','Leadership, design & foresight','#f1bd68','V'],['Jarvis','Coding, automation & security','#66d9bf','J'],['Friday','Travel, wellbeing & creative support','#b6a2ff','F'],['Edith','UI/UX, testing, 3D & animation','#69baff','E'],['AgentX','Mobile, PC & workflow orchestration','#e7a3cf','A']];
 const NAV=[['AI Council',BrainCircuit],['My AI Team',Users],['Projects',FolderKanban],['Library',Bookmark],['Plugins',Globe],['AGENTX',Workflow],['Mobius',AudioLines]];
 const quick=[['Deep code','Architecture, debugging & production code','Code2'],['Create a plan','Turn a goal into clear next steps','WandSparkles'],['Write something','Draft, refine or brainstorm','FileText']];
 const Icon={Code2,Globe,WandSparkles,FileText};
-function Orb({small=false}){return <div className={`orb ${small?'orb-small':''}`} aria-label="HELIX armillary sphere"><div className="orb-halo"/><div className="orb-ring r1"/><div className="orb-ring r2"/><div className="orb-ring r3"/><div className="orb-core"><img className={`orb-logo-image ${small?'small':''}`} src="/helix-logo.webp" alt="HELIX armillary sphere logo"/></div><i className="orb-spark s1"/><i className="orb-spark s2"/><i className="orb-spark s3"/></div>}
-function HandLogo(){return <img className="hand-logo helix-armillary-logo" src="/helix-logo.webp" alt="HELIX armillary sphere logo"/>}
+function Orb({small=false}){return <div className={`orb ${small?'orb-small':''}`} aria-label="HELIX armillary sphere"><div className="orb-halo"/><div className="orb-ring r1"/><div className="orb-ring r2"/><div className="orb-ring r3"/><div className="orb-core"><img className={`orb-logo-image ${small?'small':''}`} src={HELIX_LOGO_SRC} loading="eager" decoding="async" alt="HELIX armillary sphere logo"/></div><i className="orb-spark s1"/><i className="orb-spark s2"/><i className="orb-spark s3"/></div>}
+function HandLogo(){return <img className="hand-logo helix-armillary-logo" src={HELIX_LOGO_SRC} loading="eager" decoding="async" alt="HELIX armillary sphere logo"/>}
 function Avatar({name='Head',size='md'}){let a=AGENTS.find(x=>x[0]===name)||['Head','Intelligence core','#f1a46a','H'];return <div className={`avatar ${size}`} style={{'--agent':a[2]}}>{a[3]}</div>}
 async function readApiResponse(response){const raw=await response.text();if(!raw.trim())return {error:`The server returned an empty response (HTTP ${response.status}).`};try{return JSON.parse(raw)}catch{return {error:`The server returned an invalid response (HTTP ${response.status}). Check the Vercel function logs and server configuration.`}}}
 export default function App(){
