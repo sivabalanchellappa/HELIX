@@ -371,10 +371,10 @@ input,textarea,select{accent-color:var(--accent)}
 .orb-small .orb-logo-image{filter:none}
 
 
-/* HELIX profile avatar: square crop with softly rounded corners (not circular). */
-.profile-trigger-round{width:48px;height:48px;min-width:48px;border-radius:14px!important;padding:4px!important;}
-.profile-trigger-round .profile-avatar,
-.profile-avatar,
-.profile-editor-avatar{width:38px;height:38px;min-width:38px;aspect-ratio:1/1;border-radius:10px!important;overflow:hidden;display:grid;place-items:center;}
-.profile-avatar img,
-.profile-editor-avatar img{display:block;width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:inherit;}
+/* Profile photo: square source crop displayed as a true circle. */
+.profile-trigger-round{width:48px;height:48px;min-width:48px;border-radius:50%!important;padding:4px!important;}
+.profile-trigger-round .profile-avatar,.profile-avatar{width:38px;height:38px;min-width:38px;aspect-ratio:1/1;border-radius:50%!important;overflow:hidden;display:grid;place-items:center;}
+.profile-editor-avatar{width:92px;height:92px;min-width:92px;aspect-ratio:1/1;border-radius:50%!important;overflow:hidden;display:grid;place-items:center;}
+.profile-avatar img,.profile-editor-avatar img{display:block;width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:50%;}
+.profile-workspace-embedded{width:100%;max-width:none;margin:18px 0 0;padding:0;}
+.profile-workspace-embedded .profile-editor{width:100%;max-width:560px;margin-top:12px;}
