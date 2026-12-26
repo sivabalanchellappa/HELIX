@@ -197,6 +197,10 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   setPendingPlan(null);setReply(summary);processingRef.current=false;setStatus('READY');
   if(resumeAfterPlanRef.current){resumeAfterPlanRef.current=false;listeningRef.current=true;setListening(true);restart()}
  };
+ const continuePlan=nextPlan=>{
+  setPendingPlan(nextPlan);setReply('The next engineering step is ready for your approval.');setStatus('READY');
+  if(resumeAfterPlanRef.current)speak('The next step is ready. Review and approve it when you are ready.');
+ };
  const cancelPlan=()=>{
   setPendingPlan(null);setReply('The action plan was cancelled.');processingRef.current=false;setStatus('READY');
   if(resumeAfterPlanRef.current){resumeAfterPlanRef.current=false;listeningRef.current=true;setListening(true);restart()}
@@ -230,7 +234,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    {transcript&&<p><span>YOU</span>{transcript}</p>}
    {reply&&<p><span>AGENTX</span>{reply}</p>}
   </div>}
-  {pendingPlan&&<MobiusActionApproval plan={pendingPlan} originalPrompt={pendingPlan.originalPrompt} getAuthToken={getAuthToken} onComplete={finishPlan} onCancel={cancelPlan}/>}
+  {pendingPlan&&<MobiusActionApproval plan={pendingPlan} originalPrompt={pendingPlan.originalPrompt} getAuthToken={getAuthToken} onComplete={finishPlan} onNextPlan={continuePlan} onCancel={cancelPlan}/>}
   <div className="mobius-minimal-actions">
    <button type="button" onClick={toggle} aria-label={listening?'Stop listening':'Start listening'}>{listening?<MicOff size={16}/>:<Mic size={16}/>}<span>{listening?'Stop':'Speak'}</span></button>
    <span>Voice commands are processed through your signed-in HELIX AgentX.</span>
