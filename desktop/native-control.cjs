@@ -75,6 +75,7 @@ async function platformMove(x,y){
   return {ok:true,x:px,y:py};
 }
 async function platformClick(button='left',count=1){
+  if(!['left','right','middle'].includes(button))throw new Error('Unsupported mouse button');
   if(process.platform==='win32')return click(button,count);
   const n=Math.max(1,Math.min(2,Math.round(num(count,1,2))));
   if(process.platform==='darwin'){
@@ -90,15 +91,22 @@ async function platformClick(button='left',count=1){
 }
 async function platformMouse(down){
   if(process.platform==='win32')return mouse(down);
-  if(process.platform==='darwin')throw new Error('Pointer hold/release is not available through the installed macOS adapter.');
+  if(process.platform==='darwin'){
+    await requireTool('cliclick');
+    await runTool('cliclick',[down?'dd:.':'du:.']);
+    return {ok:true};
+  }
   await requireTool('xdotool');await runTool('xdotool',[down?'mousedown':'mouseup','1']);return {ok:true};
 }
 async function platformScroll(delta){
   if(process.platform==='win32')return scroll(delta);
   const amount=Math.max(-1200,Math.min(1200,Math.round(num(delta,-1200,1200))));
   const clicks=Math.max(1,Math.min(12,Math.round(Math.abs(amount)/100)));
-  if(process.platform==='darwin')throw new Error('Scroll control is not available in the macOS adapter yet.');
-  else{await requireTool('xdotool');await runTool('xdotool',['click','--repeat',String(clicks),amount>0?'4':'5']);}
+  if(process.platform==='darwin'){
+    if(amount===0)return {ok:true};
+    const swift = 'import CoreGraphics; let amount = Int32(' + amount + '); let event = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: amount, wheel2: 0, wheel3: 0); event?.post(tap: .cghidEventTap)';
+    await runTool('swift',['-e',swift],15000);
+  }else{await requireTool('xdotool');await runTool('xdotool',['click','--repeat',String(clicks),amount>0?'4':'5']);}
   return {ok:true};
 }
 async function platformKey(key){
