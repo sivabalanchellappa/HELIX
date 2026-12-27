@@ -1,0 +1,16 @@
+.mobius-floating-trigger{position:fixed;right:24px;bottom:26px;z-index:55;width:76px;height:76px;padding:0;border:1px solid rgba(255,204,126,.68);border-radius:50%;background:radial-gradient(circle,#f8bd62 0%,#23130f 62%,#050609 100%);box-shadow:0 0 24px rgba(255,174,76,.38),0 12px 34px rgba(0,0,0,.42);display:grid;place-items:center;overflow:visible;cursor:grab;touch-action:none;user-select:none;transition:box-shadow .2s ease,transform .2s ease}
+.mobius-floating-trigger:hover{transform:scale(1.06);box-shadow:0 0 36px rgba(255,184,91,.58),0 14px 40px rgba(0,0,0,.48)}
+.mobius-floating-trigger:active{cursor:grabbing}
+.mobius-floating-trigger:focus-visible{outline:3px solid #ffe0a8;outline-offset:5px}
+.mobius-floating-aura{position:absolute;inset:-9px;border:1px solid rgba(255,203,133,.5);border-radius:50%;box-shadow:0 0 20px rgba(255,172,79,.3);animation:mobius-floating-breathe 3.2s ease-in-out infinite;pointer-events:none}
+.mobius-floating-video,.mobius-floating-image{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;border-radius:50%;pointer-events:none}
+.mobius-floating-image{mix-blend-mode:screen;opacity:.94}
+.mobius-floating-mic{position:absolute;right:-3px;bottom:-3px;width:25px;height:25px;display:grid;place-items:center;border:2px solid #0b1017;border-radius:50%;background:#83d8d0;color:#071319;box-shadow:0 0 12px rgba(131,216,208,.4)}
+.mobius-floating-overlay{position:fixed;inset:0;z-index:80;overflow:auto;background:rgba(3,8,15,.94);backdrop-filter:blur(22px);padding:42px 16px 20px}
+.mobius-floating-overlay .mobius-cursor-view{min-height:calc(100vh - 65px);max-width:1000px;margin:0 auto}
+.mobius-floating-close{position:fixed;right:18px;top:14px;z-index:82;width:42px;height:42px;border:1px solid rgba(174,213,234,.3);border-radius:50%;background:rgba(14,27,42,.92);color:#e8f7ff;display:grid;place-items:center}
+.mobius-floating-close:hover{background:rgba(40,72,95,.95)}
+.mobius-floating-loading{min-height:70vh;display:grid;place-items:center;color:#d8eff9;font-size:13px}
+@keyframes mobius-floating-breathe{50%{transform:scale(1.13);opacity:.45}}
+@media(max-width:600px){.mobius-floating-trigger{width:68px;height:68px;right:17px;bottom:20px}.mobius-floating-overlay{padding:48px 8px 12px}}
+@media(prefers-reduced-motion:reduce){.mobius-floating-aura{animation:none}}

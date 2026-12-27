@@ -39,6 +39,26 @@ Mobius is the personal-assistant and engineering execution layer inside HELIX. I
 This change establishes the local execution foundation and desktop bridge. Full natural-language tool planning/execution still needs a structured AGENTX tool-call contract, task ledger, cancellation, streaming progress, quality-review loop and cross-platform native adapters. Browser/app automation and advanced desktop vision remain routed through the existing Freefall bridge and require its runtime to be connected.
 
 
+## Cross-platform Mobius support
+
+The floating cursor is a responsive HELIX web UI and is available wherever the HELIX web app runs. Native control is provided by the platform-specific HELIX companion, not by the browser page alone.
+
+| Platform | In-HELIX cursor and voice | Outside-HELIX control |
+| --- | --- | --- |
+| Android | Responsive web cursor plus the native HELIX voice assistant and wake-word service | Optional Android Accessibility Service supports explicit home/back/recents/notifications/quick-settings, scroll and basic tap/swipe commands after the user enables it in Android Accessibility settings. It is not arbitrary app scripting or unrestricted screen control. |
+| Windows | Floating cursor, voice and native desktop bridge | Native pointer, click, hold/release, scroll, keyboard and confirmed active-window close through Windows APIs. |
+| macOS | Floating cursor, voice and native desktop bridge | Native pointer/click/keyboard and confirmed close-active-window action using macOS system tools. Pointer hold/release and scrolling remain unsupported by the current macOS adapter. Requires `cliclick` and macOS Accessibility permission. |
+| Linux | Floating cursor, voice and native desktop bridge | Native pointer, click, hold/release, scroll, keyboard and confirmed active-window close using `xdotool`. Requires an X11 session and `xdotool`; Wayland support depends on desktop compositor permissions and is not guaranteed. |
+
+### Platform prerequisites and permission model
+
+- Windows uses the built-in PowerShell/User32 adapter.
+- macOS requires `cliclick` on PATH and the user to grant HELIX Accessibility permission in System Settings → Privacy & Security → Accessibility.
+- Linux requires `xdotool` on PATH and an X11-compatible desktop session.
+- Android outside-app gestures require the user to enable **Settings → Accessibility → Helix Mobius Control**. Android restricts arbitrary background touch injection and the service intentionally exposes only the explicit actions listed above.
+- The web floating cursor remains available on Android, Windows, macOS and Linux browsers. Arbitrary external desktop control requires the corresponding installed native HELIX app; browser-only sessions are limited to HELIX itself.
+- Native actions remain subject to the existing HELIX authentication, approval and operating-system permission boundaries. Unsupported platform actions return an error rather than reporting a false success.
+
 ## AGENTX and Quality Engineer verification
 
 Engineering-intent requests are detected with word-boundary matching and receive an AGENTX plan before Mobius generates an executable tool plan. The existing AGENTX remains the orchestration authority; Mobius does not create a second agent council.

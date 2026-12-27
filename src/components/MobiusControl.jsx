@@ -9,7 +9,7 @@ const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webki
 const MOBIUS_CORE_SRC = `${import.meta.env.BASE_URL}mobius-core.jpg`;
 const MOBIUS_VIDEO_SRC = `${import.meta.env.BASE_URL}mobius.mp4`;
 
-export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{}}){
+export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{},autoStart=false}){
  const [listening,setListening]=useState(false);
  const [speaking,setSpeaking]=useState(false);
  const [videoFailed,setVideoFailed]=useState(false);
@@ -198,6 +198,8 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    notify(error.message||'Could not start the microphone.');
   }
  },[notify,restart]);
+
+ useEffect(()=>{if(!autoStart)return;const timer=window.setTimeout(()=>start(),350);return()=>window.clearTimeout(timer)},[autoStart,start]);
 
  const finishPlan=summary=>{
   setPendingPlan(null);setReply(summary);processingRef.current=false;setStatus('READY');
