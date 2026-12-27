@@ -441,3 +441,8 @@ input,textarea,select{accent-color:var(--accent)}
 .agentx-area-panel>.agentx-primary{margin-top:18px}
 @media(max-width:1050px){.agentx-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.agentx-connect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.agentx-firm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.agentx-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.agentx-tools>button{min-height:72px}.agentx-connect-grid,.agentx-ops-grid{grid-template-columns:1fr}.agentx-firm-heading{align-items:flex-start;flex-direction:column}.agentx-firm-stats strong{font-size:22px}}
+
+
+/* Keep the Ask anything composer field visually clean, including temporary chats. */
+.composer-entry textarea{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
+.composer-entry textarea:focus,.composer-entry textarea:focus-visible{border:0!important;outline:0!important;box-shadow:none!important}
