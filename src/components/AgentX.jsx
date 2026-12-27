@@ -3,7 +3,7 @@ import { Activity, ArrowDown, ArrowRight, Bot, Check, CheckCircle2, Circle, Clip
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { deleteAgentTask, loadAgentTasks, saveAgentTask } from '../lib/agentxWorkspace';
-import { apiUrl } from '../lib/apiBase';
+import { apiUrl, API_BASE_URL } from '../lib/apiBase';
 
 const STAGES = [
   { id: 'research', agent: 'Researcher', title: 'Research & evidence', icon: FlaskConical, color: '#7dd3fc' },
@@ -16,14 +16,36 @@ const localKey = uid => 'hitler-ai-agentx-' + (uid || 'guest');
 
 async function callAgentX(path, payload, getAuthToken) {
   const token = await getAuthToken?.();
-  if (!token) throw new Error('Your sign-in session is unavailable. Sign in again and retry.');
-  const response = await fetch(apiUrl(path), {
+  if (!token) throw new Error('Your HELIX sign-in session is unavailable. Sign in again and retry.');
+  const options = {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    cache: 'no-store',
     body: JSON.stringify(payload)
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || 'AGENTX request failed (' + response.status + ').');
+  };
+  let response;
+  try {
+    response = await fetch(apiUrl(path), options);
+  } catch (primaryError) {
+    // If the configured API host is unreachable (for example, a stale Render
+    // base URL or a CORS rejection), retry the same authenticated request
+    // against the Vercel same-origin function route.
+    let configuredIsSameOrigin = false;
+    try { configuredIsSameOrigin = new URL(apiUrl(path), window.location.origin).origin === window.location.origin; } catch {}
+    if (configuredIsSameOrigin) {
+      throw new Error('AGENTX could not reach the HELIX API. Check your network connection and API availability, then retry.');
+    }
+    try {
+      response = await fetch(path, options);
+    } catch {
+      throw new Error('AGENTX cannot reach either the configured API server or the HELIX API route. Check the API base URL, CORS allowed origins, and server health.');
+    }
+  }
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; }
+  catch { throw new Error('AGENTX received an invalid API response (HTTP ' + response.status + '). Check the backend function logs.'); }
+  if (!response.ok) throw new Error(data.error || 'AGENTX request failed (HTTP ' + response.status + ').');
   return data;
 }
 
