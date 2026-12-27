@@ -9,7 +9,7 @@ const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webki
 const MOBIUS_CORE_SRC = `${import.meta.env.BASE_URL}mobius-core.jpg`;
 const MOBIUS_VIDEO_SRC = `${import.meta.env.BASE_URL}mobius.mp4`;
 
-export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{},autoStart=false}){
+export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{},autoStart=false,cursorOnly=false}){
  const [listening,setListening]=useState(false);
  const [speaking,setSpeaking]=useState(false);
  const [videoFailed,setVideoFailed]=useState(false);
@@ -224,6 +224,15 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   };
  },[stop]);
 
+ if(cursorOnly)return <div className="mobius-cursor-view mobius-cursor-only" aria-label="Mobius cursor">
+  <div className={`mobius-cursor-stage ${listening?'listening':''} ${speaking?'speaking':''} ${busy?'thinking':''}`}>
+   <button type="button" className="mobius-cursor-button" onClick={toggle} aria-label={listening?'Deactivate Mobius voice':'Activate Mobius voice'} aria-pressed={listening} disabled={busy}>
+    <span className="mobius-cursor-glow"/><span className="mobius-nebula-dust" aria-hidden="true"/><span className="mobius-cosmic-core" aria-hidden="true"/>
+    {!videoFailed?<video className="mobius-core-video" autoPlay muted loop playsInline preload="metadata" poster={MOBIUS_CORE_SRC} aria-hidden="true" onError={()=>setVideoFailed(true)}><source src={MOBIUS_VIDEO_SRC} type="video/mp4"/></video>:<img className="mobius-core-image" src={MOBIUS_CORE_SRC} alt="" onError={event=>{event.currentTarget.style.display='none'}}/>}
+   </button>
+  </div>
+  {pendingPlan&&<MobiusActionApproval plan={pendingPlan} originalPrompt={pendingPlan.originalPrompt} getAuthToken={getAuthToken} onComplete={finishPlan} onNextPlan={continuePlan} onCancel={cancelPlan}/>}
+ </div>;
  return <section className="mobius-cursor-view" aria-label="Mobius voice cursor">
   <div className="mobius-wordmark"><span>HELIX / AMBIENT INTELLIGENCE</span><h1>MOBIUS</h1></div>
   <div className={`mobius-cursor-stage ${listening?'listening':''} ${speaking?'speaking':''} ${busy?'thinking':''}`}>

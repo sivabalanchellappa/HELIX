@@ -77,3 +77,11 @@
   .mobius-core-video{display:none!important}
   .mobius-core-image{display:block!important}
 }
+
+/* Cursor-only Mobius mode: only the floating voice cursor remains visible. */
+.mobius-cursor-view.mobius-cursor-only{position:fixed;inset:0;z-index:70;width:100vw;height:100dvh;min-height:0;padding:0;margin:0;overflow:visible;pointer-events:none;background:transparent}
+.mobius-cursor-only .mobius-cursor-stage{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:auto;min-height:0;pointer-events:none}
+.mobius-cursor-only .mobius-cursor-stage:before,.mobius-cursor-only .mobius-orbit{display:none}
+.mobius-cursor-only .mobius-cursor-button{width:76px!important;height:76px!important;border-radius:50%!important;pointer-events:auto;overflow:hidden!important}
+.mobius-cursor-only .mobius-core-video,.mobius-cursor-only .mobius-core-image{object-fit:cover!important}
+@media(max-width:600px){.mobius-cursor-only .mobius-cursor-button{width:68px!important;height:68px!important}}
