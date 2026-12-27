@@ -1,6 +1,6 @@
 import React,{useRef,useState} from 'react';
 import {Play,ShieldCheck,Square,AlertTriangle} from 'lucide-react';
-import {apiUrl} from '../lib/apiBase';
+import {apiFetch} from '../lib/apiBase';
 import './MobiusActionApproval.css';
 
 const labels={
@@ -86,7 +86,7 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
      if(frame){
       try{
        const token=await getAuthToken?.();
-       const vision=await fetch(apiUrl('/api/vision'),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({imageBase64:frame.data,mimeType:frame.mimeType,prompt:originalPrompt||'Describe the visible screen and the next useful step.'})});
+       const vision=await apiFetch('/api/vision',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({imageBase64:frame.data,mimeType:frame.mimeType,prompt:originalPrompt||'Describe the visible screen and the next useful step.'})});
        const rawVision=await vision.text();const visionData=rawVision?JSON.parse(rawVision):{};
        if(vision.ok&&visionData.answer)result={screenAnalysis:visionData.answer};
        else result={screenAnalysis:visionData.error||'Screen observation received, but visual analysis failed.'};
@@ -108,7 +108,7 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
     try{
      const b=bridge();let engineStatus=null;try{engineStatus=await b?.mobiusEngineStatus?.()}catch{}
      let freefallAvailable=false;try{freefallAvailable=!!(await b?.freefallStatus?.())?.connected}catch{}
-     const nextResponse=await fetch(apiUrl('/api/mobius/plan'),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({prompt:originalPrompt,mode:'balanced',environment:{desktopAvailable:!!b?.available,workspaceAvailable:!!engineStatus?.workspace,freefallAvailable,platform:engineStatus?.platform||'web'},context})});
+     const nextResponse=await apiFetch('/api/mobius/plan',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({prompt:originalPrompt,mode:'balanced',environment:{desktopAvailable:!!b?.available,workspaceAvailable:!!engineStatus?.workspace,freefallAvailable,platform:engineStatus?.platform||'web'},context})});
      const nextRaw=await nextResponse.text();const nextPlan=nextRaw?JSON.parse(nextRaw):{};
      if(nextResponse.ok&&nextPlan.kind==='actions'&&Array.isArray(nextPlan.actions)&&nextPlan.actions.length){onNextPlan?.({...nextPlan,originalPrompt,context,step:(plan.step||0)+1,historyId:runId});return;}
      // Continue to the evidence-based Quality Engineer review even when the planner has no further actions.
@@ -117,7 +117,7 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
    let qualityReview=null;
    if(token&&priorResults.length){
     try{
-     const reviewResponse=await fetch(apiUrl('/api/mobius/plan'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({request:originalPrompt,actions:priorResults,mode:'review',reviewMode:'deep'})});
+     const reviewResponse=await apiFetch('/api/mobius/plan',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({request:originalPrompt,actions:priorResults,mode:'review',reviewMode:'deep'})});
      const reviewRaw=await reviewResponse.text();const reviewData=reviewRaw?JSON.parse(reviewRaw):{};
      if(reviewResponse.ok&&reviewData.review)qualityReview=reviewData.review;
     }catch{/* Never turn an unavailable review into a success claim. */}
@@ -126,7 +126,7 @@ export default function MobiusActionApproval({plan,originalPrompt,getAuthToken,o
    let summary=results.map(item=>labels[item.tool]+': '+summarizeResult(item.result)).join('\n');
    if(token&&results.length){
     try{
-     const response=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages:[],agent:'AgentX',mode:'balanced',prompt:'Report the actual outcomes of this Mobius execution. Do not claim anything beyond these tool results. If a step was cancelled or failed, say so. User request: '+String(originalPrompt||'').slice(0,1500)+'\nTool results:\n'+JSON.stringify(report).slice(0,12000)})});
+     const response=await apiFetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages:[],agent:'AgentX',mode:'balanced',prompt:'Report the actual outcomes of this Mobius execution. Do not claim anything beyond these tool results. If a step was cancelled or failed, say so. User request: '+String(originalPrompt||'').slice(0,1500)+'\nTool results:\n'+JSON.stringify(report).slice(0,12000)})});
      const raw=await response.text();const data=raw?JSON.parse(raw):{};if(response.ok&&data.answer)summary=data.answer;
     }catch{/* Keep the deterministic result summary if AI summarization is unavailable. */}
    }

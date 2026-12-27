@@ -378,3 +378,11 @@ input,textarea,select{accent-color:var(--accent)}
 .profile-avatar img,.profile-editor-avatar img{display:block;width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:50%;}
 .profile-workspace-embedded{width:100%;max-width:none;margin:18px 0 0;padding:0;}
 .profile-workspace-embedded .profile-editor{width:100%;max-width:560px;margin-top:12px;}
+
+
+/* Temporary conversations are visually distinct and remain local until expiry. */
+.temporary-chat-label{margin-left:10px;color:#a9e8df;font-size:9px;font-weight:700;letter-spacing:1.2px;white-space:nowrap}
+.composer-entry.temporary-mode{border:1px dashed rgba(137,230,223,.72);border-radius:15px;padding:10px 12px;margin-top:9px;background:rgba(89,190,181,.045);box-shadow:inset 0 0 0 1px rgba(137,230,223,.035)}
+.composer-entry.temporary-mode textarea{border:1px dashed rgba(137,230,223,.48)!important;border-radius:10px!important;padding:10px 12px!important;min-height:44px}
+.composer-entry.temporary-mode textarea:focus,.composer-entry.temporary-mode textarea:focus-visible{border-color:rgba(166,255,245,.86)!important;outline:0!important;box-shadow:0 0 0 2px rgba(137,230,223,.1)!important}
+@media(max-width:520px){.temporary-chat-label{font-size:8px;letter-spacing:.7px;margin-left:6px}}
