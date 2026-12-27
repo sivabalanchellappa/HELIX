@@ -55,7 +55,7 @@ function timeLabel(value) {
   catch { return 'Recent'; }
 }
 
-export default function AgentX({ user, getAuthToken, notify, onNavigate = () => {} }) {
+export default function AgentX({ user, getAuthToken, notify, onNavigate = () => {}, initialSection = 'studio', onSectionChange = () => {} }) {
   const [objective, setObjective] = useState('');
   const [mode, setMode] = useState('deep');
   const [tasks, setTasks] = useState([]);
@@ -64,7 +64,9 @@ export default function AgentX({ user, getAuthToken, notify, onNavigate = () => 
   const [running, setRunning] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [tab, setTab] = useState('plan');
-  const [workspaceSection, setWorkspaceSection] = useState('studio');
+  const [workspaceSection, setWorkspaceSection] = useState(initialSection);
+  useEffect(() => { setWorkspaceSection(initialSection); }, [initialSection]);
+  useEffect(() => { onSectionChange(workspaceSection); }, [workspaceSection, onSectionChange]);
   const [localError, setLocalError] = useState('');
   const [neuraleseStatus, setNeuraleseStatus] = useState(null);
   const pauseRequested = useRef(false);
