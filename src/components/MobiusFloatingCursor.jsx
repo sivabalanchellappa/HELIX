@@ -31,6 +31,7 @@ export default function MobiusFloatingCursor({getAuthToken,notify=()=>{},onNavig
  };
  const openPanel=()=>{if(!moved.current)setOpen(true);moved.current=false};
  const closePanel=()=>setOpen(false);
+ React.useEffect(()=>{if(!open)return;const onKeyDown=event=>{if(event.key==='Escape')closePanel()};window.addEventListener('keydown',onKeyDown);return()=>window.removeEventListener('keydown',onKeyDown)},[open]);
  return <>
   {!open&&<button type="button" className="mobius-floating-trigger" style={position?{left:position.left,top:position.top}:undefined} aria-label="Open Mobius voice cursor" title="Mobius — speak or give an automation command" onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={openPanel}>
    <span className="mobius-floating-aura"/><video className="mobius-floating-video" autoPlay muted loop playsInline preload="metadata" poster={CORE_IMAGE}><source src={CORE_VIDEO} type="video/mp4"/></video><img className="mobius-floating-image" src={CORE_IMAGE} alt="" draggable="false"/><span className="mobius-floating-mic"><Mic size={13}/></span>
