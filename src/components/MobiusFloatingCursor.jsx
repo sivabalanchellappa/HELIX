@@ -1,5 +1,5 @@
 import React,{Suspense,lazy,useRef,useState} from 'react';
-import {X,Mic} from 'lucide-react';
+import {X} from 'lucide-react';
 import './MobiusFloatingCursor.css';
 
 const MobiusControl=lazy(()=>import('./MobiusControl'));
@@ -34,7 +34,7 @@ export default function MobiusFloatingCursor({getAuthToken,notify=()=>{},onNavig
  React.useEffect(()=>{if(!open)return;const onKeyDown=event=>{if(event.key==='Escape')closePanel()};window.addEventListener('keydown',onKeyDown);return()=>window.removeEventListener('keydown',onKeyDown)},[open]);
  return <>
   {!open&&<button type="button" className="mobius-floating-trigger" style={position?{left:position.left,top:position.top}:undefined} aria-label="Open Mobius voice cursor" title="Mobius — speak or give an automation command" onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={openPanel}>
-   <span className="mobius-floating-aura"/><video className="mobius-floating-video" autoPlay muted loop playsInline preload="metadata" poster={CORE_IMAGE}><source src={CORE_VIDEO} type="video/mp4"/></video><img className="mobius-floating-image" src={CORE_IMAGE} alt="" draggable="false"/><span className="mobius-floating-mic"><Mic size={13}/></span>
+   <span className="mobius-floating-aura"/><video className="mobius-floating-video" autoPlay muted loop playsInline preload="metadata" poster={CORE_IMAGE}><source src={CORE_VIDEO} type="video/mp4"/></video><img className="mobius-floating-image" src={CORE_IMAGE} alt="" draggable="false"/>
   </button>}
   {open&&<div className="mobius-floating-overlay" role="dialog" aria-modal="true" aria-label="Mobius assistant">
    <button type="button" className="mobius-floating-close" onClick={closePanel} aria-label="Close Mobius"><X size={18}/></button>
