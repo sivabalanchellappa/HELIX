@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 
-import {apiUrl} from '../lib/apiBase';
+import {apiFetch} from '../lib/apiBase';
 import MobiusActionApproval from './MobiusActionApproval';
 import MobiusEngineeringPanel from './MobiusEngineeringPanel';
 import './MobiusCursor.css';
@@ -117,7 +117,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    if(desktop?.mobiusEngineStatus){try{engineStatus=await desktop.mobiusEngineStatus()}catch{}}
    let freefallAvailable=false;
    if(desktop?.freefallStatus&&/screen|computer|desktop|browser|freefall/i.test(text)){try{freefallAvailable=!!(await desktop.freefallStatus()).connected}catch{}}
-   const response=await fetch(apiUrl('/api/mobius/plan'),{
+   const response=await apiFetch('/api/mobius/plan',{
     method:'POST',
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
     body:JSON.stringify({mode:'balanced',prompt:text,environment:{
