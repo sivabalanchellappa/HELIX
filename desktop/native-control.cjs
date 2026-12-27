@@ -75,11 +75,13 @@ async function platformMove(x,y){
   return {ok:true,x:px,y:py};
 }
 async function platformClick(button='left',count=1){
+  if(!['left','right','middle'].includes(button))throw new Error('Unsupported mouse button');
   if(process.platform==='win32')return click(button,count);
   const n=Math.max(1,Math.min(2,Math.round(num(count,1,2))));
   if(process.platform==='darwin'){
+    if(button==='middle')throw new Error('Middle-click is not supported by the current macOS cliclick adapter.');
     await requireTool('cliclick');
-    const code=button==='right'?'rc':button==='middle'?'mc':'c';
+    const code=button==='right'?'rc':'c';
     for(let i=0;i<n;i++)await runTool('cliclick',[code+':']);
   }else{
     await requireTool('xdotool');
@@ -90,15 +92,22 @@ async function platformClick(button='left',count=1){
 }
 async function platformMouse(down){
   if(process.platform==='win32')return mouse(down);
-  if(process.platform==='darwin')throw new Error('Pointer hold/release is not available through the installed macOS adapter.');
+  if(process.platform==='darwin'){
+    await requireTool('cliclick');
+    await runTool('cliclick',[down?'dd:.':'du:.']);
+    return {ok:true};
+  }
   await requireTool('xdotool');await runTool('xdotool',[down?'mousedown':'mouseup','1']);return {ok:true};
 }
 async function platformScroll(delta){
   if(process.platform==='win32')return scroll(delta);
   const amount=Math.max(-1200,Math.min(1200,Math.round(num(delta,-1200,1200))));
   const clicks=Math.max(1,Math.min(12,Math.round(Math.abs(amount)/100)));
-  if(process.platform==='darwin')throw new Error('Scroll control is not available in the macOS adapter yet.');
-  else{await requireTool('xdotool');await runTool('xdotool',['click','--repeat',String(clicks),amount>0?'4':'5']);}
+  if(process.platform==='darwin'){
+    if(amount===0)return {ok:true};
+    const swift = 'import CoreGraphics; let amount = Int32(' + amount + '); let event = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: amount, wheel2: 0, wheel3: 0); event?.post(tap: .cghidEventTap)';
+    await runTool('swift',['-e',swift],15000);
+  }else{await requireTool('xdotool');await runTool('xdotool',['click','--repeat',String(clicks),amount>0?'4':'5']);}
   return {ok:true};
 }
 async function platformKey(key){
@@ -108,9 +117,12 @@ async function platformKey(key){
   const mapped=aliases[value]||value;
   if(process.platform==='darwin'){
     await requireTool('cliclick');
-    const keyNames={enter:'ENTER',escape:'ESC',esc:'ESC',tab:'TAB',space:'SPACE',backspace:'DELETE',delete:'FWDDELETE',up:'ARROWUP',down:'ARROWDOWN',left:'ARROWLEFT',right:'ARROWRIGHT'};
-    const name=keyNames[value]||value.toUpperCase();
-    await runTool('cliclick',['kp:'+name]);
+    const keyNames={enter:'return',return:'return',escape:'esc',esc:'esc',tab:'tab',space:'space',backspace:'delete',delete:'fwd-delete',up:'arrow-up',down:'arrow-down',left:'arrow-left',right:'arrow-right',pageup:'page-up',pagedown:'page-down'};
+    const name=keyNames[value]||value.toLowerCase();
+    if(/^[a-z0-9]$/.test(value))await runTool('cliclick',['t:'+value]);
+    else if(/^f(?:[1-9]|1[0-6])$/.test(value))await runTool('cliclick',['kp:'+name]);
+    else if(Object.values(keyNames).includes(name)||['home','end'].includes(name))await runTool('cliclick',['kp:'+name]);
+    else throw new Error('Key is not supported by the macOS adapter: '+value);
   }else{await requireTool('xdotool');await runTool('xdotool',['key',mapped]);}
   return {ok:true};
 }
