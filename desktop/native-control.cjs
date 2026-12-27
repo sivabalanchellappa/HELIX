@@ -79,8 +79,9 @@ async function platformClick(button='left',count=1){
   if(process.platform==='win32')return click(button,count);
   const n=Math.max(1,Math.min(2,Math.round(num(count,1,2))));
   if(process.platform==='darwin'){
+    if(button==='middle')throw new Error('Middle-click is not supported by the current macOS cliclick adapter.');
     await requireTool('cliclick');
-    const code=button==='right'?'rc':button==='middle'?'mc':'c';
+    const code=button==='right'?'rc':'c';
     for(let i=0;i<n;i++)await runTool('cliclick',[code+':']);
   }else{
     await requireTool('xdotool');
