@@ -3,7 +3,7 @@ import { Activity, ArrowDown, ArrowRight, Bot, Check, CheckCircle2, Circle, Clip
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { deleteAgentTask, loadAgentTasks, saveAgentTask } from '../lib/agentxWorkspace';
-import { apiUrl, API_BASE_URL } from '../lib/apiBase';
+import { apiUrl } from '../lib/apiBase';
 
 const STAGES = [
   { id: 'research', agent: 'Researcher', title: 'Research & evidence', icon: FlaskConical, color: '#7dd3fc' },
