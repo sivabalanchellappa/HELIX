@@ -116,9 +116,12 @@ async function platformKey(key){
   const mapped=aliases[value]||value;
   if(process.platform==='darwin'){
     await requireTool('cliclick');
-    const keyNames={enter:'ENTER',escape:'ESC',esc:'ESC',tab:'TAB',space:'SPACE',backspace:'DELETE',delete:'FWDDELETE',up:'ARROWUP',down:'ARROWDOWN',left:'ARROWLEFT',right:'ARROWRIGHT'};
-    const name=keyNames[value]||value.toUpperCase();
-    await runTool('cliclick',['kp:'+name]);
+    const keyNames={enter:'return',return:'return',escape:'esc',esc:'esc',tab:'tab',space:'space',backspace:'delete',delete:'fwd-delete',up:'arrow-up',down:'arrow-down',left:'arrow-left',right:'arrow-right',pageup:'page-up',pagedown:'page-down'};
+    const name=keyNames[value]||value.toLowerCase();
+    if(/^[a-z0-9]$/.test(value))await runTool('cliclick',['t:'+value]);
+    else if(/^f(?:[1-9]|1[0-6])$/.test(value))await runTool('cliclick',['kp:'+name]);
+    else if(Object.values(keyNames).includes(name)||['home','end'].includes(name))await runTool('cliclick',['kp:'+name]);
+    else throw new Error('Key is not supported by the macOS adapter: '+value);
   }else{await requireTool('xdotool');await runTool('xdotool',['key',mapped]);}
   return {ok:true};
 }
