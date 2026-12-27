@@ -80,9 +80,7 @@ export default function MobiusEngineeringPanel({notify=()=>{}}){
  };
 
  return <section className="mobius-engine-panel" aria-label="Mobius engineering workspace">
-  <div className="mobius-engine-heading"><div><span className="mobius-engine-kicker">MOBIUS / LOCAL ENGINEERING CORE</span><h2>Engineering workspace</h2><p>Files, terminal, project builds and application control.</p></div><button className="mobius-engine-icon" onClick={refresh} disabled={busy} aria-label="Refresh engine status"><RefreshCw size={16}/></button></div>
-  {!bridgeReady&&<div className="mobius-engine-notice">Open HELIX in the installed desktop application to enable local file, terminal and application tools. Voice chat remains available in supported browsers.</div>}
-  <div className="mobius-engine-toolbar"><div><b>Workspace</b><span>{status?.workspace||'No project selected'}</span></div><button onClick={chooseWorkspace} disabled={!bridgeReady||busy}><FolderOpen size={15}/> Select project</button></div>
+  <div className="mobius-engine-toolbar"><div><b>Workspace</b><span>{status?.workspace||'No project selected'}</span></div><div className="mobius-engine-toolbar-actions"><button className="mobius-engine-icon" onClick={refresh} disabled={busy} aria-label="Refresh engine status"><RefreshCw size={16}/></button><button onClick={chooseWorkspace} disabled={!bridgeReady||busy}><FolderOpen size={15}/> Select project</button></div></div>
   <div className="mobius-engine-grid">
    <section className="mobius-engine-card">
     <h3><FileText size={16}/> File engineer</h3>
