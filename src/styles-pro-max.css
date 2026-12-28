@@ -446,3 +446,8 @@ input,textarea,select{accent-color:var(--accent)}
 /* Keep the Ask anything composer field visually clean, including temporary chats. */
 .composer-entry textarea{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
 .composer-entry textarea:focus,.composer-entry textarea:focus-visible{border:0!important;outline:0!important;box-shadow:none!important}
+
+
+/* Home sky dashboard and explicit AGENTX loading/recovery states. */
+.home-sky-loading{min-height:176px;margin:0 0 28px;border:1px solid var(--edge);border-radius:22px;background:linear-gradient(110deg,rgba(20,61,72,.2),rgba(16,30,47,.35));animation:helix-sky-pulse 1.4s ease-in-out infinite alternate}
+.agentx-loading-screen{min-height:58vh;display:flex;align-items:center;justify-content:center;gap:22px;padding:32px}.agentx-loading-screen h1,.agentx-load-error h1{margin:7px 0;font-size:clamp(24px,4vw,36px)}.agentx-loading-screen p,.agentx-load-error p{color:var(--muted);font-size:13px}.agentx-loading-pulse{width:54px;height:54px;flex:none;border:2px solid var(--edge);border-top-color:var(--accent2);border-radius:50%;animation:helix-agentx-spin 1s linear infinite;box-shadow:0 0 26px rgba(105,207,205,.15)}.agentx-load-error{min-height:55vh;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:32px}.agentx-load-error .primary-btn{margin-top:12px}@keyframes helix-agentx-spin{to{transform:rotate(360deg)}}@keyframes helix-sky-pulse{to{opacity:.55}}
