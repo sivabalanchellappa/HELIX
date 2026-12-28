@@ -11,6 +11,28 @@ function moonDetails(date){
  const names=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];
  return {name:names[Math.round(phase*8)%8],illumination:Math.round(illumination*100),age:age.toFixed(1),phase};
 }
+function moonAltitude(date,latitude,longitude){
+ const jd=date.getTime()/86400000+2440587.5;
+ const d=jd-2451545;
+ const rad=Math.PI/180;
+ const L=(218.316+13.176396*d)*rad;
+ const M=(134.963+13.064993*d)*rad;
+ const F=(93.272+13.229350*d)*rad;
+ const lambda=L+6.289*rad*Math.sin(M);
+ const beta=5.128*rad*Math.sin(F);
+ const epsilon=(23.439-0.0000004*d)*rad;
+ const sinDec=Math.sin(beta)*Math.cos(epsilon)+Math.cos(beta)*Math.sin(epsilon)*Math.sin(lambda);
+ const dec=Math.asin(Math.max(-1,Math.min(1,sinDec)));
+ const y=Math.sin(lambda)*Math.cos(epsilon)-Math.tan(beta)*Math.sin(epsilon);
+ const x=Math.cos(lambda);
+ const ra=Math.atan2(y,x);
+ const T=d/36525;
+ const gst=(280.46061837+360.98564736629*d+0.000387933*T*T-T*T*T/38710000)*rad;
+ const hourAngle=gst+longitude*rad-ra;
+ const lat=latitude*rad;
+ const altitude=Math.asin(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(hourAngle));
+ return altitude/rad;
+}
 function greetingFor(hour){if(hour<12)return 'Good morning';if(hour<17)return 'Good afternoon';if(hour<21)return 'Good evening';return 'Good night'}
 function formatLocal(value){return new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value))}
 function localMoment(date){return new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',weekday:'long',day:'2-digit',month:'short',hour12:false}).format(date)}
@@ -44,10 +66,11 @@ export default function HomeSkyMatrix(){
  const focusColumn=Math.max(0,Math.min(11,Math.round((daylight?sunProgress:nightProgress)*11)));
  const focusIndex=(daylight?5:6)*12+focusColumn;
  const greeting=greetingFor(now.getHours());
- const moonVisible=daylight===false;
+ const moonAltitudeNow=coordinates?moonAltitude(now,coordinates.latitude,coordinates.longitude):null;
+ const moonVisible=moonAltitudeNow!==null?moonAltitudeNow>0.5:daylight===false;
  return <section className="home-sky-matrix" aria-label="Local sky and time dashboard">
   <div className={'sky-matrix-frame '+(daylight?'day-sky':moonVisible?'night-sky':'sky-loading')}>
-   <div className="sky-matrix-art" aria-label={daylight?'Sun visible in the local daytime sky':moonVisible?'Moon phase shown for local night-time':'Waiting for local sky data'}>
+   <div className="sky-matrix-art" aria-label={daylight?'Sun visible in the local daytime sky':moonVisible?'Moon currently above the local horizon':'The sun and moon are below the local horizon or location data is unavailable'}>
     {Array.from({length:144},(_,i)=><i key={i} className={'sky-dot'+(i===focusIndex?(daylight?' sun-dot':' moon-dot'):'')} />)}
     <div className="sky-matrix-orb" aria-hidden="true">{daylight?<Sun size={38} strokeWidth={1.6}/>:moonVisible?<Moon size={38} strokeWidth={1.6}/>:<span>•</span>}</div>
    </div>
