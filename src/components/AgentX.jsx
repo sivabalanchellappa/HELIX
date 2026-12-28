@@ -8,7 +8,7 @@ import { apiUrl } from '../lib/apiBase';
 const STAGES = [
   { id: 'research', agent: 'Researcher', title: 'Research & evidence', icon: FlaskConical, color: '#7dd3fc' },
   { id: 'analysis', agent: 'Analyst', title: 'Analysis & strategy', icon: Activity, color: '#c4b5fd' },
-  { id: 'development', agent: 'Developer', title: 'Solution design', icon: GitBranch, color: '#86efac' },
+  { id: 'development', agent: 'Developer', title: 'Implementation & code', icon: GitBranch, color: '#86efac' },
   { id: 'documentation', agent: 'Documentation', title: 'Final deliverable', icon: FileText, color: '#fda4af' }
 ];
 const EMPTY_STATUSES = { Planner: 'queued', Researcher: 'queued', Analyst: 'queued', Developer: 'queued', Documentation: 'queued', Supervisor: 'queued' };
