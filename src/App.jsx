@@ -15,12 +15,7 @@ const AGENTS=[['Ultron','Defensive security & systems strategy','#ff777d','U'],[
 const NAV=[['AI Council',BrainCircuit],['My AI Team',Users],['Projects',FolderKanban],['Library',Bookmark],['Plugins',Globe],['AGENTX',Workflow],['Mobius',AudioLines]];
 const quick=[['Deep code','Architecture, debugging & production code','Code2'],['Create a plan','Turn a goal into clear next steps','WandSparkles'],['Write something','Draft, refine or brainstorm','FileText']];
 const Icon={Code2,Globe,WandSparkles,FileText};
-class AgentXErrorBoundary extends React.Component {
- constructor(props){super(props);this.state={error:null}}
- static getDerivedStateFromError(error){return {error}}
- componentDidCatch(error,info){console.error('AGENTX workspace render failure',error,info)}
- render(){if(this.state.error)return <section className="page-content agentx-load-error" role="alert"><div className="section-kicker">AGENTX / RECOVERY</div><h1>AGENTX could not finish loading</h1><p>{this.state.error?.message||'The workspace encountered an unexpected error.'}</p><button type="button" className="primary-btn" onClick={()=>window.location.reload()}>Reload HELIX workspace</button></section>;return this.props.children}
-}
+class AgentXErrorBoundary extends React.Component { constructor(props){super(props);this.state={error:null}} static getDerivedStateFromError(error){return {error}} componentDidCatch(error,info){console.error('AGENTX workspace render failure',error,info)} render(){if(this.state.error)return <section className="page-content agentx-load-error" role="alert"><div className="section-kicker">AGENTX / RECOVERY</div><h1>AGENTX could not finish loading</h1><p>{this.state.error?.message||'The workspace encountered an unexpected error.'}</p><button type="button" className="primary-btn" onClick={()=>window.location.reload()}>Reload HELIX workspace</button></section>;return this.props.children} }
 function Orb({small=false}){return <div className={`orb ${small?'orb-small':''}`} aria-label="HELIX armillary sphere"><div className="orb-halo"/><div className="orb-ring r1"/><div className="orb-ring r2"/><div className="orb-ring r3"/><div className="orb-core"><img className={`orb-logo-image ${small?'small':''}`} src={HELIX_LOGO_SRC} loading="eager" decoding="async" alt="HELIX armillary sphere logo"/></div><i className="orb-spark s1"/><i className="orb-spark s2"/><i className="orb-spark s3"/></div>}
 function HandLogo(){return <img className="hand-logo helix-armillary-logo" src={HELIX_LOGO_SRC} loading="eager" decoding="async" alt="HELIX armillary sphere logo"/>}
 function Avatar({name='Head',size='md'}){let a=AGENTS.find(x=>x[0]===name)||['Head','Intelligence core','#f1a46a','H'];return <div className={`avatar ${size}`} style={{'--agent':a[2]}}>{a[3]}</div>}
