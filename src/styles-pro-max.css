@@ -162,8 +162,8 @@ input,textarea,select{accent-color:var(--accent)}
 .temporary-chat-btn:hover,.temporary-chat-btn.active{background:rgba(133,213,210,.13);border-color:rgba(133,213,210,.48);color:#e5fffc}
 .temporary-chat-btn svg{color:#8edbd5}
 .composer-entry{display:flex;align-items:center;gap:10px;min-height:56px;border-top:1px solid rgba(255,255,255,.075);margin-top:9px;padding-top:10px}
-.composer-entry textarea{flex:1;min-width:0;width:100%;min-height:42px;max-height:160px;margin:0;padding:10px 3px;resize:none;overflow-y:auto;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;color:#f2f8f8;font-size:14px;line-height:1.5}
-.composer-entry textarea:focus,.composer-entry textarea:focus-visible{border:0!important;outline:0!important;box-shadow:none!important}
+.composer-entry textarea{flex:1;min-width:0;width:100%;min-height:42px;max-height:160px;margin:0;padding:10px 12px;resize:none;overflow-y:auto;border:1px solid rgba(139,210,207,.38)!important;outline:0;box-shadow:inset 0 1px 4px rgba(0,0,0,.16)!important;background:rgba(3,15,22,.22)!important;border-radius:12px!important;color:#f2f8f8;font-size:14px;line-height:1.5;transition:border-color .2s,box-shadow .2s}
+.composer-entry textarea:focus,.composer-entry textarea:focus-visible{border-color:rgba(139,239,235,.82)!important;outline:2px solid rgba(139,239,235,.12)!important;outline-offset:1px;box-shadow:0 0 0 3px rgba(102,230,223,.08),inset 0 1px 4px rgba(0,0,0,.16)!important}
 .composer-entry textarea::placeholder{color:#858d98}
 .attach-btn{width:42px;height:42px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.075);color:#c6d4d3}
 .attach-btn:hover{background:rgba(133,213,210,.16);color:#eafffd}
@@ -380,9 +380,6 @@ input,textarea,select{accent-color:var(--accent)}
 .profile-workspace-embedded .profile-editor{width:100%;max-width:560px;margin-top:12px;}
 
 
-/* Temporary conversations are visually distinct and remain local until expiry. */
-.temporary-chat-label{margin-left:10px;color:#a9e8df;font-size:9px;font-weight:700;letter-spacing:1.2px;white-space:nowrap}
-@media(max-width:520px){.temporary-chat-label{font-size:8px;letter-spacing:.7px;margin-left:6px}}
 
 
 /* AGENTX business supervision workspace */

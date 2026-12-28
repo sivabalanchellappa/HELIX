@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, ArrowDown, ArrowRight, Bot, Check, CheckCircle2, Circle, ClipboardCheck, Clock3, FileText, FlaskConical, GitBranch, Loader2, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Trash2, Workflow, XCircle, Compass, Monitor, Shield, Layers3 } from 'lucide-react';
+import { Activity, ArrowDown, ArrowRight, Bot, Check, CheckCircle2, Circle, ClipboardCheck, Clock3, FileText, FlaskConical, GitBranch, Loader2, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Trash2, Workflow, X, XCircle, Compass, Monitor, Shield, Layers3 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { deleteAgentTask, loadAgentTasks, saveAgentTask } from '../lib/agentxWorkspace';
