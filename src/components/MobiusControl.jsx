@@ -9,7 +9,7 @@ const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webki
 const MOBIUS_CORE_SRC = `${import.meta.env.BASE_URL}mobius-core.jpg`;
 const MOBIUS_VIDEO_SRC = `${import.meta.env.BASE_URL}mobius.mp4`;
 
-export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{},autoStart=false,cursorOnly=false}){
+export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{},autoStart=false,cursorOnly=false,voiceProfile='male'}){
  const [listening,setListening]=useState(false);
  const [speaking,setSpeaking]=useState(false);
  const [videoFailed,setVideoFailed]=useState(false);
@@ -26,11 +26,10 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  const restartTimerRef=useRef(null);
  const submitRef=useRef(null);
  const [cursorPosition,setCursorPosition]=useState(()=>{try{return JSON.parse(localStorage.getItem('helix.mobius.cursor-position.v1')||'null')}catch{return null}});
- const cursorDragRef=useRef(null);
- const cursorMovedRef=useRef(false);
- const beginCursorDrag=event=>{if(event.button!==undefined&&event.button!==0)return;cursorMovedRef.current=false;cursorDragRef.current={x:event.clientX,y:event.clientY,left:cursorPosition?.left??Math.max(8,window.innerWidth-94),top:cursorPosition?.top??Math.max(70,window.innerHeight-104),next:cursorPosition};event.currentTarget.setPointerCapture?.(event.pointerId)};
- const moveCursorDrag=event=>{if(!cursorDragRef.current)return;const dx=event.clientX-cursorDragRef.current.x,dy=event.clientY-cursorDragRef.current.y;if(Math.abs(dx)+Math.abs(dy)>5)cursorMovedRef.current=true;if(!cursorMovedRef.current)return;const next={left:Math.max(8,Math.min(window.innerWidth-76,cursorDragRef.current.left+dx)),top:Math.max(70,Math.min(window.innerHeight-76,cursorDragRef.current.top+dy))};cursorDragRef.current.next=next;setCursorPosition(next)};
- const endCursorDrag=()=>{if(cursorDragRef.current&&cursorMovedRef.current&&cursorDragRef.current.next){try{localStorage.setItem('helix.mobius.cursor-position.v1',JSON.stringify(cursorDragRef.current.next))}catch{}}cursorDragRef.current=null};
+ const cursorDragRef=useRef(null),cursorStageRef=useRef(null),cursorFrameRef=useRef(null),cursorMovedRef=useRef(false);
+ const beginCursorDrag=event=>{if(event.button!==undefined&&event.button!==0)return;cursorMovedRef.current=false;cursorDragRef.current={x:event.clientX,y:event.clientY,left:cursorPosition?.left??Math.max(8,window.innerWidth-88),top:cursorPosition?.top??Math.max(70,window.innerHeight-100),dx:0,dy:0};cursorStageRef.current?.style.setProperty('--mobius-drag-transform','translate3d(0,0,0)');event.currentTarget.setPointerCapture?.(event.pointerId)};
+ const moveCursorDrag=event=>{const drag=cursorDragRef.current;if(!drag)return;const dx=event.clientX-drag.x,dy=event.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)cursorMovedRef.current=true;if(!cursorMovedRef.current)return;drag.dx=dx;drag.dy=dy;if(cursorFrameRef.current!==null)return;cursorFrameRef.current=requestAnimationFrame(()=>{cursorFrameRef.current=null;cursorStageRef.current?.style.setProperty('--mobius-drag-transform','translate3d('+drag.dx+'px,'+drag.dy+'px,0)')})};
+ const endCursorDrag=()=>{const drag=cursorDragRef.current;if(!drag)return;if(cursorFrameRef.current!==null){cancelAnimationFrame(cursorFrameRef.current);cursorFrameRef.current=null}if(cursorMovedRef.current){const next={left:Math.max(8,Math.min(window.innerWidth-78,drag.left+drag.dx)),top:Math.max(70,Math.min(window.innerHeight-78,drag.top+drag.dy))};setCursorPosition(next);try{localStorage.setItem('helix.mobius.cursor-position.v1',JSON.stringify(next))}catch{}}cursorStageRef.current?.style.setProperty('--mobius-drag-transform','translate3d(0,0,0)');cursorDragRef.current=null};
 
 
  const restart=useCallback(()=>{
@@ -58,15 +57,16 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   window.speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(text);
   utterance.lang='en-IN';
-  utterance.rate=1;
+  utterance.rate=1.1;
   utterance.pitch=1;
   const voices=window.speechSynthesis.getVoices();
-  utterance.voice=voices.find(v=>v.lang?.toLowerCase().startsWith('en')&&/male|daniel|david|guy|mark|alex|google.*male/i.test(v.name))||voices.find(v=>v.lang?.toLowerCase().startsWith('en'))||null;
+  const hints=voiceProfile==='female'?/female|samantha|zira|aria|jenny|susan|karen|google.*female/i:voiceProfile==='male'?/male|daniel|david|guy|mark|alex|google.*male/i:null;
+  utterance.voice=(hints?voices.find(v=>v.lang?.toLowerCase().startsWith('en')&&hints.test(v.name)):null)||voices.find(v=>v.lang?.toLowerCase().startsWith('en'))||null;
   utterance.onstart=()=>{setSpeaking(true);setStatus('SPEAKING')};
   utterance.onend=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY')};
   utterance.onerror=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY')};
   window.speechSynthesis.speak(utterance);
- },[restart]);
+ },[restart,voiceProfile]);
 
  const submit=useCallback(async(raw,fromVoice=true)=>{
   const text=String(raw||'').trim();
@@ -127,7 +127,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    const response=await apiFetch('/api/mobius/plan',{
     method:'POST',
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-    body:JSON.stringify({mode:'balanced',prompt:text,environment:{
+    body:JSON.stringify({mode:'fast',prompt:text,environment:{
      desktopAvailable:!!desktop?.available,
      workspaceAvailable:!!engineStatus?.workspace,
      freefallAvailable,
@@ -232,7 +232,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  },[stop]);
 
  if(cursorOnly)return <div className="mobius-cursor-view mobius-cursor-only" aria-label="Mobius cursor">
-  <div className={`mobius-cursor-stage ${listening?'listening':''} ${speaking?'speaking':''} ${busy?'thinking':''}`} style={cursorPosition?{left:cursorPosition.left,top:cursorPosition.top,right:"auto",bottom:"auto"}:undefined}>
+  <div ref={cursorStageRef} className={`mobius-cursor-stage ${listening?'listening':''} ${speaking?'speaking':''} ${busy?'thinking':''}`} style={{left:cursorPosition?.left??"calc(100vw - 94px)",top:cursorPosition?.top??"calc(100dvh - 104px)",right:"auto",bottom:"auto",transform:"var(--mobius-drag-transform, translate3d(0,0,0))"}}>
    <button type="button" className="mobius-cursor-button" onPointerDown={beginCursorDrag} onPointerMove={moveCursorDrag} onPointerUp={endCursorDrag} onPointerCancel={endCursorDrag} onClick={event=>{if(cursorMovedRef.current){event.preventDefault();cursorMovedRef.current=false;return}toggle()}} aria-label={listening?'Mobius listening. Tap to stop listening':busy?'Mobius is processing your request':speaking?'Mobius is replying':'Activate Mobius voice'} title={listening?'Listening':busy?'Automating your request':speaking?'Replying':'Tap to activate Mobius'} data-state={busy?'automation':speaking?'replying':listening?'listening':'ready'} aria-pressed={listening} disabled={busy}>
     <span className="mobius-cursor-glow"/><span className="mobius-nebula-dust" aria-hidden="true"/><span className="mobius-cosmic-core" aria-hidden="true"/>
     {!videoFailed?<video className="mobius-core-video" autoPlay muted loop playsInline preload="metadata" poster={MOBIUS_CORE_SRC} aria-hidden="true" onError={()=>setVideoFailed(true)}><source src={MOBIUS_VIDEO_SRC} type="video/mp4"/></video>:<img className="mobius-core-image" src={MOBIUS_CORE_SRC} alt="" onError={event=>{event.currentTarget.style.display='none'}}/>}
