@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, ArrowDown, ArrowRight, Bot, Check, CheckCircle2, Circle, ClipboardCheck, Clock3, FileText, FlaskConical, GitBranch, Loader2, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Trash2, Workflow, X, XCircle, Compass, Monitor, Shield, Layers3 } from 'lucide-react';
+import { Activity, ArrowDown, ArrowRight, Bot, Code2, Check, CheckCircle2, Circle, ClipboardCheck, Clock3, FileText, FlaskConical, GitBranch, Loader2, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Trash2, Workflow, X, XCircle, Compass, Monitor, Shield, Layers3 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { deleteAgentTask, loadAgentTasks, saveAgentTask } from '../lib/agentxWorkspace';
@@ -8,7 +8,7 @@ import { apiUrl } from '../lib/apiBase';
 const STAGES = [
   { id: 'research', agent: 'Researcher', title: 'Research & evidence', icon: FlaskConical, color: '#7dd3fc' },
   { id: 'analysis', agent: 'Analyst', title: 'Analysis & strategy', icon: Activity, color: '#c4b5fd' },
-  { id: 'development', agent: 'Developer', title: 'Solution design', icon: GitBranch, color: '#86efac' },
+  { id: 'development', agent: 'Developer', title: 'Implementation & code', icon: GitBranch, color: '#86efac' },
   { id: 'documentation', agent: 'Documentation', title: 'Final deliverable', icon: FileText, color: '#fda4af' }
 ];
 const EMPTY_STATUSES = { Planner: 'queued', Researcher: 'queued', Analyst: 'queued', Developer: 'queued', Documentation: 'queued', Supervisor: 'queued' };
@@ -57,7 +57,7 @@ function timeLabel(value) {
 
 export default function AgentX({ user, getAuthToken, notify, onNavigate = () => {}, initialSection = 'studio', onSectionChange = () => {} }) {
   const [objective, setObjective] = useState('');
-  const [mode, setMode] = useState('deep');
+  const [mode, setMode] = useState('fast');
   const [tasks, setTasks] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [creating, setCreating] = useState(false);
@@ -319,17 +319,12 @@ export default function AgentX({ user, getAuthToken, notify, onNavigate = () => 
   return <section className="agentx-shell">
     <div className="agentx-hero">
       <div className="agentx-hero-copy">
-        <div className="agentx-eyebrow"><span className="agentx-pulse" /> HELIX / AUTONOMOUS WORKFLOWS</div>
+        <div className="agentx-eyebrow"><span className="agentx-pulse" /> AGENTX WORKSPACE</div>
         <h1>AGENT<span>X</span></h1>
         <p>Collaborative planning. Specialist execution. Supervisor-verified delivery.</p>
-        <div className="agentx-hero-meta"><span><Workflow size={14}/> MULTI-AGENT ORCHESTRATION</span><span><ShieldCheck size={14}/> HUMAN-SUPERVISED</span><span><Activity size={14}/> STATEFUL TASKS</span></div>
-        <div className="agentx-hero-meta" aria-live="polite">
-          <span><Sparkles size={14}/> NEURALESE LANGUAGE: {neuraleseStatus?.language?.compilerAvailable ? 'COMPILER AVAILABLE' : 'SOURCE INTEGRATED / CLI OPTIONAL'}</span>
-          <span><Activity size={14}/> VECTOR RELAY: {neuraleseStatus?.communication?.adapterConfigured ? 'ADAPTER CONFIGURED' : 'ADAPTER REQUIRED'}</span>
-        </div>
+
       </div>
       <div className="agentx-orbit" aria-hidden="true"><div className="agentx-orbit-ring one"/><div className="agentx-orbit-ring two"/><div className="agentx-orbit-core"><Bot size={36}/></div><i/><b/><em/></div>
-      <div className="agentx-hero-index">EXECUTION ENGINE <strong>01 / 06</strong></div>
     </div>
 
     <nav className="agentx-tools" aria-label="AGENTX work areas">
@@ -350,7 +345,18 @@ export default function AgentX({ user, getAuthToken, notify, onNavigate = () => 
       <div className="agentx-firm-heading"><div><span className="agentx-kicker">OPERATIONS CONTROL</span><h3>Daily business workflow</h3></div></div>
       <div className="agentx-ops-grid">{[['Daily briefing','Revenue, traffic, engagement, customer demand and priority changes.'],['Issues & maintenance','Website errors, broken links, service incidents and assigned fixes.'],['Promotion & development','Campaign calendar, content approvals, product launches and growth tasks.'],['Customer support','Unified enquiries, response ownership, escalations and follow-up.'],['Orders & delivery','Order exceptions, dispatch progress, delivery delays and returns.'],['Automation jobs','Scheduled reports, alerts and approved repeatable workflows.']].map(([name,desc])=><article className="agentx-ops-card" key={name}><Activity size={17}/><b>{name}</b><p>{desc}</p><small>Available after relevant sources are connected</small></article>)}</div>
       <p className="agentx-firm-note">No channel is being monitored yet. Connect each official account through an authorized integration; AGENTX will then be able to show supported data, alerts and approval-gated actions. It will not claim live status from disconnected accounts.</p>
-    </section> : workspaceSection === 'discover' ? <section className="agentx-area-panel"><span className="agentx-kicker">DISCOVER</span><h2>Find capabilities for your work</h2><p>Explore connected apps, reusable workflows and specialist skills for your business and engineering tasks.</p><div className="agentx-ops-grid">{[['Integrations','Connect GitHub, design tools, cloud services and business channels.'],['Workflow library','Start from repeatable research, development and reporting processes.'],['Specialist agents','Coordinate planning, research, analysis, development and quality review.']].map(([name,desc])=><article className="agentx-ops-card" key={name}><Compass size={17}/><b>{name}</b><p>{desc}</p><button className="agentx-secondary" onClick={()=>onNavigate(name==='Integrations'?'Plugins':'Work Studio')}>Explore <ArrowRight size={13}/></button></article>)}</div></section> : workspaceSection === 'desktop' ? <section className="agentx-area-panel"><span className="agentx-kicker">REMOTE DESKTOP</span><h2>Authorized computer workspace</h2><p>Connect a supported HELIX desktop session to inspect and operate the computer with explicit user approval.</p><div className="agentx-security-note"><ShieldCheck size={17}/><span>Device access is permission-gated<br/><b>No computer is connected by this screen alone</b></span></div><button className="agentx-primary" onClick={()=>onNavigate('Remote Desktop')}>Open remote desktop controls <ArrowRight size={14}/></button></section> : workspaceSection === 'shield' ? <section className="agentx-area-panel"><span className="agentx-kicker">GLOBAL SHIELD</span><h2>Security oversight</h2><p>Review account connections, access permissions, service health, security alerts and defensive maintenance.</p><div className="agentx-ops-grid">{[['Access & permissions','Review connected accounts and device grants.'],['Threat & anomaly review','Triage suspicious activity from connected security sources.'],['Defensive maintenance','Track updates, backups and configuration checks.']].map(([name,desc])=><article className="agentx-ops-card" key={name}><ShieldCheck size={17}/><b>{name}</b><p>{desc}</p></article>)}</div><p className="agentx-firm-note">Security status remains unverified until relevant sources are connected and checked.</p></section> : <>
+    </section> : workspaceSection === 'discover' ? <section className="agentx-area-panel"><span className="agentx-kicker">DISCOVER</span><h2>Find capabilities for your work</h2><p>Explore connected apps, reusable workflows and specialist skills for your business and engineering tasks.</p><div className="agentx-ops-grid">{[['Integrations','Connect GitHub, design tools, cloud services and business channels.'],['Workflow library','Start from repeatable research, development and reporting processes.'],['Specialist agents','Coordinate planning, research, analysis, development and quality review.']].map(([name,desc])=><article className="agentx-ops-card" key={name}><Compass size={17}/><b>{name}</b><p>{desc}</p><button className="agentx-secondary" onClick={()=>onNavigate(name==='Integrations'?'Plugins':'Work Studio')}>Explore <ArrowRight size={13}/></button></article>)}</div></section> : workspaceSection === 'desktop' ? <section className="agentx-area-panel"><span className="agentx-kicker">REMOTE DESKTOP</span><h2>Authorized computer workspace</h2><p>Connect a supported HELIX desktop session to inspect and operate the computer with explicit user approval.</p><div className="agentx-security-note"><ShieldCheck size={17}/><span>Device access is permission-gated<br/><b>No computer is connected by this screen alone</b></span></div><button className="agentx-primary" onClick={()=>onNavigate('Remote Desktop')}>Open remote desktop controls <ArrowRight size={14}/></button></section> : workspaceSection === 'shield' ? <section className="agentx-area-panel"><span className="agentx-kicker">GLOBAL SHIELD</span><h2>Security oversight</h2><p>Review account connections, access permissions, service health, security alerts and defensive maintenance.</p><div className="agentx-ops-grid">{[['Access & permissions','Review connected accounts and device grants.'],['Threat & anomaly review','Triage suspicious activity from connected security sources.'],['Defensive maintenance','Track updates, backups and configuration checks.']].map(([name,desc])=><article className="agentx-ops-card" key={name}><ShieldCheck size={17}/><b>{name}</b><p>{desc}</p></article>)}</div><p className="agentx-firm-note">Security status remains unverified until relevant sources are connected and checked.</p></section> : workspaceSection === 'engineering' ? <section className="agentx-engineering">
+      <div className="agentx-intro-row"><div><span className="agentx-kicker">AGENTX / CODEX-STYLE ENGINEERING</span><h2>Engineering Studio</h2><p>Plan software features, architecture, debugging, migrations, tests and technical documentation with the Developer agent and the full AGENTX team.</p></div><div className="agentx-engineering-actions"><div className="agentx-security-note"><Code2 size={17}/><span>Developer workflow<br/><b>Plan → Build → Test → Review</b></span></div><button type="button" className="agentx-secondary" onClick={()=>setWorkspaceSection('studio')}>Back to Work Studio</button></div></div>
+      <div className="agentx-engineering-grid">
+       <article className="agentx-engineering-card"><Code2 size={20}/><b>Software development</b><p>Feature implementation, API design, frontend and backend engineering, refactoring and code review.</p></article>
+       <article className="agentx-engineering-card"><GitBranch size={20}/><b>Debug & migration</b><p>Trace errors, explain root causes, modernize codebases and plan safe migrations.</p></article>
+       <article className="agentx-engineering-card"><FlaskConical size={20}/><b>Quality engineering</b><p>Test strategy, unit and integration tests, automation plans and release verification.</p></article>
+       <article className="agentx-engineering-card"><ShieldCheck size={20}/><b>Secure engineering</b><p>Threat modelling, dependency review and defensive coding practices.</p></article>
+      </div>
+      <div className="agentx-engineering-languages"><span className="agentx-kicker">BROAD LANGUAGE & STACK COVERAGE</span><div>{['JavaScript','TypeScript','Python','Java','C','C++','C#','Go','Rust','PHP','Ruby','Swift','Kotlin','Dart','SQL','HTML','CSS','Bash','PowerShell','R','MATLAB','Scala','Elixir','Haskell'].map(language=><span key={language}>{language}</span>)}</div><small>Coverage depends on the selected model, repository context and connected tools. Every generated change should be tested in its target environment.</small></div>
+      <div className="agentx-create glass-surface"><label htmlFor="agentx-engineering-objective">ENGINEERING TASK</label><textarea id="agentx-engineering-objective" rows="4" maxLength="4000" value={objective} onChange={event=>setObjective(event.target.value)} placeholder="Describe the application, programming language, bug, feature, architecture or engineering task…"/><div className="agentx-create-footer"><div className="agentx-mode"><span>REASONING DEPTH</span><select aria-label="Engineering reasoning depth" value={mode} onChange={event=>setMode(event.target.value)}><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="deep">Deep analysis</option></select><small>{objective.length}/4000</small></div><button className="agentx-primary" disabled={!objective.trim()||isBusy} onClick={()=>{setWorkspaceSection('studio');createPlan()}}><Code2 size={16}/> Plan engineering work <ArrowRight size={15}/></button></div></div>
+    </section> : <>
+    <div className="agentx-engineering-launch"><div><span className="agentx-kicker">CODEX-STYLE DEVELOPMENT</span><h3>Engineering Studio</h3><p>Developer-focused coding, debugging, architecture, migrations and test planning across supported languages.</p></div><button type="button" className="agentx-primary" onClick={()=>setWorkspaceSection('engineering')}><Code2 size={16}/> Open Engineering Studio <ArrowRight size={15}/></button></div>
     <div className="agentx-intro-row">
       <div><span className="agentx-kicker">NEW MISSION</span><h2>What should the team accomplish?</h2><p>Describe the outcome. AGENTX will draft a plan for your approval before any specialist work begins.</p></div>
       <div className="agentx-security-note"><ShieldCheck size={17}/><span>Approval gate enabled<br/><b>No external actions run automatically</b></span></div>
@@ -412,6 +418,5 @@ export default function AgentX({ user, getAuthToken, notify, onNavigate = () => 
       </div>
     </div>
     </>}
-    <div className="agentx-disclaimer"><ShieldCheck size={15}/><span>Human-supervised execution: AGENTX generates plans and content only. It does not browse live websites, run generated code, access your desktop, deploy services, send messages, spend money or modify external systems. Verify important claims and review every deliverable.</span></div>
   </section>;
 }
