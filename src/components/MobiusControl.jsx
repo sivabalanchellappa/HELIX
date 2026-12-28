@@ -72,6 +72,17 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   const text=String(raw||'').trim();
   if(!text||busyRef.current)return;
   const q=text.toLowerCase();
+  const websiteMatch=q.match(/^(?:open|go to|launch) (youtube|youtube music)$/i);
+  if(websiteMatch){
+   const target=websiteMatch[1].toLowerCase()==='youtube music'?'https://music.youtube.com/':'https://www.youtube.com/';
+   try{
+    window.location.assign(target);
+    const answer='Opening '+(websiteMatch[1].toLowerCase()==='youtube music'?'YouTube Music':'YouTube')+'.';
+    setReply(answer);
+    if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+   }catch(error){setReply('Could not open YouTube: '+(error.message||'navigation was blocked.'));setStatus('ERROR')}
+   return;
+  }
   if(/^(stop listening|stop mobius|stop)$/i.test(q)){
    stop();setReply('Listening has stopped. Tap the cursor whenever you are ready.');processingRef.current=false;return;
   }
