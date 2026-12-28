@@ -55,7 +55,7 @@ function timeLabel(value) {
   catch { return 'Recent'; }
 }
 
-export default function AgentX({ user, getAuthToken, notify, onNavigate = () => {} }) {
+export default function AgentX({ user, getAuthToken, notify, onNavigate = () => {}, initialSection = 'studio', onSectionChange = () => {} }) {
   const [objective, setObjective] = useState('');
   const [mode, setMode] = useState('deep');
   const [tasks, setTasks] = useState([]);
@@ -64,7 +64,9 @@ export default function AgentX({ user, getAuthToken, notify, onNavigate = () => 
   const [running, setRunning] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [tab, setTab] = useState('plan');
-  const [workspaceSection, setWorkspaceSection] = useState('studio');
+  const [workspaceSection, setWorkspaceSection] = useState(initialSection);
+  useEffect(() => { setWorkspaceSection(initialSection); }, [initialSection]);
+  useEffect(() => { onSectionChange(workspaceSection); }, [workspaceSection, onSectionChange]);
   const [localError, setLocalError] = useState('');
   const [neuraleseStatus, setNeuraleseStatus] = useState(null);
   const pauseRequested = useRef(false);
@@ -343,6 +345,8 @@ export default function AgentX({ user, getAuthToken, notify, onNavigate = () => 
       <div className="agentx-firm-stats"><article><small>CONNECTED CHANNELS</small><strong>0 / 8</strong><span>Awaiting account connections</span></article><article><small>OPEN BUSINESS ISSUES</small><strong>—</strong><span>Live data not connected</span></article><article><small>ORDERS & DELIVERY</small><strong>—</strong><span>Commerce integration required</span></article><article><small>DAILY OPERATIONS</small><strong>Not synced</strong><span>Connect sources to build reports</span></article></div>
       <div className="agentx-firm-heading"><div><span className="agentx-kicker">CONNECTED BUSINESS ECOSYSTEM</span><h3>Channels and accounts</h3></div><button className="agentx-secondary" onClick={()=>onNavigate('Plugins')}>Manage integrations <ArrowRight size={14}/></button></div>
       <div className="agentx-connect-grid">{[['Website','Site health, uptime, SEO, forms and maintenance'],['Instagram','Content, engagement, comments and campaign insights'],['Facebook','Pages, messages, ads and audience activity'],['WhatsApp','Customer conversations and support queues'],['X / Twitter','Mentions, replies, brand sentiment and updates'],['YouTube','Channel analytics, comments and publishing'],['Orders & payments','Order status, payment exceptions and refunds'],['Delivery & fulfilment','Dispatch, tracking, delays and delivery issues']].map(([name,desc])=><article className="agentx-connect-card" key={name}><div><b>{name}</b><span className="agentx-disconnected">NOT CONNECTED</span></div><p>{desc}</p><button onClick={()=>onNavigate('Plugins')}>Connect source <ArrowRight size={13}/></button></article>)}</div>
+      <div className="agentx-firm-heading"><div><span className="agentx-kicker">AUTOMATION CONTROL ROOM</span><h3>Recent jobs and work</h3></div><button className="agentx-secondary" onClick={()=>setWorkspaceSection('studio')}>Open Work Studio <ArrowRight size={14}/></button></div>
+      <div className="agentx-ops-grid">{tasks.slice(0,6).map(task=><article className="agentx-ops-card" key={task.id}><Workflow size={17}/><b>{task.title}</b><p>{task.objective}</p><small>{String(task.status || 'queued').replaceAll('_',' ')} · {timeLabel(task.updatedAt)}</small><button className="agentx-secondary" onClick={()=>{setActiveId(task.id);setWorkspaceSection('studio');setTab(task.status==='completed'||task.status==='review_required'?'results':'plan')}}>Open job <ArrowRight size={13}/></button></article>)}{tasks.length===0&&<article className="agentx-ops-card"><Workflow size={17}/><b>No automation jobs yet</b><p>Create a supervised task in Work Studio. Its plan, agent activity and deliverables will appear here.</p><button className="agentx-secondary" onClick={()=>setWorkspaceSection('studio')}>Create first job <ArrowRight size={13}/></button></article>}</div>
       <div className="agentx-firm-heading"><div><span className="agentx-kicker">OPERATIONS CONTROL</span><h3>Daily business workflow</h3></div></div>
       <div className="agentx-ops-grid">{[['Daily briefing','Revenue, traffic, engagement, customer demand and priority changes.'],['Issues & maintenance','Website errors, broken links, service incidents and assigned fixes.'],['Promotion & development','Campaign calendar, content approvals, product launches and growth tasks.'],['Customer support','Unified enquiries, response ownership, escalations and follow-up.'],['Orders & delivery','Order exceptions, dispatch progress, delivery delays and returns.'],['Automation jobs','Scheduled reports, alerts and approved repeatable workflows.']].map(([name,desc])=><article className="agentx-ops-card" key={name}><Activity size={17}/><b>{name}</b><p>{desc}</p><small>Available after relevant sources are connected</small></article>)}</div>
       <p className="agentx-firm-note">No channel is being monitored yet. Connect each official account through an authorized integration; AGENTX will then be able to show supported data, alerts and approval-gated actions. It will not claim live status from disconnected accounts.</p>
