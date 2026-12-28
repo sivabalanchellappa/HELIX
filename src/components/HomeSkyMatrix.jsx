@@ -36,7 +36,7 @@ export default function HomeSkyMatrix(){
  const daylight=sun?now>=sun.sunrise&&now<sun.sunset:null;
  const greeting=greetingFor(now.getHours());
  return <section className="home-sky-matrix" aria-label="Local sky and time dashboard">
-  <div className="sky-matrix-art" aria-hidden="true">{Array.from({length:49},(_,i)=>{const row=Math.floor(i/7),col=i%7;const distance=Math.abs(row-3)+Math.abs(col-3);return <i key={i} style={{opacity:Math.max(.12,1-distance*.13),transform:'scale('+(distance<3?1:.72)+')'}}/ >})}</div>
+  <div className="sky-matrix-art" aria-hidden="true">{Array.from({length:49},(_,i)=>{const row=Math.floor(i/7),col=i%7;const distance=Math.abs(row-3)+Math.abs(col-3);return <i key={i} style={{opacity:Math.max(.12,1-distance*.13),transform:'scale('+(distance<3?1:.72)+')'}} />})}</div>
   <div className="sky-status-grid">
    <article className="sky-status-card"><span className="sky-status-icon sun-icon">☀</span><div><small>SUNRISE</small><b>{sun?formatLocal(sun.sunrise):'—'}</b><em>{sun?(daylight?'Daylight now':'Sunrise passed'):sunError||'Checking local sky…'}</em></div></article>
    <article className="sky-status-card"><span className="sky-status-icon sunset-icon">◒</span><div><small>SUNSET</small><b>{sun?formatLocal(sun.sunset):'—'}</b><em>{sun?(daylight?'Sunset ahead':'Night-time'):sunError||'Checking local sky…'}</em></div></article>
