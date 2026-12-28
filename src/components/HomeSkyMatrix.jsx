@@ -73,7 +73,7 @@ export default function HomeSkyMatrix(){
   <div className={'sky-matrix-frame '+(daylight?'day-sky':moonVisible?'night-sky':'sky-loading')}>
    <div className="sky-matrix-art" aria-label={daylight?'Sun visible in the local daytime sky':moonVisible?'Moon currently above the local horizon':'The sun and moon are below the local horizon or location data is unavailable'}>
     {Array.from({length:144},(_,i)=><i key={i} className={'sky-dot'+(i===focusIndex&&focusKind?' '+focusKind+'-dot':'')} />)}
-    <div className="sky-matrix-orb" aria-hidden="true">{daylight?<Sun size={38} strokeWidth={1.6}/>:moonVisible?<Moon size={38} strokeWidth={1.6}/>:<span>•</span>}</div>
+    <div className="sky-matrix-orb" aria-hidden="true" style={{left:((focusColumn+.5)/12*100)+'%',top:((daylight?5.5:moonVisible?6.5:5.5)/12*100)+'%'}}>{daylight?<Sun size={30} strokeWidth={1.8}/>:moonVisible?<Moon size={30} strokeWidth={1.8}/>:<span>•</span>}</div>
    </div>
   </div>
   <div className="sky-status-grid">
