@@ -226,7 +226,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
 
  if(cursorOnly)return <div className="mobius-cursor-view mobius-cursor-only" aria-label="Mobius cursor">
   <div className={`mobius-cursor-stage ${listening?'listening':''} ${speaking?'speaking':''} ${busy?'thinking':''}`}>
-   <button type="button" className="mobius-cursor-button" onClick={toggle} aria-label={listening?'Deactivate Mobius voice':'Activate Mobius voice'} aria-pressed={listening} disabled={busy}>
+   <button type="button" className="mobius-cursor-button" onClick={toggle} aria-label={listening?'Mobius listening. Tap to stop listening':busy?'Mobius is processing your request':speaking?'Mobius is replying':'Activate Mobius voice'} title={listening?'Listening':busy?'Automating your request':speaking?'Replying':'Tap to activate Mobius'} data-state={busy?'automation':speaking?'replying':listening?'listening':'ready'} aria-pressed={listening} disabled={busy}>
     <span className="mobius-cursor-glow"/><span className="mobius-nebula-dust" aria-hidden="true"/><span className="mobius-cosmic-core" aria-hidden="true"/>
     {!videoFailed?<video className="mobius-core-video" autoPlay muted loop playsInline preload="metadata" poster={MOBIUS_CORE_SRC} aria-hidden="true" onError={()=>setVideoFailed(true)}><source src={MOBIUS_VIDEO_SRC} type="video/mp4"/></video>:<img className="mobius-core-image" src={MOBIUS_CORE_SRC} alt="" onError={event=>{event.currentTarget.style.display='none'}}/>}
    </button>
