@@ -57,7 +57,7 @@ function timeLabel(value) {
 
 export default function AgentX({ user, getAuthToken, notify, onNavigate = () => {}, initialSection = 'studio', onSectionChange = () => {} }) {
   const [objective, setObjective] = useState('');
-  const [mode, setMode] = useState('deep');
+  const [mode, setMode] = useState('fast');
   const [tasks, setTasks] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [creating, setCreating] = useState(false);
