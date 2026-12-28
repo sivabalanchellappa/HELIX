@@ -231,6 +231,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
     {!videoFailed?<video className="mobius-core-video" autoPlay muted loop playsInline preload="metadata" poster={MOBIUS_CORE_SRC} aria-hidden="true" onError={()=>setVideoFailed(true)}><source src={MOBIUS_VIDEO_SRC} type="video/mp4"/></video>:<img className="mobius-core-image" src={MOBIUS_CORE_SRC} alt="" onError={event=>{event.currentTarget.style.display='none'}}/>}
    </button>
   </div>
+  {pendingPlan&&<MobiusActionApproval plan={pendingPlan} originalPrompt={pendingPlan.originalPrompt} getAuthToken={getAuthToken} onComplete={finishPlan} onNextPlan={continuePlan} onCancel={cancelPlan}/>}
  </div>;
  return <section className="mobius-cursor-view" aria-label="Mobius voice cursor">
   <div className="mobius-wordmark"><span>HELIX / AMBIENT INTELLIGENCE</span><h1>MOBIUS</h1></div>
