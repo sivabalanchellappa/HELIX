@@ -64,11 +64,11 @@ export default function HomeSkyMatrix(){
  const sunProgress=sun&&daylight?Math.max(0,Math.min(1,(now-sun.sunrise)/(sun.sunset-sun.sunrise))):0;
  const nightProgress=sun&&!daylight?(now>=sun.sunset?(now-sun.sunset)/(24*3600000-(sun.sunset-sun.sunrise)):(now.getTime()+24*3600000-sun.sunset.getTime())/(24*3600000-(sun.sunset-sun.sunrise))):0;
  const focusColumn=Math.max(0,Math.min(11,Math.round((daylight?sunProgress:nightProgress)*11)));
- const focusKind=daylight?'sun':moonVisible?'moon':null;
- const focusIndex=(daylight?5:6)*12+focusColumn;
  const greeting=greetingFor(now.getHours());
  const moonAltitudeNow=coordinates?moonAltitude(now,coordinates.latitude,coordinates.longitude):null;
  const moonVisible=moonAltitudeNow!==null?moonAltitudeNow>0.5:daylight===false;
+ const focusKind=daylight?'sun':moonVisible?'moon':null;
+ const focusIndex=(daylight?5:6)*12+focusColumn;
  return <section className="home-sky-matrix" aria-label="Local sky and time dashboard">
   <div className={'sky-matrix-frame '+(daylight?'day-sky':moonVisible?'night-sky':'sky-loading')}>
    <div className="sky-matrix-art" aria-label={daylight?'Sun visible in the local daytime sky':moonVisible?'Moon currently above the local horizon':'The sun and moon are below the local horizon or location data is unavailable'}>
