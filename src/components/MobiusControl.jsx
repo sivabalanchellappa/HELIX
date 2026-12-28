@@ -35,7 +35,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
  const restart=useCallback(()=>{
   if(!listeningRef.current||processingRef.current||!recognitionRef.current)return;
   clearTimeout(restartTimerRef.current);
-  restartTimerRef.current=window.setTimeout(()=>{try{recognitionRef.current?.start()}catch{}},500);
+  restartTimerRef.current=window.setTimeout(()=>{try{recognitionRef.current?.start()}catch{}},260);
  },[]);
 
  const stop=useCallback(()=>{
