@@ -95,6 +95,8 @@ import com.tcprivatelimited.hitlerai.ui.theme.LogoViolet
 import com.tcprivatelimited.hitlerai.ui.theme.SerifGreetingFontFamily
 import com.tcprivatelimited.hitlerai.ui.theme.WorkspaceBackgroundCanvas
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 private val AuthOutlineBorder = Color(0xFF3A4360)
 private val AuthMutedText = Color(0xFFC5C9D6)
@@ -136,6 +138,11 @@ fun AuthScreen(
     var isCheckingSession by remember { mutableStateOf(true) }
     var isGoogleLoading by remember { mutableStateOf(false) }
     var isPhoneLoading by remember { mutableStateOf(false) }
+    var isEmailLoading by remember { mutableStateOf(false) }
+    var showEmailPasswordDialog by remember { mutableStateOf(false) }
+    var isEmailSignUp by remember { mutableStateOf(false) }
+    var passwordInput by remember { mutableStateOf("") }
+    var emailDialogError by remember { mutableStateOf<String?>(null) }
 
     var authMode by remember { mutableStateOf(AuthInputMode.EMAIL) }
     var emailInput by remember { mutableStateOf("") }
@@ -155,7 +162,7 @@ fun AuthScreen(
     var infoMessage by remember { mutableStateOf<String?>(null) }
     var legalDialogTopic by remember { mutableStateOf<String?>(null) }
 
-    val anyBusy = isCheckingSession || isGoogleLoading || isPhoneLoading
+    val anyBusy = isCheckingSession || isGoogleLoading || isPhoneLoading || isEmailLoading
 
     BackHandler(enabled = verificationId != null || authMode == AuthInputMode.PHONE) {
         if (verificationId != null) {
@@ -233,7 +240,14 @@ fun AuthScreen(
                 errorMessage = "Please enter a valid email address."
                 return
             }
-            launchGoogleAuth(emailHint = trimmed.takeIf { it.isNotEmpty() })
+            if (trimmed.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(trimmed).matches()) {
+                errorMessage = "Enter a valid email address."
+                return
+            }
+            passwordInput = ""
+            emailDialogError = null
+            isEmailSignUp = false
+            showEmailPasswordDialog = true
         } else {
             val formatted = formatE164PhoneNumber(selectedCountry.dialCode, mobileNumber)
             if (formatted == null) {
@@ -937,6 +951,127 @@ fun AuthScreen(
             }
         }
     }
+    }
+
+    if (showEmailPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!isEmailLoading) {
+                    showEmailPasswordDialog = false
+                    passwordInput = ""
+                    emailDialogError = null
+                }
+            },
+            containerColor = preset.surfaceColor,
+            titleContentColor = Color.White,
+            textContentColor = AuthMutedText,
+            title = {
+                Text(if (isEmailSignUp) "Create your HELIX account" else "Sign in to HELIX")
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(emailInput.trim(), color = AuthMutedText)
+                    OutlinedTextField(
+                        value = passwordInput,
+                        onValueChange = {
+                            passwordInput = it
+                            emailDialogError = null
+                        },
+                        label = { Text("Password") },
+                        singleLine = true,
+                        enabled = !isEmailLoading,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        modifier = Modifier.fillMaxWidth().testTag("auth_password_input")
+                    )
+                    if (emailDialogError != null) {
+                        Text(emailDialogError.orEmpty(), color = Color(0xFFFF8A80))
+                    }
+                    TextButton(
+                        onClick = { isEmailSignUp = !isEmailSignUp; emailDialogError = null },
+                        enabled = !isEmailLoading
+                    ) {
+                        Text(
+                            if (isEmailSignUp) "Already have an account? Sign in"
+                            else "New to HELIX? Create account",
+                            color = Color.White
+                        )
+                    }
+                    if (!isEmailSignUp) {
+                        TextButton(
+                            onClick = {
+                                val address = emailInput.trim()
+                                if (address.isNotBlank()) {
+                                    isEmailLoading = true
+                                    scope.launch {
+                                        try {
+                                            Firebase.auth.sendPasswordResetEmail(address).await()
+                                            emailDialogError = "Password reset email sent. Check your inbox."
+                                        } catch (e: Exception) {
+                                            emailDialogError = e.localizedMessage ?: "Could not send password reset email."
+                                        } finally {
+                                            isEmailLoading = false
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !isEmailLoading
+                        ) {
+                            Text("Forgot password?", color = AuthMutedText)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isEmailLoading && passwordInput.length >= 6,
+                    onClick = {
+                        isEmailLoading = true
+                        emailDialogError = null
+                        scope.launch {
+                            try {
+                                if (isEmailSignUp) {
+                                    Firebase.auth.createUserWithEmailAndPassword(emailInput.trim(), passwordInput).await()
+                                } else {
+                                    Firebase.auth.signInWithEmailAndPassword(emailInput.trim(), passwordInput).await()
+                                }
+                                showEmailPasswordDialog = false
+                                passwordInput = ""
+                                onAuthSuccess()
+                            } catch (e: Exception) {
+                                emailDialogError = when {
+                                    e.message.orEmpty().contains("OPERATION_NOT_ALLOWED", ignoreCase = true) ||
+                                        e.message.orEmpty().contains("PASSWORD_LOGIN_DISABLED", ignoreCase = true) ->
+                                        "Email/password sign-in is not enabled for this Firebase project yet."
+                                    else -> e.localizedMessage ?: "Email sign-in failed. Please try again."
+                                }
+                            } finally {
+                                isEmailLoading = false
+                            }
+                        }
+                    }
+                ) {
+                    if (isEmailLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(if (isEmailSignUp) "Create account" else "Sign in")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showEmailPasswordDialog = false
+                        passwordInput = ""
+                        emailDialogError = null
+                    },
+                    enabled = !isEmailLoading
+                ) { Text("Cancel", color = AuthMutedText) }
+            }
+        )
     }
 
     if (legalDialogTopic != null) {
