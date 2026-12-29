@@ -1,3 +1,4 @@
+
 name: Helix Android build
 
 on:
@@ -32,6 +33,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.3.1"
+
+      # Add this step
+      - name: Get Android signing fingerprints
+        run: gradle -p android-source signingReport
+
       - name: Build Android debug APK
         run: gradle -p android-source assembleDebug
       - uses: actions/upload-artifact@v4
