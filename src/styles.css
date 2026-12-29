@@ -464,3 +464,23 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985);filter:bright
 .orb-logo-image.small{width:100%;height:100%}
 .orb-small .orb-core{width:25px;height:25px}
 .orb-small .orb-logo-image{filter:none}
+
+/* HELIX December UI refinement: aqua header, borderless composer shell,
+   and reference-matched temporary-chat dashed input state. */
+:root{--accent:#74d8d4;--accent2:#f1d47c;--glow:rgba(116,216,212,.18)}
+.topbar{min-height:66px;border-bottom:1px solid rgba(116,216,212,.18)}
+.topbar-title{display:inline-flex;align-items:center;min-height:32px;margin-left:10px;color:#c6e8e8;font-size:11px;font-weight:700;letter-spacing:1.6px}
+.composer{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+.composer-entry{display:flex;align-items:center;gap:12px;min-height:76px;padding:10px 13px;border:1px solid rgba(116,216,212,.24);border-radius:28px;background:rgba(8,25,30,.76);box-shadow:0 8px 28px rgba(0,0,0,.16);transition:border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.composer-entry textarea{flex:1;min-width:0;min-height:44px;max-height:160px;resize:none;padding:10px 4px}
+.composer-entry .attach-btn,.composer-entry .mic-btn{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(126,151,153,.15);color:#d8eeee}
+.composer-entry .send-btn{width:48px;height:48px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#e8eeee;color:#142326;box-shadow:none}
+.composer-entry .send-btn:disabled{opacity:.5}
+.temporary-chat-composer .composer-entry{border:2px dashed rgba(150,160,164,.42);background:rgba(34,35,37,.76);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.temporary-chat-composer .composer-entry:focus-within{border-color:rgba(174,231,229,.72);box-shadow:0 0 0 2px rgba(116,216,212,.1)}
+.temporary-chat-composer .composer-entry textarea::placeholder{color:#a5a8aa}
+.voice-profile-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:15px}
+.voice-profile-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid rgba(116,216,212,.16);border-radius:12px;background:rgba(116,216,212,.035)}
+.voice-profile-row span{display:grid;gap:3px}.voice-profile-row b{font-size:12px}.voice-profile-row small{font-size:9px;color:var(--muted)}
+.voice-profile-row select{min-width:106px;padding:7px 9px;border:1px solid rgba(116,216,212,.24);border-radius:8px;background:#0c2227;color:#e4f5f4}
+@media(max-width:620px){.topbar-title{font-size:9px;letter-spacing:1px}.composer-entry{min-height:66px;gap:8px;padding:8px 10px}.composer-entry .attach-btn,.composer-entry .mic-btn{width:38px;height:38px}.composer-entry .send-btn{width:42px;height:42px}.voice-profile-list{grid-template-columns:1fr}}
