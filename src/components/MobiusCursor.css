@@ -85,3 +85,9 @@
 .mobius-cursor-only .mobius-cursor-button{width:76px!important;height:76px!important;border-radius:50%!important;pointer-events:auto;overflow:hidden!important}
 .mobius-cursor-only .mobius-core-video,.mobius-cursor-only .mobius-core-image{object-fit:cover!important}
 @media(max-width:600px){.mobius-cursor-only .mobius-cursor-button{width:68px!important;height:68px!important}}
+
+/* Visible Mobius cursor activity panel, positioned beside the draggable cursor. */
+.mobius-cursor-only .mobius-cursor-activity{position:fixed;right:max(104px,calc(env(safe-area-inset-right) + 88px));bottom:max(22px,calc(env(safe-area-inset-bottom) + 20px));width:min(340px,calc(100vw - 120px));max-height:36vh;overflow:auto;pointer-events:auto;padding:11px 13px;border:1px solid rgba(116,216,212,.28);border-radius:14px;background:rgba(5,22,29,.92);backdrop-filter:blur(18px);box-shadow:0 12px 36px rgba(0,0,0,.28);color:#dff4f3}
+.mobius-cursor-activity-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:8px;letter-spacing:1.3px;color:#9bc9c9}.mobius-cursor-activity-head b{font-size:8px;color:#f1d47c}
+.mobius-cursor-activity p{margin:8px 0 0;font-size:10px;line-height:1.5;overflow-wrap:anywhere;color:#e0eeee}.mobius-cursor-activity p small{display:block;margin-bottom:2px;color:#80b8b9;font-size:7px;letter-spacing:1px}
+@media(max-width:600px){.mobius-cursor-only .mobius-cursor-activity{right:max(84px,calc(env(safe-area-inset-right) + 76px));bottom:max(18px,calc(env(safe-area-inset-bottom) + 16px));width:min(270px,calc(100vw - 100px));padding:9px 10px}.mobius-cursor-activity p{font-size:9px}}
