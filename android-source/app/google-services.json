@@ -7,20 +7,12 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:365675848704:android:993dd59546ffa3128ea4e5",
+        "mobilesdk_app_id": "1:365675848704:android:9189d3be999029b08ea4e5",
         "android_client_info": {
-          "package_name": "com.tcprivatelimited.hitlerai"
+          "package_name": "Helix.com"
         }
       },
       "oauth_client": [
-        {
-          "client_id": "365675848704-4fd9slt2bbqp6d3qhml7itrs87m292ki.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.tcprivatelimited.hitlerai",
-            "certificate_hash": "91239ec59b17c460df70f5ec86d5f4c89ef20dfb"
-          }
-        },
         {
           "client_id": "365675848704-0ms6fi6g5k1pv319q9ap47cf43imt5dp.apps.googleusercontent.com",
           "client_type": 3
