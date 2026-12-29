@@ -66,3 +66,10 @@ Engineering-intent requests are detected with word-boundary matching and receive
 After approved operations finish, the authenticated `/api/mobius/plan` with `mode: review` endpoint invokes the dedicated Quality Engineer. It audits only the recorded tool results. A code change is not marked verified unless an actual test, build, lint, or type-check command has a successful exit code. Failed or cancelled operations force a `needs_attention` decision even if the model's proposed review says otherwise.
 
 The review endpoint is available through both the Vercel serverless API and the Express backend. Its requests require Firebase authentication and are size-limited.
+
+
+## Mobius browser extension
+
+The initial Chrome/Edge Manifest V3 bridge lives in `extensions/mobius/`. Load it unpacked from Chrome or Edge extensions in Developer mode, then grant optional site access individually from the extension popup on each target site. The bridge is connected to the HELIX production origin and local Vite development origins. Browser actions supported in this release are opening HTTP(S) links in a new tab, moving the visible cursor, scrolling, clicking visible labelled buttons/links, and typing into a focused field without submitting it.
+
+The extension does not access or transmit cookies, passwords or full page contents. It inspects visible control labels to find a requested click target and reads/updates only the currently focused input when the user asks it to type; that field content is not sent to HELIX or an external service. It blocks high-impact button labels and never submits forms. Every site requires a separate user-granted optional host permission. Chrome/Edge are the first supported extension targets; Firefox and Safari require separate browser-specific packages. Native desktop and Android control remain provided by the existing platform bridges and cannot be replaced by a browser extension.

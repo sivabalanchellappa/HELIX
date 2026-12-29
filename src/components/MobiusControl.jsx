@@ -9,6 +9,23 @@ const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webki
 const MOBIUS_CORE_SRC = `${import.meta.env.BASE_URL}mobius-core.jpg`;
 const MOBIUS_VIDEO_SRC = `${import.meta.env.BASE_URL}mobius.mp4`;
 
+function sendMobiusBrowserCommand(command,timeoutMs=1800){
+ return new Promise(resolve=>{
+  if(typeof window==='undefined'||typeof window.postMessage!=='function'){resolve({ok:false,error:'Browser extension bridge is unavailable in this environment.'});return}
+  const requestId='mobius-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+  let settled=false;
+  const finish=result=>{if(settled)return;settled=true;window.clearTimeout(timer);window.removeEventListener('message',onMessage);resolve(result||{ok:false,error:'Mobius extension returned no result.'})};
+  const onMessage=event=>{
+   if(event.source!==window||event.origin!==window.location.origin)return;
+   const data=event.data;
+   if(data?.source==='helix-mobius-extension'&&data.type==='RESULT'&&data.requestId===requestId)finish(data.result);
+  };
+  const timer=window.setTimeout(()=>finish({ok:false,error:'Mobius browser extension did not respond. Install and enable the HELIX Mobius extension, then reload this tab.'}),timeoutMs);
+  window.addEventListener('message',onMessage);
+  window.postMessage({source:'helix-mobius-page',type:'COMMAND',requestId,command},window.location.origin);
+ });
+}
+
 export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{},autoStart=false,cursorOnly=false,voiceProfile='male'}){
  const [listening,setListening]=useState(false);
  const [speaking,setSpeaking]=useState(false);
@@ -72,24 +89,32 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   const text=String(raw||'').trim();
   if(!text||busyRef.current)return;
   const q=text.toLowerCase();
-  const websiteMatch=q.match(/^(?:open|go to|launch) (youtube|youtube music)$/i);
+  const websiteMatch=q.match(/^(?:open|go to|launch) (youtube|youtube music|whatsapp|instagram)$/i);
   if(websiteMatch){
-   const target=websiteMatch[1].toLowerCase()==='youtube music'?'https://music.youtube.com/':'https://www.youtube.com/';
+   const name=websiteMatch[1].toLowerCase();
+   const target=name==='youtube music'?'https://music.youtube.com/':name==='youtube'?'https://www.youtube.com/':name==='whatsapp'?'https://web.whatsapp.com/':'https://www.instagram.com/';
+   setBusy(true);busyRef.current=true;setStatus('EXECUTING');
    try{
-    window.location.assign(target);
-    const answer='Opening '+(websiteMatch[1].toLowerCase()==='youtube music'?'YouTube Music':'YouTube')+'.';
-    setReply(answer);
-    if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
-   }catch(error){setReply('Could not open YouTube: '+(error.message||'navigation was blocked.'));setStatus('ERROR')}
+    const result=await sendMobiusBrowserCommand({type:'open-url',url:target});
+    if(!result.ok)throw new Error(result.error||'Could not open the requested website.');
+    const answer='Opening '+(name==='youtube music'?'YouTube Music':name[0].toUpperCase()+name.slice(1))+' in a new tab. Enable Mobius for that site from the extension menu to control it.';
+    setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+   }catch(error){const message=error.message||'Could not open that website.';setReply(message);setStatus('ERROR');processingRef.current=false;if(fromVoice)speak(message)}
+   finally{busyRef.current=false;setBusy(false)}
    return;
   }
   if(/^(stop listening|stop mobius|stop)$/i.test(q)){
    stop();setReply('Listening has stopped. Tap the cursor whenever you are ready.');processingRef.current=false;return;
   }
   const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
-  const webDestinations=[['youtube','https://www.youtube.com/'],['whatsapp','https://web.whatsapp.com/'],['instagram','https://www.instagram.com/']];
-  const webDestination=webDestinations.find(([name])=>q===`open ${name}`||q===`go to ${name}`||q===`launch ${name}`);
-  if(webDestination){try{window.location.assign(webDestination[1]);return}catch(error){setReply(error.message||'Could not open that website.');setStatus('ERROR');processingRef.current=false;return}}
+  const browserCommand=(()=>{const scroll=q.match(/^(?:browser )?scroll (up|down)$/);if(scroll)return {type:'scroll',direction:scroll[1]};const point=q.match(/^(?:browser )?(?:move|put) (?:the )?(?:cursor|pointer) to (center|top left|top right|bottom left|bottom right)$/);if(point){const positions={'center':[.5,.5],'top left':[.05,.05],'top right':[.95,.05],'bottom left':[.05,.95],'bottom right':[.95,.95]};return {type:'move',x:positions[point[1]][0],y:positions[point[1]][1]}}const click=q.match(/^(?:browser )?click (?:the )?(?:button|link) (?:named |labelled |labeled )?(.+)$/)||q.match(/^browser click (.+)$/);if(click)return {type:'click-text',text:click[1].trim()};const type=q.match(/^(?:browser )?type (.+)$/);if(type)return {type:'type-text',text:type[1]};return null})();
+  if(browserCommand&&!desktop?.available){
+   setBusy(true);busyRef.current=true;setStatus('EXECUTING');
+   try{const result=await sendMobiusBrowserCommand(browserCommand);if(!result.ok)throw new Error(result.error||'Browser action failed.');const answer=result.message||'Browser action completed.';setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}}
+   catch(error){const message=error.message||'Browser action failed.';setReply(message);setStatus('ERROR');processingRef.current=false;if(fromVoice)speak(message)}
+   finally{busyRef.current=false;setBusy(false)}
+   return;
+  }
   let desktopAction=null;
   let desktopAnswer='';
   if(q==='click'||q==='left click'){desktopAction=()=>desktop?.click?.('left',1);desktopAnswer='Clicked once.'}

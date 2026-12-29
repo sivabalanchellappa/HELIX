@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Mobius Cursor for HELIX",
+  "version": "1.0.0",
+  "description": "Permission-gated browser cursor and task bridge for the HELIX Mobius assistant.",
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "scripting",
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "action": {
+    "default_title": "Mobius — enable on this site",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://helix-ai.vercel.app/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
