@@ -71,6 +71,11 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    stop();setReply('Listening has stopped. Tap the cursor whenever you are ready.');processingRef.current=false;return;
   }
   const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
+  const webDestinations=[['youtube','https://www.youtube.com/'],['whatsapp','https://web.whatsapp.com/'],['instagram','https://www.instagram.com/']];
+  const webDestination=webDestinations.find(([name])=>q===`open ${name}`||q===`go to ${name}`||q===`launch ${name}`);
+  if(webDestination){
+   try{window.location.assign(webDestination[1]);return}catch(error){setReply(error.message||'Could not open that website.');setStatus('ERROR');processingRef.current=false;return}
+  }
   let desktopAction=null;
   let desktopAnswer='';
   if(q==='click'||q==='left click'){desktopAction=()=>desktop?.click?.('left',1);desktopAnswer='Clicked once.'}
@@ -232,6 +237,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
     <span className="mobius-cursor-glow"/><span className="mobius-nebula-dust" aria-hidden="true"/><span className="mobius-cosmic-core" aria-hidden="true"/>
     {!videoFailed?<video className="mobius-core-video" autoPlay muted loop playsInline preload="metadata" poster={MOBIUS_CORE_SRC} aria-hidden="true" onError={()=>setVideoFailed(true)}><source src={MOBIUS_VIDEO_SRC} type="video/mp4"/></video>:<img className="mobius-core-image" src={MOBIUS_CORE_SRC} alt="" onError={event=>{event.currentTarget.style.display='none'}}/>}
    </button>
+   {(busy||reply||transcript)&&<div className="mobius-cursor-activity" role="status" aria-live="polite"><div className="mobius-cursor-activity-head"><span>LIVE AUTOMATION</span><b>{status}</b></div>{transcript&&<p><small>COMMAND</small>{transcript}</p>}{reply&&<p><small>RESULT / NEXT STEP</small>{reply}</p>}</div>}
   </div>
   {pendingPlan&&<MobiusActionApproval plan={pendingPlan} originalPrompt={pendingPlan.originalPrompt} getAuthToken={getAuthToken} onComplete={finishPlan} onNextPlan={continuePlan} onCancel={cancelPlan}/>}
  </div>;
