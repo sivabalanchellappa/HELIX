@@ -160,7 +160,7 @@ test.describe('authenticated workspace', () => {
         await expect(navigationTarget).toBeVisible({ timeout: 10000 });
       }
       await navigationTarget.click();
-      if (module === 'Mobius') await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
+      if (module === 'Mobius') await expect(page.locator('.mobius-cursor-only .mobius-cursor-button')).toBeVisible();
       else await expect(page.getByRole('heading', { name: module, exact: true })).toBeVisible();
       if (testInfo.project.name === 'mobile-chromium') await expect(page.locator('.sidebar')).not.toHaveClass(/open/);
     }
@@ -225,7 +225,7 @@ test.describe('authenticated workspace', () => {
     const response = await planResponse;
     expect(response.status()).toBe(200);
     await expect(page.getByRole('heading', { name: 'Proposed execution strategy' })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByText('Automated AGENTX plan')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Automated AGENTX plan', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Approve plan & execute/ })).toBeVisible();
 
     // The plan must remain available after navigation/reload; this also guards
@@ -285,7 +285,7 @@ test.describe('authenticated workspace', () => {
       await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
       await page.getByLabel('TASK OBJECTIVE').fill('Validate the AGENTX mobile planner');
       await page.getByRole('button', { name: /Generate execution plan/ }).click();
-      await expect(page.getByText('Mobile AGENTX plan')).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole('heading', { name: 'Mobile AGENTX plan', exact: true })).toBeVisible({ timeout: 20000 });
       await page.getByRole('button', { name: 'Open navigation' }).click();
       await page.getByRole('button', { name: 'My AI Team', exact: true }).click();
       await page.route('**/api/chat', route => route.fulfill({
@@ -408,11 +408,11 @@ test.describe('authenticated workspace', () => {
     } else {
       await page.getByRole('button', { name: 'Mobius', exact: true }).click();
     }
-    await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toBeVisible();
+    await expect(page.locator('.mobius-cursor-only .mobius-cursor-button')).toBeVisible();
     const referenceVideo = page.locator('.mobius-core-video');
     await expect(referenceVideo).toBeVisible();
     await expect.poll(() => referenceVideo.evaluate(video => video.currentSrc.endsWith('/mobius.mp4') && video.readyState >= 1), { timeout: 20000 }).toBe(true);
-    await expect(page.getByRole('button', { name: 'Start Mobius listening' })).toBeVisible();
+    await expect(page.locator('.mobius-cursor-only .mobius-cursor-button')).toBeVisible();
     await expect(page.getByLabel('COMMAND')).toHaveCount(0);
     await expect(page.getByText('Connected desktop automation')).toHaveCount(0);
     await expect(page.getByText('Mute voice')).toHaveCount(0);
@@ -453,7 +453,6 @@ test.describe('authenticated workspace', () => {
     } else {
       await page.getByRole('button', { name: 'Mobius', exact: true }).click();
     }
-    await page.getByRole('button', { name: 'Start Mobius listening' }).click();
     await expect(page.getByText('LISTENING', { exact: true })).toBeVisible();
     await page.evaluate(() => {
       const item = [{ transcript: 'double click' }];
@@ -486,6 +485,7 @@ test.describe('authenticated workspace', () => {
       await page.getByRole('button', { name: 'AGENTX', exact: true }).click();
     }
     await page.getByRole('button', { name: /Remote Desktop/ }).click();
+    await page.getByRole('button', { name: /Open remote desktop controls/ }).click();
     await expect(page.getByRole('heading', { name: 'Remote Desktop', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Voice, screen & desktop agent' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'MOBIUS', exact: true })).toHaveCount(0);
