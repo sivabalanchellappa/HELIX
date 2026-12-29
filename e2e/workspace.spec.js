@@ -453,7 +453,8 @@ test.describe('authenticated workspace', () => {
     } else {
       await page.getByRole('button', { name: 'Mobius', exact: true }).click();
     }
-    await expect(page.getByText('LISTENING', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Mobius listening/ })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => Boolean(window.__mobiusRecognition))).toBe(true);
     await page.evaluate(() => {
       const item = [{ transcript: 'double click' }];
       item.isFinal = true;
