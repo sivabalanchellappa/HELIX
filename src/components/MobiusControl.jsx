@@ -107,7 +107,6 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    stop();setReply('Listening has stopped. Tap the cursor whenever you are ready.');processingRef.current=false;return;
   }
   const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
-  const desktop=typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
   const browserCommand=(()=>{const scroll=q.match(/^(?:browser )?scroll (up|down)$/);if(scroll)return {type:'scroll',direction:scroll[1]};const point=q.match(/^(?:browser )?(?:move|put) (?:the )?(?:cursor|pointer) to (center|top left|top right|bottom left|bottom right)$/);if(point){const positions={'center':[.5,.5],'top left':[.05,.05],'top right':[.95,.05],'bottom left':[.05,.95],'bottom right':[.95,.95]};return {type:'move',x:positions[point[1]][0],y:positions[point[1]][1]}}const click=q.match(/^(?:browser )?click (?:the )?(?:button|link) (?:named |labelled |labeled )?(.+)$/)||q.match(/^browser click (.+)$/);if(click)return {type:'click-text',text:click[1].trim()};const type=q.match(/^(?:browser )?type (.+)$/);if(type)return {type:'type-text',text:type[1]};return null})();
   if(browserCommand&&!desktop?.available){
    setBusy(true);busyRef.current=true;setStatus('EXECUTING');
