@@ -35,8 +35,20 @@ jobs:
           gradle-version: "9.3.1"
 
       # Add this step
-      - name: Get Android signing fingerprints
-        run: gradle -p android-source signingReport
+      
+      - name: Generate Android debug keystore
+        run: |
+          mkdir -p "$HOME/.config/.android"
+          keytool -genkeypair \
+            -v \
+            -keystore "$HOME/.config/.android/debug.keystore" \
+            -storepass android \
+            -alias AndroidDebugKey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build Android debug APK
         run: gradle -p android-source assembleDebug
