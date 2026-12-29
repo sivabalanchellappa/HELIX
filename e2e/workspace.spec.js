@@ -418,7 +418,7 @@ test.describe('authenticated workspace', () => {
     await expect(page.getByText('Mute voice')).toHaveCount(0);
     await expect(page.getByText('Clear session')).toHaveCount(0);
     await expect(page.getByText('Microphone access starts only when you tap the cursor.')).toHaveCount(0);
-    await expect(page.getByText('Tap the cursor to speak')).toBeVisible();
+    await expect(page.locator('.mobius-cursor-only')).toBeVisible();
   });
 
   test('Mobius routes spoken desktop commands through the authorized Electron bridge', async ({ page }, testInfo) => {
