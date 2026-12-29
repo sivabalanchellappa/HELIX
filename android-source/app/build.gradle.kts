@@ -11,7 +11,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.tcprivatelimited.hitlerai"
+        applicationId = "Helix.com"
         minSdk = 24
         targetSdk = 36
         versionCode = 3
