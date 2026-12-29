@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HitlerAI"
+rootProject.name = "HELIX"
 include(":app")
