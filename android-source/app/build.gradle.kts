@@ -14,8 +14,8 @@ android {
         applicationId = "com.tcprivatelimited.hitlerai"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "4.0.1"
+        versionCode = 3
+        versionName = "4.0.2"
 
         vectorDrawables {
             useSupportLibrary = true
