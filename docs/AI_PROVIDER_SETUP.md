@@ -3,7 +3,7 @@
 Helix separates **application authentication** from **model inference**.
 
 - Firebase ID tokens authenticate signed-in people using the existing app.
-- `HITLERAI_API_KEY` is reserved for future server-to-server integrations. It is not an LLM credential and must never be placed in browser/mobile code.
+- `HELIX_API_KEY` is reserved for future server-to-server integrations. It is not an LLM credential and must never be placed in browser/mobile code.
 - An inference provider supplies the actual model computation. No custom app key can replace that requirement.
 
 ## Recommended for mobile + Vercel: OpenRouter
