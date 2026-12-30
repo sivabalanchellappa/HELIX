@@ -23,6 +23,12 @@ Mobius is the personal-assistant and engineering execution layer inside HELIX. I
 | Engineering Agent | AGENTX coordinates plans and specialist outputs; Mobius provides the local tool surface. |
 | Quality Engineer | Runs approved project test/build commands and reports exit status, stdout and stderr. |
 
+### Expanded coding and development toolchain
+
+The native Terminal Engineer allowlist now includes common project toolchains for JavaScript/TypeScript (Node, npm, npx, pnpm, Yarn, Bun, Deno, TypeScript, ESLint, Prettier, Vitest, Jest and Playwright), Python (Python, pytest, Ruff, mypy, Black, uv, pip and Poetry), Go, Rust, .NET, Java/JVM, Ruby, PHP and native C/C++/Swift builds. Git remains available for repository workflows.
+
+These are executable names, not bundled installations: availability depends on what the user has installed and exposed on the desktop PATH. Every command still requires a selected workspace and native approval, runs with `shell: false` (with the existing narrowly constrained Windows package-manager shim), has a 120-second timeout and bounded output. General-purpose shells and privilege-escalation commands are deliberately excluded. Package scripts and build tools can still modify the selected workspace, so users must review the exact command before approving it.
+
 ## Security boundaries
 
 - Electron IPC accepts calls only from the configured HELIX origin.
