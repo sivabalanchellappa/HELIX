@@ -70,6 +70,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    setSpeaking(false);
    setStatus('READY');
    if(listeningRef.current)restart();
+   onComplete?.();
    return;
   }
   window.speechSynthesis.cancel();
