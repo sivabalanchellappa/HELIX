@@ -1,4 +1,5 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 
 import {apiFetch} from '../lib/apiBase';
 import MobiusActionApproval from './MobiusActionApproval';
@@ -270,16 +271,16 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   };
  },[stop]);
 
- if(cursorOnly)return <div className="mobius-cursor-view mobius-cursor-only" aria-label="Mobius cursor">
+ if(cursorOnly)return typeof document!=='undefined'?createPortal(<div className="mobius-cursor-view mobius-cursor-only" aria-label="Mobius cursor">
   <div ref={cursorStageRef} className={`mobius-cursor-stage ${listening?'listening':''} ${speaking?'speaking':''} ${busy?'thinking':''}`} style={{left:cursorPosition?.left??"calc(100vw - 94px)",top:cursorPosition?.top??"calc(100dvh - 104px)",right:"auto",bottom:"auto",transform:"var(--mobius-drag-transform, translate3d(0,0,0))"}}>
    <button type="button" className="mobius-cursor-button" onPointerDown={beginCursorDrag} onPointerMove={moveCursorDrag} onPointerUp={endCursorDrag} onPointerCancel={endCursorDrag} onClick={event=>{if(cursorMovedRef.current){event.preventDefault();cursorMovedRef.current=false;return}toggle()}} aria-label={listening?'Mobius listening. Tap to stop listening':busy?'Mobius is processing your request':speaking?'Mobius is replying':'Activate Mobius voice'} title={listening?'Listening':busy?'Automating your request':speaking?'Replying':'Tap to activate Mobius'} data-state={busy?'automation':speaking?'replying':listening?'listening':'ready'} aria-pressed={listening} disabled={busy}>
-    <span className="mobius-cursor-glow"/><span className="mobius-nebula-dust" aria-hidden="true"/><span className="mobius-cosmic-core" aria-hidden="true"/>
+    <span className="mobius-cursor-glow"/><span className="mobius-nebula-dust" aria-hidden="true"/><span className="mobius-cosmic-core" aria-hidden="true"/><span className="mobius-core-fallback" aria-hidden="true">M</span>
     {!videoFailed?<video className="mobius-core-video" autoPlay muted loop playsInline preload="metadata" poster={MOBIUS_CORE_SRC} aria-hidden="true" onError={()=>setVideoFailed(true)}><source src={MOBIUS_VIDEO_SRC} type="video/mp4"/></video>:<img className="mobius-core-image" src={MOBIUS_CORE_SRC} alt="" onError={event=>{event.currentTarget.style.display='none'}}/>}
    </button>
    {(busy||reply||transcript)&&<div className="mobius-cursor-activity" role="status" aria-live="polite"><div className="mobius-cursor-activity-head"><span>LIVE AUTOMATION</span><b>{status}</b></div>{transcript&&<p><small>COMMAND</small>{transcript}</p>}{reply&&<p><small>RESULT / NEXT STEP</small>{reply}</p>}</div>}
   </div>
   {pendingPlan&&<MobiusActionApproval plan={pendingPlan} originalPrompt={pendingPlan.originalPrompt} getAuthToken={getAuthToken} onComplete={finishPlan} onNextPlan={continuePlan} onCancel={cancelPlan}/>}
- </div>;
+ </div>,document.body):null;
  return <section className="mobius-cursor-view" aria-label="Mobius voice cursor">
   <div className="mobius-wordmark"><span>HELIX / AMBIENT INTELLIGENCE</span><h1>MOBIUS</h1></div>
   <div className={`mobius-cursor-stage ${listening?'listening':''} ${speaking?'speaking':''} ${busy?'thinking':''}`}>
