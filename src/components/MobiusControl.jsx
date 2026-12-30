@@ -27,7 +27,7 @@ function sendMobiusBrowserCommand(command,timeoutMs=1800){
  });
 }
 
-export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{},autoStart=false,cursorOnly=false,voiceProfile='male'}){
+export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=>{},autoStart=false,activationRequest=0,displayName='there',cursorOnly=false,voiceProfile='male'}){
  const [listening,setListening]=useState(false);
  const [speaking,setSpeaking]=useState(false);
  const [videoFailed,setVideoFailed]=useState(false);
@@ -64,12 +64,13 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   setStatus('READY');
  },[]);
 
- const speak=useCallback(text=>{
+ const speak=useCallback((text,onComplete)=>{
   if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){
    processingRef.current=false;
    setSpeaking(false);
    setStatus('READY');
    if(listeningRef.current)restart();
+   onComplete?.();
    return;
   }
   window.speechSynthesis.cancel();
@@ -81,8 +82,8 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   const hints=voiceProfile==='female'?/female|samantha|zira|aria|jenny|susan|karen|google.*female/i:voiceProfile==='male'?/male|daniel|david|guy|mark|alex|google.*male/i:null;
   utterance.voice=(hints?voices.find(v=>v.lang?.toLowerCase().startsWith('en')&&hints.test(v.name)):null)||voices.find(v=>v.lang?.toLowerCase().startsWith('en'))||null;
   utterance.onstart=()=>{setSpeaking(true);setStatus('SPEAKING')};
-  utterance.onend=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY')};
-  utterance.onerror=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY')};
+  utterance.onend=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY');onComplete?.()};
+  utterance.onerror=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY');onComplete?.()};
   window.speechSynthesis.speak(utterance);
  },[restart,voiceProfile]);
 
@@ -104,6 +105,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    finally{busyRef.current=false;setBusy(false)}
    return;
   }
+  if(/^(?:turn off|disable|deactivate|close) mobius(?: cursor)?$/i.test(q)){stop();setReply('Mobius cursor deactivated.');setStatus('READY');return;}
   if(/^(stop listening|stop mobius|stop)$/i.test(q)){
    stop();setReply('Listening has stopped. Tap the cursor whenever you are ready.');processingRef.current=false;return;
   }
@@ -242,6 +244,8 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    notify(error.message||'Could not start the microphone.');
   }
  },[notify,restart]);
+
+ useEffect(()=>{if(!activationRequest)return;const greeting="I'm Mobius. How can I help you, "+displayName+'?';setReply(greeting);speak(greeting,()=>start());},[activationRequest,displayName,speak,start]);
 
  useEffect(()=>{if(!autoStart)return;const timer=window.setTimeout(()=>start(),350);return()=>window.clearTimeout(timer)},[autoStart,start]);
 
