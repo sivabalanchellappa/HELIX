@@ -43,7 +43,7 @@ def make_macos(image: Image.Image) -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     iconset = OUTPUT / "helix.iconset"
     iconset.mkdir(parents=True, exist_ok=True)
-    for size in (16, 32, 64, 128, 256, 512):
+    for size in (16, 32, 128, 256, 512):
         normal = image.resize((size, size), Image.Resampling.LANCZOS)
         normal.save(iconset / f"icon_{size}x{size}.png", format="PNG")
         doubled = image.resize((size * 2, size * 2), Image.Resampling.LANCZOS)
