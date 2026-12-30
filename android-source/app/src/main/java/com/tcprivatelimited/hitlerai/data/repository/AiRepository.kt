@@ -189,50 +189,21 @@ class AiRepository {
             }
         }
 
-        // Ultra-fast gemini-3.5-flash-lite by default for instant sub-second TTFT streaming
-        val model = cachedFirebaseModel(
-            systemPrompt = systemPrompt,
-            modelName = LIGHT_SPEED_MODEL,
-            maxTokens = 1024
+        // Route the default Android assistant through the same authenticated API as the web app.
+        // Custom per-agent API keys retain their existing provider-specific path above.
+        val cloudPrompt = if (activeProject != null) {
+            "Active project: ${activeProject.title}. Project instructions: ${activeProject.instructions}\n\n$userPrompt"
+        } else {
+            userPrompt
+        }
+        val answer = HelixCloudApi.chat(
+            history = history,
+            prompt = cloudPrompt,
+            agent = activeSpecialist?.name ?: "Head",
+            mode = "balanced"
         )
-        val recentHistory = history.takeLast(6).map { msg ->
-            content(role = if (msg.role == "assistant") "model" else "user") {
-                text(msg.content.take(700))
-            }
-        }
-        val accumulated = StringBuilder()
-
-        try {
-            withTimeout(45_000L) {
-                val stream = if (recentHistory.isEmpty()) {
-                    model.generateContentStream(userPrompt)
-                } else {
-                    model.startChat(history = recentHistory).sendMessageStream(userPrompt)
-                }
-                stream.collect { chunk ->
-                    val piece = chunk.text.orEmpty()
-                    if (piece.isNotEmpty()) {
-                        accumulated.append(piece)
-                        emit(accumulated.toString())
-                    }
-                }
-            }
-            if (accumulated.isBlank()) {
-                throw IllegalStateException("HELIX returned an empty response. Please try again.")
-            }
-        } catch (e: TimeoutCancellationException) {
-            if (accumulated.isNotBlank()) {
-                emit(accumulated.toString())
-            } else {
-                Log.e(AI_TAG, "Chat streaming timed out", e)
-                throw IllegalStateException("Response timed out. Please try again.", e)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(AI_TAG, "Chat streaming failed", e)
-            throw e
-        }
+        emit(answer)
+        return@flow
     }.flowOn(Dispatchers.IO)
 
     suspend fun runCouncilSession(
