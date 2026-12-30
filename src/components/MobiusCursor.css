@@ -99,3 +99,15 @@
 .mobius-core-fallback{position:absolute;inset:0;z-index:1;display:grid;place-items:center;color:#eaffff;font:800 29px/1 system-ui,sans-serif;letter-spacing:-2px;text-shadow:0 0 16px #4de4ee;pointer-events:none;}
 .mobius-cursor-only .mobius-core-video,.mobius-cursor-only .mobius-core-image{z-index:2!important;}
 @media(max-width:600px){.mobius-cursor-only .mobius-cursor-stage{right:calc(12px + env(safe-area-inset-right))!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;width:68px!important;height:68px!important;}.mobius-cursor-only .mobius-cursor-button{width:68px!important;height:68px!important;border-radius:50%!important;}}
+
+
+/* Mobius v2: stable GPU drag surface and reference-inspired dot-matrix core. */
+.mobius-cursor-only .mobius-cursor-stage{will-change:transform;transform:translate3d(0,0,0);backface-visibility:hidden;contain:layout style;}
+.mobius-cursor-only .mobius-cursor-button{touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform;transition:box-shadow .18s ease,border-color .18s ease!important;border-radius:19px!important;background:#050708!important;}
+.mobius-cursor-only .mobius-cursor-button::before{content:'';position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;background-image:radial-gradient(circle,rgba(245,252,252,.96) 0 2.2px,rgba(245,252,252,.12) 2.5px,transparent 3.4px);background-size:13px 13px;background-position:center;mask-image:radial-gradient(ellipse at center,#000 18%,rgba(0,0,0,.88) 48%,transparent 82%);-webkit-mask-image:radial-gradient(ellipse at center,#000 18%,rgba(0,0,0,.88) 48%,transparent 82%);}
+.mobius-cursor-only .mobius-cursor-stage.listening .mobius-cursor-button::before,.mobius-cursor-only .mobius-cursor-stage.speaking .mobius-cursor-button::before{background-image:radial-gradient(circle,rgba(255,255,0,.98) 0 2.2px,rgba(255,255,0,.18) 2.5px,transparent 3.4px);}
+.mobius-cursor-only .mobius-core-video,.mobius-cursor-only .mobius-core-image,.mobius-cursor-only .mobius-core-fallback{display:none!important;}
+.mobius-cursor-only .mobius-cursor-glow{z-index:3;inset:-5px!important;border:1px solid rgba(130,220,220,.42)!important;}
+.mobius-cursor-only .mobius-cursor-activity{z-index:2147483001;right:max(92px,calc(env(safe-area-inset-right) + 84px));bottom:max(18px,calc(env(safe-area-inset-bottom) + 18px));width:min(320px,calc(100vw - 112px));max-height:min(34dvh,240px);}
+@media(max-width:600px){.mobius-cursor-only .mobius-cursor-button{width:70px!important;height:70px!important;border-radius:18px!important}.mobius-cursor-only .mobius-cursor-activity{right:max(82px,calc(env(safe-area-inset-right) + 76px));width:min(260px,calc(100vw - 98px));}}
+@media(prefers-reduced-motion:reduce){.mobius-cursor-only .mobius-cursor-stage,.mobius-cursor-only .mobius-cursor-button{will-change:auto!important;transition:none!important;}}
