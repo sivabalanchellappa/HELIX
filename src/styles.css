@@ -503,3 +503,41 @@ button:active:not(:disabled){transform:translateY(1px) scale(.985);filter:bright
 .composer-entry .attach-btn{border:1px solid rgba(147,220,214,.13);background:rgba(142,213,208,.07)}
 .temporary-chat-btn{margin-left:auto;min-width:40px}
 @media(max-width:760px){.main-area{padding-left:14px;padding-right:14px}.topbar{height:58px}.composer{padding:10px}.composer-entry{gap:7px}.composer-entry .attach-btn,.composer-entry .mic-btn,.composer-entry .send-btn{width:40px;height:40px;min-width:40px;flex-basis:40px}.composer-entry textarea{font-size:14px;padding:10px;min-height:42px}.auth-card{width:min(100% - 28px,440px)}}
+
+
+/* HELIX scroll clarity: an opaque, sticky glass header stays visually separate
+   from the scrolling workspace content on desktop and mobile. */
+.main-area>.topbar{
+ position:sticky;
+ top:0;
+ z-index:70;
+ flex:0 0 auto;
+ isolation:isolate;
+ min-height:66px;
+ margin:0 -34px;
+ padding:0 34px;
+ background:linear-gradient(105deg,rgba(7,23,29,.97),rgba(10,25,34,.94) 58%,rgba(12,28,37,.97))!important;
+ border-bottom:1px solid rgba(135,222,214,.27)!important;
+ box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.045);
+ -webkit-backdrop-filter:blur(24px) saturate(145%);
+ backdrop-filter:blur(24px) saturate(145%);
+}
+.main-area>.topbar:after{
+ content:"";
+ position:absolute;
+ left:34px;
+ right:34px;
+ bottom:-1px;
+ height:1px;
+ background:linear-gradient(90deg,transparent,rgba(126,220,212,.3),transparent);
+ pointer-events:none;
+}
+.topbar-title{color:#e0f7f4!important;text-shadow:0 1px 12px rgba(116,216,212,.12)}
+.workspace-view{position:relative;padding-top:20px}
+.home-mode .workspace-view{padding-top:22px}
+@media(max-width:760px){
+ .main-area>.topbar{min-height:60px;margin:0 -14px;padding:0 14px}
+ .main-area>.topbar:after{left:14px;right:14px}
+ .workspace-view{padding-top:14px}
+ .home-mode .workspace-view{padding-top:16px}
+}
