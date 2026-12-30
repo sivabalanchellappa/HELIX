@@ -28,25 +28,25 @@ import androidx.compose.ui.unit.sp
 import com.tcprivatelimited.hitlerai.R
 
 // Brand accents harmonized with the glowing open-hand & sparkles logo
-val LogoIndigo = Color(0xFF6B6BFF)
-val LogoViolet = Color(0xFF9B6BFF)
-val LogoCoral = Color(0xFFF37D5D)
+val LogoIndigo = Color(0xFFFF5C48)
+val LogoViolet = Color(0xFFFF5C48)
+val LogoCoral = Color(0xFFFF9B65)
 val LogoPeach = Color(0xFFFFC178)
 val LogoBackdropNavy = Color(0xFF151925)
 
-val BrandViolet = Color(0xFF9B8CFF)
+val BrandViolet = Color(0xFFFF9B65)
 val BrandTeal = Color(0xFF62D7D0)
 val BrandGradientStart = LogoViolet
 val BrandGradientEnd = LogoCoral
 val BrandInkDark = Color(0xFF0E1018)
 val PrimaryPillBlue = Color(0xFF3B6EFF)
 
-val DarkBg = Color(0xFF06070A)
+val DarkBg = Color(0xFF07080B)
 val DarkGlowTop = Color(0xFF151925)
-val DarkSidebar = Color(0xFF141518)
-val DarkSurface = Color(0xFF1A1B1F)
-val DarkSurfaceElevated = Color(0xFF23252C)
-val DarkBorder = Color(0xFF2D303A)
+val DarkSidebar = Color(0xFF090A0E)
+val DarkSurface = Color(0xFF0D0F14)
+val DarkSurfaceElevated = Color(0xFF11141B)
+val DarkBorder = Color(0xFF252832)
 val DarkTextPrimary = Color(0xFFF3F4F8)
 val DarkTextMuted = Color(0xFF969AA8)
 val StatusGreen = Color(0xFF5BD8AD)
@@ -79,30 +79,30 @@ enum class WorkspaceBackgroundPreset(
         displayName = "Obsidian Minimal",
         subtitle = "Pure deep black studio canvas",
         isDark = true,
-        baseColor = Color(0xFF050608),
-        secondaryGradientColor = Color(0xFF0B0C10),
-        topGlowColor = Color(0xFF5D52FF),
-        bottomGlowColor = Color(0xFFF07B56),
-        drawerColor = Color(0xFF151619),
-        surfaceColor = Color(0xFF1A1B1F),
-        elevatedSurfaceColor = Color(0xFF23252B),
-        pillContainerColor = Color(0xFF202228),
-        borderColor = Color(0xFF2E313B)
+        baseColor = Color(0xFF07080B),
+        secondaryGradientColor = Color(0xFF0A0C13),
+        topGlowColor = Color(0xFFFF5C48),
+        bottomGlowColor = Color(0xFFFF9B65),
+        drawerColor = Color(0xFF090A0E),
+        surfaceColor = Color(0xFF0D0F14),
+        elevatedSurfaceColor = Color(0xFF11141B),
+        pillContainerColor = Color(0xFF15171E),
+        borderColor = Color(0xFF252832)
     ),
     MIDNIGHT_NEBULA(
         id = "midnight_nebula",
         displayName = "Midnight Nebula",
         subtitle = "Matches your glowing logo palette",
         isDark = true,
-        baseColor = Color(0xFF0E121D),
-        secondaryGradientColor = Color(0xFF161B2B),
-        topGlowColor = Color(0xFF7B5CFF),
-        bottomGlowColor = Color(0xFFF3825B),
-        drawerColor = Color(0xFF121622),
-        surfaceColor = Color(0xFF191F30),
-        elevatedSurfaceColor = Color(0xFF222A3F),
-        pillContainerColor = Color(0xFF20273B),
-        borderColor = Color(0xFF303A54)
+        baseColor = Color(0xFF07080B),
+        secondaryGradientColor = Color(0xFF0A0C13),
+        topGlowColor = Color(0xFFFF5C48),
+        bottomGlowColor = Color(0xFFFF9B65),
+        drawerColor = Color(0xFF090A0E),
+        surfaceColor = Color(0xFF0D0F14),
+        elevatedSurfaceColor = Color(0xFF11141B),
+        pillContainerColor = Color(0xFF15171E),
+        borderColor = Color(0xFF252832)
     ),
     WARM_CHARCOAL(
         id = "warm_charcoal",

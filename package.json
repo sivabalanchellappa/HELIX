@@ -49,12 +49,13 @@
   "main": "desktop/main.cjs",
   "build": {
     "appId": "com.hitlerai.workspace",
-    "productName": "Helix Workspace",
+    "productName": "HELIX",
     "directories": {
       "output": "release"
     },
     "files": [
       "desktop/**/*",
+      "assets/**/*",
       "package.json"
     ],
     "mac": {
@@ -62,13 +63,15 @@
         "dmg",
         "zip"
       ],
-      "category": "public.app-category.productivity"
+      "category": "public.app-category.productivity",
+      "icon": "assets/helix.icns"
     },
     "win": {
       "target": [
         "nsis"
       ],
-      "artifactName": "${productName}-${version}-Setup.${ext}"
+      "artifactName": "${productName}-${version}-Setup.${ext}",
+      "icon": "assets/helix.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -79,7 +82,8 @@
         "AppImage"
       ],
       "category": "Utility",
-      "artifactName": "${productName}-${version}.${ext}"
+      "artifactName": "${productName}-${version}.${ext}",
+      "icon": "assets/helix.png"
     }
   }
 }

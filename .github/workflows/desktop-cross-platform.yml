@@ -7,6 +7,8 @@ on:
     paths:
       - "desktop/**"
       - "src/**"
+      - "public/helix-logo.jpg"
+      - "scripts/generate-platform-icons.py"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/desktop-cross-platform.yml"
@@ -35,6 +37,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pillow
+      - run: python scripts/generate-platform-icons.py --platform macos
       - run: npm ci
       - run: npm run check
       - run: npm test
@@ -58,6 +65,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pillow
+      - run: python scripts/generate-platform-icons.py --platform linux
       - run: npm ci
       - run: npm run check
       - run: npm test

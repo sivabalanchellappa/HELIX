@@ -11,6 +11,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
+        val helixApiBaseUrl = providers.gradleProperty("helixApiBaseUrl").orElse("https://helix-ai.vercel.app").get()
+        buildConfigField("String", "HELIX_API_BASE_URL", "\"$helixApiBaseUrl\"")
         applicationId = "Helix.com"
         minSdk = 24
         targetSdk = 36
@@ -44,6 +46,67 @@ android {
         compose = true
         buildConfig = true
     }
+}
+
+
+// Keep Android launcher and in-app logo artwork synchronized with the website's master asset.
+val syncHelixLauncherIcon = tasks.register("syncHelixLauncherIcon") {
+    doLast {
+        val masterLogo = rootProject.projectDir.parentFile.resolve("public/helix-logo.jpg")
+        check(masterLogo.isFile) { "Missing HELIX master logo: ${masterLogo.absolutePath}" }
+        val sourceImage = javax.imageio.ImageIO.read(masterLogo)
+            ?: error("Unable to read HELIX master logo: ${masterLogo.absolutePath}")
+        val cropSide = (minOf(sourceImage.width, sourceImage.height) * 0.72).toInt()
+        val cropLeft = (sourceImage.width - cropSide) / 2
+        val cropTop = (sourceImage.height - cropSide) / 2
+
+        fun renderIcon(size: Int, round: Boolean): java.awt.image.BufferedImage {
+            val output = java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            val graphics = output.createGraphics()
+            graphics.setRenderingHint(
+                java.awt.RenderingHints.KEY_INTERPOLATION,
+                java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC
+            )
+            graphics.setRenderingHint(
+                java.awt.RenderingHints.KEY_ANTIALIASING,
+                java.awt.RenderingHints.VALUE_ANTIALIAS_ON
+            )
+            if (round) {
+                graphics.clip(java.awt.geom.Ellipse2D.Float(0f, 0f, size.toFloat(), size.toFloat()))
+            }
+            graphics.drawImage(
+                sourceImage,
+                0, 0, size, size,
+                cropLeft, cropTop, cropLeft + cropSide, cropTop + cropSide,
+                null
+            )
+            graphics.dispose()
+            return output
+        }
+
+        val resources = project.file("src/main/res")
+        val appLogo = resources.resolve("drawable-nodpi/app_logo.png")
+        appLogo.parentFile.mkdirs()
+        javax.imageio.ImageIO.write(renderIcon(1024, false), "png", appLogo)
+
+        val densitySizes = mapOf(
+            "mipmap-mdpi" to 48,
+            "mipmap-hdpi" to 72,
+            "mipmap-xhdpi" to 96,
+            "mipmap-xxhdpi" to 144,
+            "mipmap-xxxhdpi" to 192
+        )
+        densitySizes.forEach { (directory, size) ->
+            val targetDir = resources.resolve(directory)
+            targetDir.mkdirs()
+            javax.imageio.ImageIO.write(renderIcon(size, false), "png", targetDir.resolve("ic_launcher.png"))
+            javax.imageio.ImageIO.write(renderIcon(size, true), "png", targetDir.resolve("ic_launcher_round.png"))
+        }
+        println("HELIX Android icons synchronized from public/helix-logo.jpg")
+    }
+}
+tasks.named("preBuild").configure {
+    dependsOn(syncHelixLauncherIcon)
 }
 
 dependencies {
