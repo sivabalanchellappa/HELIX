@@ -41,6 +41,7 @@ def make_linux(image: Image.Image) -> None:
 
 def make_macos(image: Image.Image) -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    make_linux(image)  # Also used by BrowserWindow as the in-app window icon.
     iconset = OUTPUT / "helix.iconset"
     iconset.mkdir(parents=True, exist_ok=True)
     for size in (16, 32, 128, 256, 512):
