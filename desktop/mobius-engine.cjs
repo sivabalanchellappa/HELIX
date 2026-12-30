@@ -4,7 +4,16 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const COMMAND_TIMEOUT_MS = 120000;
-const ALLOWED_COMMANDS = new Set(['git','npm','npx','node','python','python3','pytest','go','cargo','rustc','dotnet','java','javac','gradle','mvn','pnpm','yarn']);
+const ALLOWED_COMMANDS = new Set([
+  // Source control, JavaScript/TypeScript and web tooling
+  'git','npm','npx','pnpm','yarn','bun','bunx','deno','node','tsc','eslint','prettier','vitest','jest','playwright',
+  // Python tooling
+  'python','python3','pytest','ruff','mypy','black','uv','pip','pip3','poetry',
+  // Go, Rust, .NET and JVM tooling
+  'go','cargo','rustc','dotnet','java','javac','gradle','mvn',
+  // Ruby, PHP and native build tooling
+  'ruby','bundle','php','composer','swift','swiftc','clang','gcc','cmake','make','ctest'
+]);
 const APPLICATIONS = Object.freeze({
   win32: {'file manager':{command:'explorer.exe',args:[]},notepad:{command:'notepad.exe',args:[]},paint:{command:'mspaint.exe',args:[]},'visual studio code':{command:'code',args:[]},chrome:{command:'chrome',args:[]},edge:{command:'msedge',args:[]}},
   darwin: {'file manager':{command:'open',args:['-a','Finder']},'text editor':{command:'open',args:['-a','TextEdit']},'visual studio code':{command:'open',args:['-a','Visual Studio Code']},safari:{command:'open',args:['-a','Safari']},chrome:{command:'open',args:['-a','Google Chrome']}},

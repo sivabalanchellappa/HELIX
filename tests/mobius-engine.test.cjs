@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { createMobiusEngine } = require('../desktop/mobius-engine.cjs');
+const { createMobiusEngine, ALLOWED_COMMANDS } = require('../desktop/mobius-engine.cjs');
 
 async function fixture(t, approval = 1) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'helix-mobius-'));
@@ -66,4 +66,13 @@ test('Mobius requires approval before reading sensitive environment files', asyn
   await fs.writeFile(path.join(root, 'private.pem'), 'PRIVATE KEY', 'utf8');
   const privateKey = await engine.readFile('private.pem');
   assert.equal(privateKey.cancelled, true);
+});
+
+test('Mobius engineering toolchain covers common development ecosystems without enabling shells', () => {
+  for (const command of ['git','npm','npx','pnpm','yarn','bun','deno','node','tsc','eslint','vitest','python3','pytest','ruff','uv','go','cargo','dotnet','gradle','mvn','ruby','php','swift','cmake','make']) {
+    assert.equal(ALLOWED_COMMANDS.has(command), true, `${command} should be available for approved project workflows`);
+  }
+  for (const command of ['sh','bash','zsh','cmd','powershell','pwsh','sudo','su']) {
+    assert.equal(ALLOWED_COMMANDS.has(command), false, `${command} must not be exposed as a general-purpose shell or privilege tool`);
+  }
 });
