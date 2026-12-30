@@ -86,8 +86,6 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   window.speechSynthesis.speak(utterance);
  },[restart,voiceProfile]);
 
- useEffect(()=>{if(!activationRequest)return;const greeting="I'm Mobius. How can I help you, "+displayName+'?';setReply(greeting);speak(greeting,()=>start());},[activationRequest,displayName,speak,start]);
-
  const submit=useCallback(async(raw,fromVoice=true)=>{
   const text=String(raw||'').trim();
   if(!text||busyRef.current)return;
@@ -245,6 +243,8 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    notify(error.message||'Could not start the microphone.');
   }
  },[notify,restart]);
+
+ useEffect(()=>{if(!activationRequest)return;const greeting="I'm Mobius. How can I help you, "+displayName+'?';setReply(greeting);speak(greeting,()=>start());},[activationRequest,displayName,speak,start]);
 
  useEffect(()=>{if(!autoStart)return;const timer=window.setTimeout(()=>start(),350);return()=>window.clearTimeout(timer)},[autoStart,start]);
 
