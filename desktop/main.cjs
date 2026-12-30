@@ -78,6 +78,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 640,
     backgroundColor: '#08090f',
+    icon: path.join(__dirname, process.platform === 'win32' ? '../assets/helix.ico' : '../assets/helix.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
