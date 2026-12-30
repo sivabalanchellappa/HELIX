@@ -4,25 +4,22 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const COMMAND_TIMEOUT_MS = 120000;
-// Executables are launched without a shell (shell:false), from the selected
-// workspace, after a native approval dialog. Do not add general-purpose shells
-// or privilege-escalation tools to this list.
 const ALLOWED_COMMANDS = new Set([
-  'git',
-  'npm', 'npx', 'pnpm', 'yarn', 'bun', 'bunx', 'deno',
-  'node', 'tsc', 'eslint', 'prettier', 'vitest', 'jest', 'playwright',
-  'python', 'python3', 'pytest', 'ruff', 'mypy', 'black', 'uv', 'pip', 'pip3', 'poetry',
-  'go', 'cargo', 'rustc',
-  'dotnet', 'java', 'javac', 'gradle', 'mvn',
-  'ruby', 'bundle', 'php', 'composer',
-  'swift', 'swiftc', 'clang', 'gcc', 'cmake', 'make', 'ctest'
+  // Source control, JavaScript/TypeScript and web tooling
+  'git','npm','npx','pnpm','yarn','bun','bunx','deno','node','tsc','eslint','prettier','vitest','jest','playwright',
+  // Python tooling
+  'python','python3','pytest','ruff','mypy','black','uv','pip','pip3','poetry',
+  // Go, Rust, .NET and JVM tooling
+  'go','cargo','rustc','dotnet','java','javac','gradle','mvn',
+  // Ruby, PHP and native build tooling
+  'ruby','bundle','php','composer','swift','swiftc','clang','gcc','cmake','make','ctest'
 ]);
 const APPLICATIONS = Object.freeze({
   win32: {'file manager':{command:'explorer.exe',args:[]},notepad:{command:'notepad.exe',args:[]},paint:{command:'mspaint.exe',args:[]},'visual studio code':{command:'code',args:[]},chrome:{command:'chrome',args:[]},edge:{command:'msedge',args:[]}},
   darwin: {'file manager':{command:'open',args:['-a','Finder']},'text editor':{command:'open',args:['-a','TextEdit']},'visual studio code':{command:'open',args:['-a','Visual Studio Code']},safari:{command:'open',args:['-a','Safari']},chrome:{command:'open',args:['-a','Google Chrome']}},
   linux: {'file manager':{command:'xdg-open',args:['.']},'text editor':{command:'gedit',args:[]},'visual studio code':{command:'code',args:[]},firefox:{command:'firefox',args:[]},chrome:{command:'google-chrome',args:[]}}
 });
-function isSensitivePath(value){const normalized=String(value||'').replace(/\\/g,'/');const name=normalized.split('/').pop().toLowerCase();return name==='.env'||name.startsWith('.env.')||name==='id_rsa'||name==='id_ed25519'||/^credentials(?:\\..+)?$/.test(name)||/^secrets?(?:\\..+)?$/.test(name)||/\\.(?:pem|key|p12|pfx)$/i.test(name);}
+function isSensitivePath(value){const normalized=String(value||'').replace(/\\/g,'/');const name=normalized.split('/').pop().toLowerCase();return name==='.env'||name.startsWith('.env.')||name==='id_rsa'||name==='id_ed25519'||/^credentials(?:\..+)?$/.test(name)||/^secrets?(?:\..+)?$/.test(name)||/\.(?:pem|key|p12|pfx)$/i.test(name);}
 function boundedString(value,label,max=500){if(typeof value!=='string'||!value.trim()||value.length>max)throw new Error(label+' must be a non-empty string of at most '+max+' characters.');return value;}
 function inside(root,candidate){const relative=path.relative(root,candidate);return relative===''||(!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative));}
 function createMobiusEngine({dialog,shell,getParentWindow=()=>null}){
@@ -58,10 +55,10 @@ function createMobiusEngine({dialog,shell,getParentWindow=()=>null}){
   const command=boundedString(executable,'Command',80).toLowerCase();if(!ALLOWED_COMMANDS.has(command))throw new Error('Command "'+command+'" is not on Mobius approved executable list.');
   if(!Array.isArray(args)||args.length>40||args.some(arg=>typeof arg!=='string'||arg.length>1000))throw new Error('Command arguments must be an array of at most 40 strings (1,000 characters each).');
   const cwd=requireWorkspace(),preview=[command,...args].join(' ');
-  if(!await confirm('Approve terminal command','Run "'+preview+'"?','Working directory: '+cwd+'\\nThe command runs inside the selected workspace, with a 120-second timeout and restricted environment.'))return{ok:false,cancelled:true};
+  if(!await confirm('Approve terminal command','Run "'+preview+'"?','Working directory: '+cwd+'\nThe command runs inside the selected workspace, with a 120-second timeout and restricted environment.'))return{ok:false,cancelled:true};
   let spawnCommand=command,spawnArgs=args;
   if(process.platform==='win32'&&['npm','npx','pnpm','yarn'].includes(command)){
-   if(args.some(arg=>/[\\r\\n"&|<>^%!()]/.test(arg)))throw new Error('This Windows command contains shell metacharacters and was blocked.');
+   if(args.some(arg=>/[\r\n"&|<>^%!()]/.test(arg)))throw new Error('This Windows command contains shell metacharacters and was blocked.');
    spawnCommand=process.env.ComSpec||'cmd.exe';
    spawnArgs=['/d','/s','/c',command+'.cmd '+args.map(arg=>'"'+arg+'"').join(' ')];
   }
