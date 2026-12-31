@@ -1,46 +1,76 @@
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
-import { auth, db, storage } from './firebase';
+import { auth } from './firebase';
+import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_MESSAGE, describeAttachment } from './mediaAttachmentPolicy.js';
 
-export { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_MESSAGE } from './mediaAttachmentPolicy.js';
-import { describeAttachment } from './mediaAttachmentPolicy.js';
+export { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_MESSAGE };
 
-const extensionOf = name => String(name || '').split('.').pop()?.toLowerCase() || '';
-function safeFileName(name) {
-  const ext=extensionOf(name);
-  const base=String(name || 'attachment').replace(/\.[^.]*$/,'').normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,100)||'attachment';
-  return ext ? `${base}.${ext.replace(/[^a-z0-9]/g,'').slice(0,10)}` : base;
+const API_BASE = String(import.meta.env.VITE_API_URL || '').replace(/\\/$/, '');
+const apiUrl = path => `${API_BASE}${path}`;
+
+async function authHeaders(extra = {}) {
+  const user = auth?.currentUser;
+  if (!user) throw new Error('Sign in to HELIX before managing attachments.');
+  return { Authorization: `Bearer ${await user.getIdToken()}`, ...extra };
 }
-function describeFile(file) {
-  return describeAttachment(file.name, file.size);
+
+async function parseResponse(response, fallback) {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || fallback);
+  return data;
 }
-export async function uploadAttachment(file,{onProgress=()=>{}}={}) {
-  const user=auth?.currentUser;
-  if(!user||!db||!storage)throw new Error('Sign in to HELIX before uploading files.');
-  const {category,contentType}=describeFile(file),id=crypto.randomUUID();
-  const storagePath=`media/${user.uid}/${id}/${safeFileName(file.name)}`,objectRef=ref(storage,storagePath);
-  const task=uploadBytesResumable(objectRef,file,{contentType,customMetadata:{ownerUid:user.uid,attachmentId:id,category}});
-  await new Promise((resolve,reject)=>task.on('state_changed',snapshot=>onProgress(Math.round(snapshot.bytesTransferred/snapshot.totalBytes*100)),reject,resolve));
-  try {
-    const metadata={userId:user.uid,fileName:String(file.name).slice(0,180),storagePath,contentType,size:file.size,category,createdAt:serverTimestamp()};
-    await setDoc(doc(db,'users',user.uid,'attachments',id),metadata);
-    const downloadUrl=await getDownloadURL(objectRef);
-    return {id,name:metadata.fileName,contentType,size:file.size,category,storagePath,downloadUrl};
-  } catch(error) {
-    await deleteObject(objectRef).catch(()=>{});
-    throw error;
+
+export async function uploadAttachment(file, { onProgress = () => {} } = {}) {
+  if (!file || !Number.isSafeInteger(file.size) || file.size > MAX_ATTACHMENT_BYTES) {
+    throw new Error('Choose a supported file up to 1 GB.');
   }
+  const descriptor = describeAttachment(file.name, file.size);
+  const headers = await authHeaders({ 'Content-Type': 'application/json' });
+  const initiated = await parseResponse(await fetch(apiUrl('/api/attachments/initiate'), {
+    method: 'POST', headers, body: JSON.stringify({ fileName: file.name, contentType: file.type, size: file.size })
+  }), 'Could not start the attachment upload.');
+
+  if (initiated.storage === 'gridfs') {
+    const uploadHeaders = await authHeaders({ 'Content-Type': 'application/octet-stream' });
+    const response = await fetch(apiUrl(initiated.uploadUrl), { method: 'PUT', headers: uploadHeaders, body: file });
+    await parseResponse(response, 'Could not upload the attachment to MongoDB.');
+    onProgress(100);
+  } else {
+    const response = await fetch(initiated.uploadUrl, { method: 'PUT', headers: initiated.headers || { 'Content-Type': descriptor.contentType }, body: file });
+    if (!response.ok) throw new Error('Backblaze B2 rejected the attachment upload.');
+    onProgress(95);
+    await parseResponse(await fetch(apiUrl(`/api/attachments/${initiated.id}/complete`), {
+      method: 'POST', headers: await authHeaders({ 'Content-Type': 'application/json' }), body: '{}'
+    }), 'Could not verify the B2 upload.');
+    onProgress(100);
+  }
+  return {
+    id: initiated.id, name: file.name, contentType: descriptor.contentType,
+    size: file.size, category: descriptor.category,
+    downloadUrl: apiUrl(`/api/attachments/${initiated.id}/download`)
+  };
 }
-export async function loadAttachment(uid,id) {
-  if(!db||!storage||!uid||!id)return null;
-  const snapshot=await getDoc(doc(db,'users',uid,'attachments',id));
-  if(!snapshot.exists())return null;
-  const metadata=snapshot.data(),downloadUrl=await getDownloadURL(ref(storage,metadata.storagePath));
-  return {id,name:metadata.fileName,contentType:metadata.contentType,size:metadata.size,category:metadata.category,storagePath:metadata.storagePath,downloadUrl};
+
+export async function loadAttachment(_uid, id) {
+  if (!id) return null;
+  const data = await parseResponse(await fetch(apiUrl(`/api/attachments/${encodeURIComponent(id)}`), {
+    headers: await authHeaders()
+  }), 'Could not load the attachment.');
+  return data;
 }
+
+export async function downloadAttachment(id) {
+  const response = await fetch(apiUrl(`/api/attachments/${encodeURIComponent(id)}/download`), {
+    headers: await authHeaders()
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || 'Could not download the attachment.');
+  }
+  return URL.createObjectURL(await response.blob());
+}
+
 export async function deleteAttachment(attachment) {
-  const user=auth?.currentUser;
-  if(!user||!attachment?.id||!attachment.storagePath)throw new Error('Sign in to manage attachments.');
-  await deleteObject(ref(storage,attachment.storagePath)).catch(error=>{if(error?.code!=='storage/object-not-found')throw error;});
-  await deleteDoc(doc(db,'users',user.uid,'attachments',attachment.id));
+  if (!attachment?.id) throw new Error('Choose an attachment to remove.');
+  await parseResponse(await fetch(apiUrl(`/api/attachments/${encodeURIComponent(attachment.id)}`), {
+    method: 'DELETE', headers: await authHeaders()
+  }), 'Could not remove the attachment.');
 }
