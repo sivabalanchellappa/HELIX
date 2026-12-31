@@ -96,7 +96,7 @@ service cloud.firestore {
           incoming().fileName is string && incoming().fileName.size() >= 1 && incoming().fileName.size() <= 180 &&
           incoming().storagePath is string && incoming().storagePath.matches('^media/' + userId + '/[a-zA-Z0-9_-]+/[A-Za-z0-9._-]+$') &&
           incoming().contentType is string && incoming().contentType.size() <= 160 &&
-          incoming().size is int && incoming().size > 0 && incoming().size <= 1073741824 &&
+          incoming().size is int && incoming().size > 0 && incoming().size <= 1000000000 &&
           incoming().category in ['image', 'video', 'document', 'code', 'audio', 'archive'] &&
           incoming().createdAt is timestamp && incoming().createdAt <= request.time;
         allow update: if false;
