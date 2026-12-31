@@ -20,7 +20,7 @@ app.use(cors({
   origin: allowedOrigins.length
     ? (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin))
     : true,
-  methods: ['GET', 'POST', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json({ limit: '6mb' }));
