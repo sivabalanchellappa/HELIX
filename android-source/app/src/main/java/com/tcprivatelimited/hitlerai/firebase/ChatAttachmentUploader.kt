@@ -12,7 +12,7 @@ import java.util.UUID
 
 data class UploadedChatAttachment(val id: String, val fileName: String, val downloadUrl: String, val contentType: String, val size: Long, val category: String)
 
-private const val MAX_CHAT_ATTACHMENT_BYTES = 1_073_741_824L
+private const val MAX_CHAT_ATTACHMENT_BYTES = 1_000_000_000L
 private const val HELIX_FIRESTORE_DATABASE = "ai-studio-android-hitlerai-d5ec51c2-7788-41d2-b4d7-7d248c648e62"
 private data class AttachmentType(val mime: String, val category: String)
 private val attachmentTypes = mapOf(
@@ -50,7 +50,7 @@ suspend fun uploadChatAttachment(context: Context, userId: String, uri: Uri): Up
     }
     if (size < 0) size = context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
     require(size > 0L) { "The selected file is empty or its size cannot be determined." }
-    require(size <= MAX_CHAT_ATTACHMENT_BYTES) { "HELIX supports files up to 1 GB each." }
+    require(size <= MAX_CHAT_ATTACHMENT_BYTES) { "HELIX supports files up to 1 GB (1,000,000,000 bytes) each." }
     val extension = originalName.substringAfterLast('.', "").lowercase()
     val type = attachmentTypes[extension] ?: throw IllegalArgumentException("This file type is not supported by HELIX Universal Attachments.")
     val contentType = type.mime
