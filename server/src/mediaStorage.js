@@ -158,7 +158,7 @@ export async function createMediaDownloadUrl({ uid, id }) {
     Bucket: getBucket(),
     Key: record.objectKey,
     ResponseContentType: record.contentType || 'application/octet-stream',
-    ResponseContentDisposition: `inline; filename*=UTF-8''${encodeURIComponent(record.fileName || 'attachment')}`
+    ResponseContentDisposition: `${/^(image|video|audio)\\//i.test(record.contentType || '') ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(record.fileName || 'attachment')}`
   }), { expiresIn: DOWNLOAD_URL_TTL_SECONDS });
   return { url, expiresIn: DOWNLOAD_URL_TTL_SECONDS, fileName: record.fileName, contentType: record.contentType, size: record.size };
 }
