@@ -53,9 +53,7 @@ suspend fun uploadChatAttachment(context: Context, userId: String, uri: Uri): Up
     require(size <= MAX_CHAT_ATTACHMENT_BYTES) { "HELIX supports files up to 1 GB each." }
     val extension = originalName.substringAfterLast('.', "").lowercase()
     val type = attachmentTypes[extension] ?: throw IllegalArgumentException("This file type is not supported by HELIX Universal Attachments.")
-    val resolverMime = context.contentResolver.getType(uri)
-    val contentType = if (resolverMime.isNullOrBlank() || resolverMime == "application/octet-stream") type.mime else resolverMime
-    require(contentType == type.mime) { "The selected file type does not match its extension." }
+    val contentType = type.mime
     val attachmentId = UUID.randomUUID().toString()
     val objectPath = "media/$userId/$attachmentId/${safeObjectName(originalName)}"
     val objectRef = FirebaseStorage.getInstance().reference.child(objectPath)
