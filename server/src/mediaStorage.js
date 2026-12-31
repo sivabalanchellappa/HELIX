@@ -74,8 +74,9 @@ export function validateMediaUpload({ fileName, contentType, size } = {}) {
     error.status = 413;
     throw error;
   }
-  const type = typeof contentType === 'string' && contentType.length <= 255 ? contentType : 'application/octet-stream';
-  return { fileName: safeFileName(fileName), contentType: type || 'application/octet-stream', size };
+  const candidateType = typeof contentType === 'string' ? contentType.trim().toLowerCase() : '';
+  const type = /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(candidateType) && candidateType.length <= 255 ? candidateType : 'application/octet-stream';
+  return { fileName: safeFileName(fileName), contentType: type, size };
 }
 
 export async function createMediaMultipart({ uid, fileName, contentType, size }) {
@@ -142,7 +143,12 @@ export async function completeMediaMultipart({ uid, id, key, uploadId, parts, fi
     etag: head.ETag || null, createdAt: new Date().toISOString(),
     storage: 'cloudflare-r2'
   };
-  await getMediaCollection(uid).doc(id).set(record);
+  try {
+    await getMediaCollection(uid).doc(id).set(record);
+  } catch (error) {
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })).catch(() => {});
+    throw error;
+  }
   return { id, fileName: record.fileName, contentType: record.contentType, size: record.size, createdAt: record.createdAt, storage: record.storage };
 }
 
@@ -154,11 +160,13 @@ export async function createMediaDownloadUrl({ uid, id }) {
     throw error;
   }
   const record = snapshot.data();
+  const inlineTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'video/mp4', 'video/webm', 'audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/ogg', 'audio/webm'];
+  const disposition = inlineTypes.includes(String(record.contentType || '').toLowerCase()) ? 'inline' : 'attachment';
   const url = await getSignedUrl(getR2Client(), new GetObjectCommand({
     Bucket: getBucket(),
     Key: record.objectKey,
     ResponseContentType: record.contentType || 'application/octet-stream',
-    ResponseContentDisposition: `${/^(image|video|audio)\\//i.test(record.contentType || '') ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(record.fileName || 'attachment')}`
+    ResponseContentDisposition: `${disposition}; filename*=UTF-8''${encodeURIComponent(record.fileName || 'attachment')}`
   }), { expiresIn: DOWNLOAD_URL_TTL_SECONDS });
   return { url, expiresIn: DOWNLOAD_URL_TTL_SECONDS, fileName: record.fileName, contentType: record.contentType, size: record.size };
 }
