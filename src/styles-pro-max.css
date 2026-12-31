@@ -549,3 +549,21 @@ input,textarea,select{accent-color:var(--accent)}
   .temporary-chat-notice{min-height:32vh}
   .composer.temporary-chat-composer{border-radius:28px!important;padding:10px 12px!important}
 }
+
+
+/* HELIX Universal Attachments */
+.helix-attachment-draft{display:flex;flex-wrap:wrap;gap:7px;padding:0 10px 9px}
+.helix-attachment-chip,.helix-file-attachment{position:relative;display:flex;align-items:center;gap:7px;min-width:0;max-width:100%;padding:7px 9px;border:1px solid var(--edge);border-radius:10px;background:rgba(133,206,209,.07);color:var(--text);font-size:10px}
+.helix-attachment-chip>span,.helix-file-attachment>span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.helix-attachment-chip small,.helix-file-attachment small{color:var(--muted);font-size:9px;white-space:nowrap}
+.helix-attachment-chip button{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
+.helix-attachment-chip.uploading{padding-bottom:12px}
+.helix-attachment-progress{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.helix-attachment-progress i{display:block;height:100%;background:var(--accent2);transition:width .15s}
+.helix-message-attachments{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.helix-image-attachment{display:block;max-width:min(100%,360px);border:1px solid var(--edge);border-radius:13px;overflow:hidden}
+.helix-image-attachment img{display:block;max-width:100%;max-height:340px;object-fit:contain}
+.helix-video-attachment{display:block;width:min(100%,480px);max-height:340px;border:1px solid var(--edge);border-radius:13px;background:#000}
+.helix-audio-attachment{display:block;width:min(100%,420px)}
+.helix-file-attachment{text-decoration:none}
+.helix-file-attachment:hover{border-color:var(--edge-hot)}
