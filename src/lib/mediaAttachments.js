@@ -17,7 +17,6 @@ const CATEGORY_BY_EXTENSION = {
   pdf:'document',docx:'document',txt:'document',csv:'document',js:'code',ts:'code',py:'code',java:'code',
   mp3:'audio',wav:'audio',m4a:'audio',zip:'archive',tar:'archive',gz:'archive'
 };
-const SAFE_MIME_TYPES = new Set(Object.values(MIME_BY_EXTENSION));
 const extensionOf = name => String(name || '').split('.').pop()?.toLowerCase() || '';
 function safeFileName(name) {
   const ext=extensionOf(name);
@@ -27,8 +26,7 @@ function safeFileName(name) {
 function describeFile(file) {
   const ext=extensionOf(file.name),category=CATEGORY_BY_EXTENSION[ext],expected=MIME_BY_EXTENSION[ext];
   if(!category||!expected)throw new Error('This file type is not supported by HELIX Universal Attachments.');
-  const contentType=file.type&&SAFE_MIME_TYPES.has(file.type)?file.type:expected;
-  if(contentType!==expected&&!(ext==='js'&&contentType==='application/javascript')&&!(ext==='ts'&&contentType==='application/typescript'))throw new Error('The selected file type does not match its extension.');
+  const contentType=expected;
   if(!Number.isFinite(file.size)||file.size<=0)throw new Error('The selected file is empty.');
   if(file.size>MAX_ATTACHMENT_BYTES)throw new Error('HELIX supports files up to 1 GB each.');
   return {category,contentType};
