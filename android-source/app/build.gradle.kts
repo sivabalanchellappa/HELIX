@@ -15,7 +15,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        val helixApiBaseUrl = providers.gradleProperty("helixApiBaseUrl").orElse("https://helix-ai.vercel.app").get()
+        val helixApiBaseUrl = providers.gradleProperty("helixApiBaseUrl").orElse("https://hitler-ai-backend.onrender.com").get()
         buildConfigField("String", "HELIX_API_BASE_URL", "\"$helixApiBaseUrl\"")
         applicationId = "Helix.com"
         minSdk = 24
