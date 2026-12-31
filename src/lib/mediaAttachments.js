@@ -3,7 +3,7 @@ import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_MESSAGE, describeAttachment }
 
 export { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_MESSAGE };
 
-const API_BASE = String(import.meta.env.VITE_API_URL || '').replace(/\\/$/, '');
+const API_BASE = String(import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '').replace(/\\/$/, '');
 const apiUrl = path => `${API_BASE}${path}`;
 
 async function authHeaders(extra = {}) {
