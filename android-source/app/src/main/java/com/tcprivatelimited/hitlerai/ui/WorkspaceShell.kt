@@ -342,7 +342,7 @@ fun WorkspaceShell(
                 vm.showStatus("Uploading attachment to HELIX…")
                 try {
                     val uploaded = withContext(Dispatchers.IO) { uploadChatAttachment(context, currentUserId, uri) }
-                    vm.appendDictatedText("\\n\\n[Attachment: ${uploaded.fileName}](${uploaded.downloadUrl})")
+                    vm.appendDictatedText("\n\n[Attachment: ${uploaded.fileName}](${uploaded.downloadUrl})")
                     vm.showStatus("Uploaded ${uploaded.fileName}. Add your question and send.")
                 } catch (error: Exception) {
                     val detail = error.message ?: "Please try again."
