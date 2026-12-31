@@ -1,6 +1,6 @@
-import RenderingHints
-import Ellipse2D
-import BufferedImage
+import java.awt.RenderingHints
+import java.awt.geom.Ellipse2D
+import java.awt.image.BufferedImage
 
 plugins {
     alias(libs.plugins.android.application)
