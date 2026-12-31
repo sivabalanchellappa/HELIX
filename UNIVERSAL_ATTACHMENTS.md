@@ -33,7 +33,7 @@ Set these on the HELIX Render web service (never in VITE_ variables or Git):
 Do not commit real connection strings or B2 credentials. Use an Atlas database user restricted to the `helix_media` database and a B2 application key restricted to the HELIX bucket with read/write access.
 
 ## B2 bucket CORS
-Allow the exact deployed web origins (including the Vercel production and preview origins you intend to support) to send `PUT` requests and the `Content-Type` header. Expose `ETag` only if the client later needs it. Do not make the bucket public. Keep the CORS origin list narrow.
+Allow the exact deployed web origins (including the Vercel production and preview origins you intend to support) to send `PUT`, `GET` and `HEAD` requests and the `Content-Type` header. Expose `ETag` only if the client later needs it. Do not make the bucket public. Keep the CORS origin list narrow.
 
 ## API flow
 1. Authenticated client calls `POST /api/attachments/initiate` with name, content type and size.
@@ -48,4 +48,4 @@ Allow the exact deployed web origins (including the Vercel production and previe
 - The API validates file extension, declared size, authenticated owner and upload completion. Production hardening should add server-side magic-byte inspection, malware scanning, per-user quotas, abandoned-upload cleanup and checksum verification before accepting executable/archive files at scale.
 - GridFS uses the configured Atlas cluster storage quota; it is not unlimited. Monitor Atlas storage and B2 usage/costs.
 - This implementation covers upload, metadata, download and delete. It does not automatically extract document text, transcribe audio, inspect video frames or make every model multimodally understand attachments; those are separate processing pipelines.
-- Native Android's existing Firebase Storage uploader still needs to be migrated to these authenticated API endpoints before the storage migration is cross-platform complete.
+- Native Android now uploads through the authenticated Render API and uses the same Atlas/B2 routing. Native inline previews and an authenticated in-app download flow remain follow-up work; do not treat those as complete yet.
