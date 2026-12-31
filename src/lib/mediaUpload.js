@@ -31,7 +31,7 @@ export async function uploadFileToHelix(file, token, onProgress = () => {}) {
       while (true) {
         const index = nextIndex++; if (index >= init.parts.length) return;
         const part = init.parts[index]; const start = (part.partNumber - 1) * init.partSize; const end = Math.min(file.size, start + init.partSize); const blob = file.slice(start, end);
-        const etag = await putPart(part.url, blob, loaded => { loadedByPart.set(part.partNumber, loaded); updateProgress(); });
+        let etag; let lastError; for (let attempt = 0; attempt < 3; attempt++) { try { etag = await putPart(part.url, blob, loaded => { loadedByPart.set(part.partNumber, loaded); updateProgress(); }); break; } catch (error) { lastError = error; if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (2 ** attempt))); } } if (!etag) throw lastError || new Error('Upload part failed after retries.');
         completed.set(part.partNumber, { PartNumber: part.partNumber, ETag: etag }); loadedByPart.set(part.partNumber, blob.size); updateProgress();
       }
     };
