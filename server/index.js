@@ -6,6 +6,7 @@ import cors from 'cors';
 import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, planMobiusRequest, reviewMobiusExecution, getAIStatus } from './src/ai.js';
 import { getFirebaseAuth } from './src/firebaseAdmin.js';
 import { getNeuraleseStatus, relayNeuraleseEnvelope } from './src/neuralese.js';
+import attachmentRouter from './src/attachments.js';
 
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -52,6 +53,8 @@ async function requireFirebaseUser(req, res, next) {
     return res.status(401).json({ error: 'Your session is invalid or expired. Please sign in again.' });
   }
 }
+
+app.use('/api/attachments', requireFirebaseUser, express.raw({ type: 'application/octet-stream', limit: '50mb' }), attachmentRouter);
 
 app.get('/api/neuralese/status', requireFirebaseUser, (_req, res) => {
   res.set('Cache-Control', 'no-store');

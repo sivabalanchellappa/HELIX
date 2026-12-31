@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bookmarks
@@ -128,6 +129,7 @@ import com.tcprivatelimited.hitlerai.data.model.PluginsTab
 import com.tcprivatelimited.hitlerai.data.model.WorkspaceCatalog
 import com.tcprivatelimited.hitlerai.data.model.WorkspaceDestination
 import com.tcprivatelimited.hitlerai.firebase.AppVersionCheckManager
+import com.tcprivatelimited.hitlerai.firebase.uploadChatAttachment
 import com.tcprivatelimited.hitlerai.firebase.signOutUser
 import com.tcprivatelimited.hitlerai.plugins.MobilePluginCommand
 import com.tcprivatelimited.hitlerai.plugins.MobilePluginController
@@ -331,6 +333,24 @@ fun WorkspaceShell(
         }
     }
 
+    // Native Home Chat attachment picker; uploads use the same private Firebase-connected GCS bucket.
+    val chatAttachmentPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                vm.showStatus("Uploading attachment to HELIX…")
+                try {
+                    val uploaded = withContext(Dispatchers.IO) { uploadChatAttachment(context, currentUserId, uri) }
+                    vm.appendDictatedText("\n\n[Attachment: ${uploaded.fileName}](${uploaded.downloadUrl})")
+                    vm.showStatus("Uploaded ${uploaded.fileName}. Add your question and send.")
+                } catch (error: Exception) {
+                    val detail = error.message ?: "Please try again."
+                    vm.showStatus("Attachment upload failed: $detail")
+                }
+            }
+        }
+    }
     // Play-Policy compliant Android Photo Picker for CapCut Video Editing (zero storage permissions!)
     val videoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -719,6 +739,7 @@ fun WorkspaceShell(
                                         focusRequester = promptFocusRequester,
                                         onValueChange = { vm.updatePromptInput(it) },
                                         onOpenQuickActions = { showQuickActionsSheet = true },
+                                        onPickAttachment = { chatAttachmentPickerLauncher.launch(arrayOf("*/*")) },
                                         onVoiceDictate = { requestAudioAndRun("dictate") },
                                         onOpenLiveVoice = {
                                             val defaultAgent = uiState.activeSpecialist ?: WorkspaceCatalog.specialists.first()
@@ -1354,6 +1375,7 @@ private fun FloatingCapsuleComposer(
     focusRequester: FocusRequester,
     onValueChange: (String) -> Unit,
     onOpenQuickActions: () -> Unit,
+    onPickAttachment: () -> Unit,
     onVoiceDictate: () -> Unit,
     onOpenLiveVoice: () -> Unit,
     onSend: () -> Unit
@@ -1422,6 +1444,19 @@ private fun FloatingCapsuleComposer(
                             modifier = Modifier.size(20.dp)
                         )
                     }
+                }
+
+                IconButton(
+                    onClick = onPickAttachment,
+                    enabled = !isBusy,
+                    modifier = Modifier.size(44.dp).testTag("chat_attachment_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AttachFile,
+                        contentDescription = "Attach image, video, document, code, audio or archive",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(19.dp)
+                    )
                 }
 
                 OutlinedTextField(

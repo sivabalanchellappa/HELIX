@@ -42,7 +42,8 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.role is string && data.role in ['user', 'assistant'] &&
              data.senderLabel is string && data.senderLabel.size() >= 1 && data.senderLabel.size() <= 40 &&
-             data.content is string && data.content.size() >= 1 && data.content.size() <= 16000;
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 16000 &&
+             (!('attachmentIds' in data) || (data.attachmentIds is list && data.attachmentIds.size() <= 10));
     }
 
     function isValidCouncilSession(data) {
@@ -85,6 +86,22 @@ service cloud.firestore {
     // --- USER-SCOPED WORKSPACE COLLECTIONS ---
     match /users/{userId} {
 
+      // Private attachment metadata; binary media remains in the Storage bucket.
+      match /attachments/{attachmentId} {
+        allow get, list: if isOwner(userId) && isValidId(attachmentId);
+        allow create: if isOwner(userId) &&
+          isValidId(attachmentId) &&
+          incoming().keys().hasOnly(['userId', 'fileName', 'storagePath', 'contentType', 'size', 'category', 'createdAt']) &&
+          incoming().userId == userId &&
+          incoming().fileName is string && incoming().fileName.size() >= 1 && incoming().fileName.size() <= 180 &&
+          incoming().storagePath is string && incoming().storagePath.matches('^media/' + userId + '/[a-zA-Z0-9_-]+/[A-Za-z0-9._-]+$') &&
+          incoming().contentType is string && incoming().contentType.size() <= 160 &&
+          incoming().size is int && incoming().size > 0 && incoming().size <= 1000000000 &&
+          incoming().category in ['image', 'video', 'document', 'code', 'audio', 'archive'] &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attachmentId);
+      }
       // Conversations
       match /conversations/{conversationId} {
         allow list: if isOwner(userId);
@@ -120,7 +137,7 @@ service cloud.firestore {
                            isValidChatMessage(incoming()) &&
                            incoming().userId == request.auth.uid &&
                            incoming().keys().hasAll(['userId', 'role', 'senderLabel', 'content', 'createdAt']) &&
-                           incoming().keys().hasOnly(['userId', 'role', 'senderLabel', 'content', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'role', 'senderLabel', 'content', 'attachmentIds', 'createdAt']) &&
                            incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                            exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
 

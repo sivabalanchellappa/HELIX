@@ -33,7 +33,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --upgrade pillow
       - run: python scripts/generate-platform-icons.py --platform windows
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - run: npm run check
       - run: npm run build
       - run: npm run desktop:win

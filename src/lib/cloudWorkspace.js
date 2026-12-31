@@ -1,7 +1,8 @@
 import {
   collection, doc, getDoc, getDocs, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { db, storage } from './firebase';
+import { getDownloadURL, ref } from 'firebase/storage';
 
 const userRoot = uid => collection(db, 'users', uid, 'conversations');
 export async function loadCloudConversations(uid) {
@@ -13,9 +14,19 @@ export async function loadCloudConversations(uid) {
       id: item.id,
       title: item.data().title,
       updatedAt: item.data().updatedAt?.toMillis?.() ?? Date.now(),
-      messages: messageSnap.docs.map(m => ({
-        role: m.data().role, content: m.data().content,
-        ...(m.data().role === 'assistant' ? { agent: m.data().senderLabel } : {})
+      messages: await Promise.all(messageSnap.docs.map(async m => {
+        const data = m.data();
+        const attachmentIds = Array.isArray(data.attachmentIds) ? data.attachmentIds.slice(0, 10) : [];
+        const attachments = await Promise.all(attachmentIds.map(async id => {
+          try {
+            const attachmentSnap = await getDoc(doc(db, 'users', uid, 'attachments', id));
+            if (!attachmentSnap.exists()) return null;
+            const metadata = attachmentSnap.data();
+            const downloadUrl = await getDownloadURL(ref(storage, metadata.storagePath));
+            return { id, name: metadata.fileName, contentType: metadata.contentType, size: metadata.size, category: metadata.category, storagePath: metadata.storagePath, downloadUrl };
+          } catch { return null; }
+        }));
+        return { role: data.role, content: data.content, ...(data.role === 'assistant' ? { agent: data.senderLabel } : {}), attachmentIds, attachments: attachments.filter(Boolean) };
       }))
     };
   }));
@@ -56,6 +67,7 @@ export async function saveCloudConversation(uid, conversation, activeAgent = 'He
         role: message.role === 'assistant' ? 'assistant' : 'user',
         senderLabel: String(message.agent || (message.role === 'assistant' ? activeAgent : 'You')).slice(0, 40),
         content: String(message.content || '').slice(0, 16000),
+        ...(Array.isArray(message.attachmentIds) && message.attachmentIds.length ? { attachmentIds: message.attachmentIds.slice(0, 10) } : {}),
         createdAt: serverTimestamp(),
       });
     });
