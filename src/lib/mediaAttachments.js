@@ -2,34 +2,17 @@ import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firest
 import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import { auth, db, storage } from './firebase';
 
-export const MAX_ATTACHMENT_BYTES = 1024 * 1024 * 1024;
-export const MAX_ATTACHMENTS_PER_MESSAGE = 10;
-const MIME_BY_EXTENSION = {
-  png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',
-  mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',
-  pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  txt:'text/plain',csv:'text/csv',js:'text/javascript',ts:'text/typescript',
-  py:'text/x-python',java:'text/x-java-source',zip:'application/zip',tar:'application/x-tar',gz:'application/gzip',
-  mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4'
-};
-const CATEGORY_BY_EXTENSION = {
-  png:'image',jpg:'image',jpeg:'image',webp:'image',gif:'image',mp4:'video',mov:'video',webm:'video',
-  pdf:'document',docx:'document',txt:'document',csv:'document',js:'code',ts:'code',py:'code',java:'code',
-  mp3:'audio',wav:'audio',m4a:'audio',zip:'archive',tar:'archive',gz:'archive'
-};
+export { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS_PER_MESSAGE } from './mediaAttachmentPolicy.js';
+import { describeAttachment } from './mediaAttachmentPolicy.js';
+
 const extensionOf = name => String(name || '').split('.').pop()?.toLowerCase() || '';
 function safeFileName(name) {
   const ext=extensionOf(name);
-  const base=String(name || 'attachment').replace(/\.[^.]*$/,'').normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,100)||'attachment';
+  const base=String(name || 'attachment').replace(/\\.[^.]*$/,'').normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,100)||'attachment';
   return ext ? `${base}.${ext.replace(/[^a-z0-9]/g,'').slice(0,10)}` : base;
 }
 function describeFile(file) {
-  const ext=extensionOf(file.name),category=CATEGORY_BY_EXTENSION[ext],expected=MIME_BY_EXTENSION[ext];
-  if(!category||!expected)throw new Error('This file type is not supported by HELIX Universal Attachments.');
-  const contentType=expected;
-  if(!Number.isFinite(file.size)||file.size<=0)throw new Error('The selected file is empty.');
-  if(file.size>MAX_ATTACHMENT_BYTES)throw new Error('HELIX supports files up to 1 GB each.');
-  return {category,contentType};
+  return describeAttachment(file.name, file.size);
 }
 export async function uploadAttachment(file,{onProgress=()=>{}}={}) {
   const user=auth?.currentUser;
