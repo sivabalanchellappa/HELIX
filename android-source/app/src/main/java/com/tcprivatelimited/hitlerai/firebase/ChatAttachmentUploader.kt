@@ -3,17 +3,18 @@ package com.tcprivatelimited.hitlerai.firebase
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.storage.FirebaseStorage
-import com.google.firebase.storage.StorageMetadata
+import com.google.firebase.auth.FirebaseAuth
+import com.tcprivatelimited.hitlerai.BuildConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
-import java.util.UUID
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 data class UploadedChatAttachment(val id: String, val fileName: String, val downloadUrl: String, val contentType: String, val size: Long, val category: String)
 
 private const val MAX_CHAT_ATTACHMENT_BYTES = 1_000_000_000L
-private const val HELIX_FIRESTORE_DATABASE = "ai-studio-android-hitlerai-d5ec51c2-7788-41d2-b4d7-7d248c648e62"
 private data class AttachmentType(val mime: String, val category: String)
 private val attachmentTypes = mapOf(
     "png" to AttachmentType("image/png", "image"), "jpg" to AttachmentType("image/jpeg", "image"),
@@ -30,14 +31,36 @@ private val attachmentTypes = mapOf(
     "wav" to AttachmentType("audio/wav", "audio"), "m4a" to AttachmentType("audio/mp4", "audio")
 )
 
-private fun safeObjectName(originalName: String): String {
-    val extension = originalName.substringAfterLast('.', "").lowercase()
-    val base = originalName.substringBeforeLast('.', originalName).replace(Regex("[^A-Za-z0-9_-]+"), "-").trim('-').take(100).ifBlank { "attachment" }
-    return if (extension.isBlank()) base else "$base.${extension.take(10)}"
+private fun apiBase(): String = BuildConfig.HELIX_API_BASE_URL.trimEnd('/')
+private fun connection(url: String, method: String, token: String?, contentType: String? = null): HttpURLConnection {
+    return (URL(url).openConnection() as HttpURLConnection).apply {
+        requestMethod = method
+        connectTimeout = 20_000
+        readTimeout = 120_000
+        doInput = true
+        token?.let { setRequestProperty("Authorization", "Bearer $it") }
+        contentType?.let { setRequestProperty("Content-Type", it) }
+    }
+}
+private fun responseText(connection: HttpURLConnection): String {
+    val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+    return stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+}
+private fun postJson(url: String, token: String, json: JSONObject): JSONObject {
+    val connection = connection(url, "POST", token, "application/json")
+    connection.doOutput = true
+    connection.outputStream.use { it.write(json.toString().toByteArray(Charsets.UTF_8)) }
+    val response = responseText(connection)
+    if (connection.responseCode !in 200..299) throw IllegalStateException(JSONObject(response).optString("error", "HELIX attachment request failed."))
+    connection.disconnect()
+    return JSONObject(response)
 }
 
-suspend fun uploadChatAttachment(context: Context, userId: String, uri: Uri): UploadedChatAttachment {
+suspend fun uploadChatAttachment(context: Context, userId: String, uri: Uri): UploadedChatAttachment = withContext(Dispatchers.IO) {
     require(userId.isNotBlank()) { "Sign in before uploading an attachment." }
+    val user = FirebaseAuth.getInstance().currentUser ?: throw IllegalStateException("Sign in before uploading an attachment.")
+    require(user.uid == userId) { "The active account does not own this upload." }
+    val token = user.getIdToken(false).await().token ?: throw IllegalStateException("Could not authenticate the attachment upload.")
     var originalName = "attachment"
     var size = -1L
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
@@ -49,28 +72,28 @@ suspend fun uploadChatAttachment(context: Context, userId: String, uri: Uri): Up
         }
     }
     if (size < 0) size = context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
-    require(size > 0L) { "The selected file is empty or its size cannot be determined." }
-    require(size <= MAX_CHAT_ATTACHMENT_BYTES) { "HELIX supports files up to 1 GB (1,000,000,000 bytes) each." }
+    require(size > 0L && size <= MAX_CHAT_ATTACHMENT_BYTES) { "HELIX supports files up to 1 GB (1,000,000,000 bytes) each." }
     val extension = originalName.substringAfterLast('.', "").lowercase()
     val type = attachmentTypes[extension] ?: throw IllegalArgumentException("This file type is not supported by HELIX Universal Attachments.")
-    val contentType = type.mime
-    val attachmentId = UUID.randomUUID().toString()
-    val objectPath = "media/$userId/$attachmentId/${safeObjectName(originalName)}"
-    val objectRef = FirebaseStorage.getInstance().reference.child(objectPath)
-    val metadata = StorageMetadata.Builder().setContentType(contentType)
-        .setCustomMetadata("ownerUid", userId).setCustomMetadata("attachmentId", attachmentId)
-        .setCustomMetadata("category", type.category).build()
-    objectRef.putFile(uri, metadata).await()
-    try {
-        val downloadUrl = objectRef.downloadUrl.await().toString()
-        val firestore = FirebaseFirestore.getInstance(HELIX_FIRESTORE_DATABASE)
-        firestore.collection("users").document(userId).collection("attachments").document(attachmentId)
-            .set(mapOf("userId" to userId, "fileName" to originalName.take(180), "storagePath" to objectPath,
-                "contentType" to contentType, "size" to size, "category" to type.category,
-                "createdAt" to FieldValue.serverTimestamp())).await()
-        return UploadedChatAttachment(attachmentId, originalName, downloadUrl, contentType, size, type.category)
-    } catch (error: Exception) {
-        runCatching { objectRef.delete().await() }
-        throw error
-    }
+
+    val initiated = postJson("${apiBase()}/api/attachments/initiate", token,
+        JSONObject().put("fileName", originalName).put("contentType", type.mime).put("size", size))
+    val id = initiated.getString("id")
+    val storage = initiated.getString("storage")
+    val uploadUrl = initiated.getString("uploadUrl")
+    val uploadType = if (storage == "gridfs") "application/octet-stream" else initiated.optJSONObject("headers")?.optString("Content-Type", type.mime) ?: type.mime
+    val upload = connection(if (uploadUrl.startsWith("http")) uploadUrl else apiBase() + uploadUrl,
+        "PUT", if (storage == "gridfs") token else null, uploadType)
+    upload.doOutput = true
+    upload.doInput = true
+    upload.setFixedLengthStreamingMode(size)
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        upload.outputStream.use { output -> input.copyTo(output, 64 * 1024) }
+    } ?: throw IllegalStateException("Could not open the selected file.")
+    val uploadResponse = responseText(upload)
+    if (upload.responseCode !in 200..299) throw IllegalStateException("Attachment upload failed: $uploadResponse")
+    upload.disconnect()
+
+    if (storage == "b2") postJson("${apiBase()}/api/attachments/$id/complete", token, JSONObject())
+    UploadedChatAttachment(id, originalName, "${apiBase()}/api/attachments/$id/download", type.mime, size, type.category)
 }
