@@ -8,5 +8,34 @@ service firebase.storage {
         && request.resource.size <= 2 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
     }
+    match /media/{userId}/{attachmentId}/{fileName} {
+      function isAllowedMediaType() {
+        return request.resource.contentType.matches('image/(png|jpeg|webp|gif)') ||
+          request.resource.contentType.matches('video/(mp4|quicktime|webm)') ||
+          request.resource.contentType == 'application/pdf' ||
+          request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+          request.resource.contentType == 'text/plain' ||
+          request.resource.contentType == 'text/csv' ||
+          request.resource.contentType.matches('(text|application)/(javascript|x-javascript|typescript|x-python|x-java-source)') ||
+          request.resource.contentType == 'application/zip' ||
+          request.resource.contentType == 'application/x-tar' ||
+          request.resource.contentType == 'application/gzip' ||
+          request.resource.contentType == 'audio/mpeg' ||
+          request.resource.contentType == 'audio/wav' ||
+          request.resource.contentType == 'audio/x-wav' ||
+          request.resource.contentType == 'audio/mp4' ||
+          request.resource.contentType == 'audio/m4a';
+      }
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null &&
+        request.auth.uid == userId &&
+        request.resource.size > 0 &&
+        request.resource.size <= 1073741824 &&
+        isAllowedMediaType() &&
+        request.resource.metadata.ownerUid == userId &&
+        request.resource.metadata.attachmentId == attachmentId;
+      allow update: if false;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
   }
 }
