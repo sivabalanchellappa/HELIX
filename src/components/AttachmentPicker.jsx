@@ -16,15 +16,14 @@ export function AttachmentPicker({attachments=[],setAttachments,notify}) {
   }
  };
  const remove=async attachment=>{setAttachments(current=>current.filter(item=>item.id!==attachment.id));try{await deleteAttachment(attachment);}catch(error){notify(error.message||'Could not remove attachment.');}};
- return <>
+ return <div className="helix-attachment-picker">
   <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={chooseFiles}/>
-  <button className="attach-btn" type="button" title="Attach image, video, document, code, audio or archive" aria-label="Attach files" onClick={()=>inputRef.current?.click()} disabled={busy}><Plus size={20}/></button>
+  <button className="attach-btn" type="button" title="Attach image, video, document, code, audio or archive" aria-label="Attach files" onClick={() => inputRef.current?.click()} disabled={busy}><Plus size={20}/></button>
   {(attachments.length>0||uploads.length>0)&&<div className="helix-attachment-draft" aria-live="polite">
-   {attachments.map(item=><div className="helix-attachment-chip" key={item.id}><AttachmentIcon category={item.category}/><span title={item.name}>{item.name}</span><small>{formatSize(item.size)}</small><button type="button" aria-label={`Remove ${item.name}`} onClick={()=>remove(item)}><X size={13}/></button></div>)}
+   {attachments.map(item=><div className="helix-attachment-chip" key={item.id}><AttachmentIcon category={item.category}/><span title={item.name}>{item.name}</span><small>{formatSize(item.size)}</small><button type="button" aria-label={`Remove ${item.name}`} onClick={() => remove(item)}><X size={13}/></button></div>)}
    {uploads.map(item=><div className="helix-attachment-chip uploading" key={item.key}><FileText size={15}/><span title={item.name}>{item.name}</span><small>{item.progress}%</small><div className="helix-attachment-progress"><i style={{width:`${item.progress}%`}}/></div></div>)}
   </div>}
- </>;
-}
+ </div>;}
 export function AttachmentMessage({attachments=[]}) {
  if(!attachments.length)return null;
  return <div className="helix-message-attachments">{attachments.map(item=>{
