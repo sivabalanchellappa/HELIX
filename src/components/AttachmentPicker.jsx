@@ -1,6 +1,6 @@
-import React,{useRef,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {FileText,Film,Image as ImageIcon,Music2,Plus,X,FileArchive} from 'lucide-react';
-import {deleteAttachment,uploadAttachment} from '../lib/mediaAttachments';
+import {deleteAttachment,downloadAttachment,uploadAttachment} from '../lib/mediaAttachments';
 const ACCEPT='.png,.jpg,.jpeg,.webp,.gif,.mp4,.mov,.webm,.pdf,.docx,.txt,.csv,.js,.ts,.py,.java,.zip,.mp3,.wav,.m4a,.tar,.gz';
 function formatSize(bytes){if(bytes<1048576)return `${Math.max(1,Math.round(bytes/1024))} KB`;return `${(bytes/1048576).toFixed(bytes>=104857600?0:1)} MB`;}
 function AttachmentIcon({category}){if(category==='image')return <ImageIcon size={15}/>;if(category==='video')return <Film size={15}/>;if(category==='audio')return <Music2 size={15}/>;if(category==='archive')return <FileArchive size={15}/>;return <FileText size={15}/>;}
@@ -27,12 +27,23 @@ export function AttachmentPicker({attachments=[],setAttachments,onUploadingChang
    {uploads.map(item=><div className="helix-attachment-chip uploading" key={item.key}><FileText size={15}/><span title={item.name}>{item.name}</span><small>{item.progress}%</small><div className="helix-attachment-progress"><i style={{width:`${item.progress}%`}}/></div></div>)}
   </div>}
  </div>;}
+function AttachmentItem({item}) {
+ const [url,setUrl]=useState('');
+ const [error,setError]=useState('');
+ useEffect(()=>{
+  let active=true,objectUrl='';
+  downloadAttachment(item.id).then(value=>{objectUrl=value;if(active)setUrl(value);else URL.revokeObjectURL(value);})
+   .catch(reason=>{if(active)setError(reason.message||'Attachment unavailable.');});
+  return ()=>{active=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};
+ },[item.id]);
+ if(error)return <div className="helix-file-attachment" role="status"><AttachmentIcon category={item.category}/><span>{item.name}</span><small>{error}</small></div>;
+ if(!url)return <div className="helix-file-attachment" aria-busy="true"><AttachmentIcon category={item.category}/><span>{item.name}</span><small>Loading…</small></div>;
+ if(item.category==='image')return <a className="helix-image-attachment" href={url} target="_blank" rel="noreferrer"><img src={url} alt={item.name} loading="lazy"/></a>;
+ if(item.category==='video')return <video className="helix-video-attachment" src={url} controls preload="metadata"/>;
+ if(item.category==='audio')return <audio className="helix-audio-attachment" src={url} controls preload="metadata"/>;
+ return <a className="helix-file-attachment" href={url} target="_blank" rel="noreferrer" download={item.name}><AttachmentIcon category={item.category}/><span>{item.name}</span><small>{formatSize(item.size)}</small></a>;
+}
 export function AttachmentMessage({attachments=[]}) {
  if(!attachments.length)return null;
- return <div className="helix-message-attachments">{attachments.map(item=>{
-  if(item.category==='image')return <a className="helix-image-attachment" key={item.id} href={item.downloadUrl} target="_blank" rel="noreferrer"><img src={item.downloadUrl} alt={item.name} loading="lazy"/></a>;
-  if(item.category==='video')return <video className="helix-video-attachment" key={item.id} src={item.downloadUrl} controls preload="metadata"/>;
-  if(item.category==='audio')return <audio className="helix-audio-attachment" key={item.id} src={item.downloadUrl} controls preload="metadata"/>;
-  return <a className="helix-file-attachment" key={item.id} href={item.downloadUrl} target="_blank" rel="noreferrer" download={item.name}><AttachmentIcon category={item.category}/><span>{item.name}</span><small>{formatSize(item.size)}</small></a>;
- })}</div>;
+ return <div className="helix-message-attachments">{attachments.map(item=><AttachmentItem key={item.id} item={item}/>)}</div>;
 }
