@@ -5,7 +5,7 @@
 - Cloud Firestore stores chat messages, attachment IDs and user-scoped metadata.
 - Firebase Storage is the authenticated client SDK layer over Google Cloud Storage; media objects live in a Firebase-connected GCS bucket.
 - Web and Electron Windows/macOS/Linux clients share the same React workspace.
-- The native Android Compose app still needs its own picker/upload UI integration before Android support is complete.
+- Native Android Home Chat has its own OpenDocument picker and Firebase Storage upload service; the uploaded attachment link is inserted into the chat prompt.
 
 ## Supported types
 - Images: PNG, JPG, JPEG, WebP, GIF
@@ -20,7 +20,7 @@ Maximum size is 1 GiB per file; up to 10 attachments can be linked to a message.
 ## Required cloud setup
 1. Enable billing on the Firebase/Google Cloud project. Cloud Storage for Firebase requires Blaze; India-region storage is not guaranteed free.
 2. In Firebase Console → Storage, create/select a Firebase-connected bucket in Mumbai (asia-south1). A generic, unlinked GCS bucket cannot be used by the Firebase Storage SDK.
-3. Set VITE_FIREBASE_STORAGE_BUCKET to the exact bucket name (without gs://) for the selected media bucket.
+3. Set VITE_FIREBASE_STORAGE_BUCKET to the exact bucket name (without gs://) for web/Electron. For native Android, ensure the Firebase app configuration used to generate google-services.json points its storage_bucket to the same Firebase-connected bucket.
 4. Deploy rules: firebase deploy --only storage,firestore --project gen-lang-client-0422625744
 5. Verify the bucket location in Google Cloud Console. Keep the bucket private.
 
@@ -33,4 +33,4 @@ Maximum size is 1 GiB per file; up to 10 attachments can be linked to a message.
 - Current validation is extension/MIME-based; production malware scanning and server-side file-signature inspection remain follow-up hardening.
 
 ## Implementation boundary
-Web Home Chat and Electron desktop shells share upload, progress, metadata, previews and downloads. Native Android Compose is a separate client and still requires picker/upload UI wiring. Uploading a file does not yet make every AI model understand its contents; document extraction, video frame/audio processing and multimodal context injection are a separate milestone.
+Web Home Chat and Electron Windows/macOS/Linux shells share upload, progress, metadata, previews and downloads. Native Android Home Chat uploads to the same private bucket and inserts a link into the prompt; native inline previews are not yet implemented. Uploading a file does not yet make every AI model understand its contents; document extraction, video frame/audio processing and multimodal context injection are a separate milestone.
