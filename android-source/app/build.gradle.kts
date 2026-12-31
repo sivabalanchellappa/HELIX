@@ -1,3 +1,7 @@
+import RenderingHints
+import Ellipse2D
+import BufferedImage
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -60,19 +64,19 @@ val syncHelixLauncherIcon = tasks.register("syncHelixLauncherIcon") {
         val cropLeft = (sourceImage.width - cropSide) / 2
         val cropTop = (sourceImage.height - cropSide) / 2
 
-        fun renderIcon(size: Int, round: Boolean): java.awt.image.BufferedImage {
-            val output = java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        fun renderIcon(size: Int, round: Boolean): BufferedImage {
+            val output = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
             val graphics = output.createGraphics()
             graphics.setRenderingHint(
-                java.awt.RenderingHints.KEY_INTERPOLATION,
-                java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC
+                RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BICUBIC
             )
             graphics.setRenderingHint(
-                java.awt.RenderingHints.KEY_ANTIALIASING,
-                java.awt.RenderingHints.VALUE_ANTIALIAS_ON
+                RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON
             )
             if (round) {
-                graphics.clip(java.awt.geom.Ellipse2D.Float(0f, 0f, size.toFloat(), size.toFloat()))
+                graphics.clip(Ellipse2D.Float(0f, 0f, size.toFloat(), size.toFloat()))
             }
             graphics.drawImage(
                 sourceImage,
