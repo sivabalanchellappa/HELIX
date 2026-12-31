@@ -15,6 +15,7 @@ export async function loadCloudConversations(uid) {
       updatedAt: item.data().updatedAt?.toMillis?.() ?? Date.now(),
       messages: messageSnap.docs.map(m => ({
         role: m.data().role, content: m.data().content,
+        ...(m.data().attachmentIds ? { attachments: String(m.data().attachmentIds).split(',').filter(Boolean).map(id => ({ id })) } : {}),
         ...(m.data().role === 'assistant' ? { agent: m.data().senderLabel } : {})
       }))
     };
@@ -56,6 +57,7 @@ export async function saveCloudConversation(uid, conversation, activeAgent = 'He
         role: message.role === 'assistant' ? 'assistant' : 'user',
         senderLabel: String(message.agent || (message.role === 'assistant' ? activeAgent : 'You')).slice(0, 40),
         content: String(message.content || '').slice(0, 16000),
+        ...(Array.isArray(message.attachments) && message.attachments.length ? { attachmentIds: message.attachments.map(item => String(item.id || '')).filter(Boolean).slice(0, 10).join(',') } : {}),
         createdAt: serverTimestamp(),
       });
     });

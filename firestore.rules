@@ -42,7 +42,8 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.role is string && data.role in ['user', 'assistant'] &&
              data.senderLabel is string && data.senderLabel.size() >= 1 && data.senderLabel.size() <= 40 &&
-             data.content is string && data.content.size() >= 1 && data.content.size() <= 16000;
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 16000 &&
+             (!('attachmentIds' in data) || (data.attachmentIds is string && data.attachmentIds.size() <= 4000));
     }
 
     function isValidCouncilSession(data) {
@@ -120,7 +121,7 @@ service cloud.firestore {
                            isValidChatMessage(incoming()) &&
                            incoming().userId == request.auth.uid &&
                            incoming().keys().hasAll(['userId', 'role', 'senderLabel', 'content', 'createdAt']) &&
-                           incoming().keys().hasOnly(['userId', 'role', 'senderLabel', 'content', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'role', 'senderLabel', 'content', 'attachmentIds', 'createdAt']) &&
                            incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                            exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
 
