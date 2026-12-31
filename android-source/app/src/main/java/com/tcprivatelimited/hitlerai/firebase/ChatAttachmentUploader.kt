@@ -3,7 +3,6 @@ package com.tcprivatelimited.hitlerai.firebase
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
@@ -66,7 +65,7 @@ suspend fun uploadChatAttachment(context: Context, userId: String, uri: Uri): Up
     objectRef.putFile(uri, metadata).await()
     try {
         val downloadUrl = objectRef.downloadUrl.await().toString()
-        val firestore = FirebaseFirestore.getInstance(FirebaseApp.getInstance(), HELIX_FIRESTORE_DATABASE)
+        val firestore = FirebaseFirestore.getInstance(HELIX_FIRESTORE_DATABASE)
         firestore.collection("users").document(userId).collection("attachments").document(attachmentId)
             .set(mapOf("userId" to userId, "fileName" to originalName.take(180), "storagePath" to objectPath,
                 "contentType" to contentType, "size" to size, "category" to type.category,
