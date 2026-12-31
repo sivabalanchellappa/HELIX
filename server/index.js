@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import { chat, council, planAgentX, runAgentXAgent, reviewAgentX, analyzeScreen, planMobiusRequest, reviewMobiusExecution, getAIStatus } from './src/ai.js';
 import { getFirebaseAuth } from './src/firebaseAdmin.js';
+import { createMediaMultipart, completeMediaMultipart, createMediaDownloadUrl, deleteMediaAttachment, abortMediaMultipart } from './src/mediaStorage.js';
 import { getNeuraleseStatus, relayNeuraleseEnvelope } from './src/neuralese.js';
 
 const app = express();
@@ -19,7 +20,7 @@ app.use(cors({
   origin: allowedOrigins.length
     ? (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin))
     : true,
-  methods: ['GET', 'POST', 'OPTIONS'],
+  methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json({ limit: '6mb' }));
@@ -52,6 +53,52 @@ async function requireFirebaseUser(req, res, next) {
     return res.status(401).json({ error: 'Your session is invalid or expired. Please sign in again.' });
   }
 }
+
+app.post('/api/media/multipart', requireFirebaseUser, async (req, res) => {
+  try {
+    const upload = await createMediaMultipart({ uid: req.firebaseUser.uid, ...(req.body || {}) });
+    res.status(201).json(upload);
+  } catch (error) {
+    console.error('Media multipart initialization failed:', error);
+    res.status(error.status || 500).json({ error: error.message || 'Could not initialize the file upload.' });
+  }
+});
+
+app.post('/api/media/multipart/complete', requireFirebaseUser, async (req, res) => {
+  try {
+    const attachment = await completeMediaMultipart({ uid: req.firebaseUser.uid, ...(req.body || {}) });
+    res.status(201).json({ attachment });
+  } catch (error) {
+    console.error('Media multipart completion failed:', error);
+    res.status(error.status || 500).json({ error: error.message || 'Could not complete the file upload.' });
+  }
+});
+
+app.post('/api/media/multipart/abort', requireFirebaseUser, async (req, res) => {
+  try {
+    res.json(await abortMediaMultipart({ uid: req.firebaseUser.uid, ...(req.body || {}) }));
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message || 'Could not abort the upload.' });
+  }
+});
+
+app.post('/api/media/download', requireFirebaseUser, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await createMediaDownloadUrl({ uid: req.firebaseUser.uid, id: req.body?.id }));
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message || 'Could not prepare the attachment download.' });
+  }
+});
+
+app.delete('/api/media/:id', requireFirebaseUser, async (req, res) => {
+  try {
+    res.json(await deleteMediaAttachment({ uid: req.firebaseUser.uid, id: req.params.id }));
+  } catch (error) {
+    console.error('Media deletion failed:', error);
+    res.status(error.status || 500).json({ error: error.message || 'Could not delete the attachment.' });
+  }
+});
 
 app.get('/api/neuralese/status', requireFirebaseUser, (_req, res) => {
   res.set('Cache-Control', 'no-store');
