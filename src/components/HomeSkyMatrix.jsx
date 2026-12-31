@@ -39,11 +39,46 @@ function solarTime(date,lat,lon,isSunrise){
  const utcDate=new Date(utcMidnight+UT*3600000);
  return new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit',timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone}).format(utcDate);
 }
+function matrixTone(row,col,phase,isDay){
+ const size=36,c=(size-1)/2,x=col-c,y=row-c;
+ const radius=Math.hypot(x,y);
+ const angle=Math.atan2(y,x);
+ const wrap=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));
+ const sunCore=radius<4.2;
+ const corona=radius>=4.2&&radius<7.2;
+ const rayAngle=Math.PI*2/24;
+ const rayDistance=wrap(angle-Math.round(angle/rayAngle)*rayAngle);
+ const rays=radius>=6.5&&radius<15.8&&rayDistance<.052+Math.max(0,Math.sin(angle*7))*.012;
+ const orbit=(a,b,rotation,thickness=.052)=>{
+  const rx=x*Math.cos(rotation)+y*Math.sin(rotation);
+  const ry=-x*Math.sin(rotation)+y*Math.cos(rotation);
+  return Math.abs(Math.hypot(rx/a,ry/b)-1)<thickness;
+ };
+ const rings=orbit(15.2,8.2,.12)||orbit(13.5,5.4,1.02)||orbit(14.6,6.2,-.88);
+ const moonAngle=phase*Math.PI*2-Math.PI/2;
+ const mx= c+Math.cos(moonAngle)*13.2;
+ const my= c+Math.sin(moonAngle)*7.1;
+ const moonRadius=Math.hypot(col-mx,row-my);
+ const moonDisk=moonRadius<2.25;
+ const moonCutout=Math.hypot(col-(mx+1.15),row-(my-.1))<1.95;
+ const moon=moonDisk&&!moonCutout;
+ const moonOrbit=orbit(13.2,7.1,.0,.09);
+ const sparkle=(radius>15&&((row*13+col*7)%29===0));
+ if(sunCore)return isDay?'sun-core':'sun-rest';
+ if(corona)return isDay?'sun-corona':'sun-rest';
+ if(rays)return isDay?'sun-ray':'sun-ray-rest';
+ if(moon)return isDay?'moon-rest':'moon-active';
+ if(rings)return 'orbit-dot';
+ if(moonOrbit&&Math.abs(wrap(angle-moonAngle))<.16)return isDay?'orbit-dot':'moon-trail';
+ if(sparkle)return 'star-dot';
+ return radius<17&&((row+col)%3===0)?'field-dot':'';
+}
 export default function HomeSkyMatrix({userName='there'}){
  const [now,setNow]=useState(()=>new Date());
  const [coords,setCoords]=useState(null);
  const [locationState,setLocationState]=useState('pending');
  const moon=useMemo(()=>moonDetails(now),[now]);
+ const isDay=now.getHours()>=6&&now.getHours()<18;
  useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(timer)},[]);
  useEffect(()=>{
   if(!navigator.geolocation){setLocationState('unavailable');return}
@@ -54,27 +89,27 @@ export default function HomeSkyMatrix({userName='there'}){
   );
  },[]);
  const sun=useMemo(()=>coords?{rise:solarTime(now,coords.lat,coords.lon,true),set:solarTime(now,coords.lat,coords.lon,false)}:null,[coords,now]);
- const dots=Array.from({length:576},(_,i)=>{
-  const row=Math.floor(i/24),col=i%24;
-  const nx=(col-11.5)/11.5,ny=(row-11.5)/11.5;
-  const radius=Math.sqrt(nx*nx+ny*ny);
-  const wave=Math.sin((row+col)*.46+moon.phase*Math.PI*2);
-  const isSun=row===5&&col===5;
-  const isMoon=row===18&&col===18;
-  const tone=isSun?'sun-dot':isMoon?'moon-dot':radius<.94&&wave>-.58?'lit':'dim';
-  return <i key={i} className={tone} aria-label={isSun?'Sun':isMoon?'Moon':undefined} aria-hidden="true"/>;
- });
- return <section className="home-sky-matrix" aria-label="HELIX local time, sun and moon dashboard">
+ const dots=useMemo(()=>Array.from({length:36*36},(_,i)=>{
+  const row=Math.floor(i/36),col=i%36;
+  const tone=matrixTone(row,col,moon.phase,isDay);
+  return <i key={i} className={tone||undefined} aria-hidden="true"/>;
+ }),[moon.phase,isDay]);
+ return <section className={`home-sky-matrix ${isDay?'is-day':'is-night'}`} aria-label="HELIX local time, sun and moon dashboard">
   <div className="sky-logo-watermark" aria-hidden="true"><img src={LOGO_SRC} alt=""/></div>
-  <div className="sky-matrix-stage"><div className="sky-matrix-art">{dots}</div></div>
+  <div className="sky-matrix-stage">
+   <div className="sky-matrix-frame">
+    <div className="sky-matrix-art" role="img" aria-label={isDay?'Golden sun and orbital Matrix dot, daytime visibility':'Golden sun and orbital Matrix dot with visible crescent moon, nighttime visibility'}>{dots}</div>
+    <span className="sky-matrix-caption">{isDay?'SUN · DAYLIGHT':'MOON · NIGHT'}</span>
+   </div>
+  </div>
   <div className="sky-greeting">
    <div className="sky-time-greeting">{greetingFor(now.getHours())}</div>
    <h2>Hello, I'm Helix</h2>
    <p className="sky-invitation">How can I help you, <strong>{userName}</strong>?</p>
    <div className="sky-celestial-grid">
-    <div className="sky-celestial-item"><span className="sky-celestial-icon sun-symbol" aria-hidden="true">●</span><span><small>Sunrise</small><b>{sun?.rise|| (locationState==='denied'?'Location off':'Locating…')}</b></span></div>
-    <div className="sky-celestial-item"><span className="sky-celestial-icon sun-symbol" aria-hidden="true">●</span><span><small>Sunset</small><b>{sun?.set|| (locationState==='denied'?'Location off':'Locating…')}</b></span></div>
-    <div className="sky-celestial-item"><span className="sky-celestial-icon moon-symbol" aria-hidden="true">●</span><span><small>Moon phase</small><b>{moon.name}</b></span></div>
+    <div className="sky-celestial-item"><span className="sky-celestial-icon sun-symbol" aria-hidden="true">☼</span><span><small>Sunrise</small><b>{sun?.rise|| (locationState==='denied'?'Location off':'Locating…')}</b></span></div>
+    <div className="sky-celestial-item"><span className="sky-celestial-icon sun-symbol" aria-hidden="true">☀</span><span><small>Sunset</small><b>{sun?.set|| (locationState==='denied'?'Location off':'Locating…')}</b></span></div>
+    <div className="sky-celestial-item"><span className="sky-celestial-icon moon-symbol" aria-hidden="true">☾</span><span><small>Moon phase</small><b>{moon.name}</b></span></div>
    </div>
    <p className="sky-date-line">{now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · {now.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})} · {moon.illumination}% illuminated</p>
   </div>
