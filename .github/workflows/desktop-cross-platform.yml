@@ -42,7 +42,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --upgrade pillow
       - run: python scripts/generate-platform-icons.py --platform macos
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - run: npm run check
       - run: npm test
       - run: npm run desktop:mac -- --publish never
@@ -70,7 +70,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --upgrade pillow
       - run: python scripts/generate-platform-icons.py --platform linux
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - run: npm run check
       - run: npm test
       - run: npm run desktop:linux -- --publish never
