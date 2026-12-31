@@ -111,3 +111,41 @@
 .mobius-cursor-only .mobius-cursor-activity{z-index:2147483001;right:max(92px,calc(env(safe-area-inset-right) + 84px));bottom:max(18px,calc(env(safe-area-inset-bottom) + 18px));width:min(320px,calc(100vw - 112px));max-height:min(34dvh,240px);}
 @media(max-width:600px){.mobius-cursor-only .mobius-cursor-button{width:70px!important;height:70px!important;border-radius:18px!important}.mobius-cursor-only .mobius-cursor-activity{right:max(82px,calc(env(safe-area-inset-right) + 76px));width:min(260px,calc(100vw - 98px));}}
 @media(prefers-reduced-motion:reduce){.mobius-cursor-only .mobius-cursor-stage,.mobius-cursor-only .mobius-cursor-button{will-change:auto!important;transition:none!important;}}
+
+
+/* Mobius floating cursor media: restore the intended circular nebula core.
+   Keep the supplied still image as a real fallback behind the looping video. */
+.mobius-cursor-only .mobius-cursor-button{
+  width:78px!important;height:78px!important;min-width:78px!important;min-height:78px!important;
+  aspect-ratio:1/1!important;border-radius:50%!important;overflow:hidden!important;
+  padding:0!important;background:#050b16!important;
+  border:1px solid rgba(151,222,247,.58)!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.42),0 0 0 3px rgba(104,190,226,.13),0 0 34px rgba(104,190,226,.28)!important;
+}
+.mobius-cursor-only .mobius-cursor-button::before{display:none!important;content:none!important}
+.mobius-cursor-only .mobius-core-image,
+.mobius-cursor-only .mobius-core-video{
+  position:absolute!important;inset:0!important;z-index:2!important;
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;object-fit:cover!important;object-position:center!important;
+  border:0!important;border-radius:50%!important;mix-blend-mode:normal!important;
+  filter:saturate(1.08) contrast(1.04)!important;pointer-events:none!important;
+}
+.mobius-cursor-only .mobius-core-image{z-index:1!important}
+.mobius-cursor-only .mobius-core-video{z-index:2!important}
+.mobius-cursor-only .mobius-cursor-stage.video-failed .mobius-core-video{display:none!important}
+.mobius-cursor-only .mobius-cursor-stage.video-failed .mobius-core-image{display:block!important}
+.mobius-cursor-only .mobius-cursor-glow{z-index:3!important;inset:-5px!important;border-radius:50%!important}
+.mobius-cursor-only .mobius-cursor-button{touch-action:none!important}
+.mobius-cursor-only .mobius-cursor-stage.listening .mobius-cursor-button,
+.mobius-cursor-only .mobius-cursor-stage.speaking .mobius-cursor-button{
+  border-color:rgba(151,230,255,.92)!important;
+  box-shadow:0 0 0 4px rgba(104,210,242,.12),0 0 38px rgba(76,193,237,.4)!important;
+}
+@media(max-width:600px){
+  .mobius-cursor-only .mobius-cursor-button{width:70px!important;height:70px!important;min-width:70px!important;min-height:70px!important;border-radius:50%!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .mobius-cursor-only .mobius-core-video{display:none!important}
+  .mobius-cursor-only .mobius-core-image{display:block!important}
+}
