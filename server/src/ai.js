@@ -23,9 +23,17 @@ function providerConfig() {
       maxOutputTokens: Math.min(128000, Math.max(256, Number.isFinite(Number(process.env.ASTRA_MAX_OUTPUT_TOKENS)) && process.env.ASTRA_MAX_OUTPUT_TOKENS ? Number(process.env.ASTRA_MAX_OUTPUT_TOKENS) : 4096))
     };
   }
+  if (provider === "nvidia") return {
+    provider, model: process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b",
+    configured: Boolean(process.env.NVIDIA_API_KEY)
+  };
   if (provider === "vertex") return {
     provider, model: process.env.VERTEX_MODEL || "gemini-2.5-flash",
     configured: Boolean(process.env.GOOGLE_CLOUD_PROJECT || process.env.GOOGLE_APPLICATION_CREDENTIALS)
+  };
+  if (provider === "ollama") return {
+    provider, model: process.env.OLLAMA_MODEL || "local-model",
+    configured: Boolean(process.env.OLLAMA_MODEL && (process.env.OLLAMA_API_KEY || !/^https:\/\//i.test(process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434/v1")))
   };
   return { provider: "gemini", model: process.env.GEMINI_MODEL || "gemini-2.5-flash", configured: Boolean(process.env.GEMINI_API_KEY) };
 }
@@ -45,7 +53,8 @@ function providerChain(system, messages, providerOverride) {
     return [requested];
   }
   const prompt = lastPrompt(messages) + ' ' + String(system || '').toLowerCase();
-  const available = ['openrouter','ollama','openai','anthropic','gemini'].filter(p => {
+  const available = ['nvidia','openrouter','ollama','openai','anthropic','gemini'].filter(p => {
+    if (p === 'nvidia') return !!process.env.NVIDIA_API_KEY;
     if (p === 'openrouter') return !!process.env.OPENROUTER_API_KEY;
     if (p === 'ollama') return !!process.env.OLLAMA_MODEL && (!!process.env.OLLAMA_API_KEY || !/^https:\/\//i.test(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434/v1'));
     if (p === 'openai') return !!process.env.OPENAI_API_KEY && !!process.env.OPENAI_MODEL;
@@ -132,6 +141,34 @@ async function generateOpenAI(system, messages) {
   if (!answer) throw Object.assign(new Error('OpenAI returned no text content.'), { status: 502 });
   return answer;
 }
+async function generateNvidia(system, messages) {
+  const key = process.env.NVIDIA_API_KEY;
+  const model = process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b';
+  if (!key) throw Object.assign(new Error('NVIDIA NIM requires NVIDIA_API_KEY.'), { status: 503 });
+  const response = await fetch((process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\\/+$/, '') + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS || 90000)),
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'system', content: String(system || '').slice(0, 12000) }, ...messages.slice(-16).map(m => ({
+        role: m.role === 'assistant' ? 'assistant' : 'user',
+        content: String(m.content || '').slice(0, 12000)
+      }))],
+      temperature: 0.4,
+      max_tokens: Number(process.env.NVIDIA_MAX_TOKENS || 4096),
+      stream: false
+    })
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; }
+  catch { throw Object.assign(new Error(`NVIDIA NIM returned invalid JSON (HTTP ${response.status}).`), { status: 502 }); }
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || `NVIDIA NIM request failed (HTTP ${response.status}).`), { status: response.status });
+  const answer = data.choices?.[0]?.message?.content || '';
+  if (typeof answer !== 'string' || !answer.trim()) throw Object.assign(new Error('NVIDIA NIM returned no text content.'), { status: 502 });
+  return answer;
+}
 async function generateOpenRouter(system, messages) {
   const key = process.env.OPENROUTER_API_KEY;
   const model = process.env.OPENROUTER_MODEL || 'openrouter/free';
@@ -202,7 +239,7 @@ async function generate(system, messages, providerOverride) {
   }
   const chain = providerChain(system, messages, providerOverride);
   if (!chain.length) throw Object.assign(new Error('No AI provider is configured. Set OPENROUTER_API_KEY for hosted free-model routing, configure a hosted Ollama-compatible endpoint, or add another server-side provider credential.'), { status: 503 });
-  const providers = { astra: generateAstra, openrouter: generateOpenRouter, ollama: generateOllama, gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
+  const providers = { astra: generateAstra, nvidia: generateNvidia, openrouter: generateOpenRouter, ollama: generateOllama, gemini: generateGemini, openai: generateOpenAI, anthropic: generateAnthropic };
   const failures = [];
   for (const provider of chain) {
     try { return await providers[provider](system, messages); }
