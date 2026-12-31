@@ -567,3 +567,5 @@ input,textarea,select{accent-color:var(--accent)}
 .helix-audio-attachment{display:block;width:min(100%,420px)}
 .helix-file-attachment{text-decoration:none}
 .helix-file-attachment:hover{border-color:var(--edge-hot)}
+
+.helix-attachment-picker{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:40px;max-width:100%}
