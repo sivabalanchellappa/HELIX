@@ -21,7 +21,7 @@ const SAFE_MIME_TYPES = new Set(Object.values(MIME_BY_EXTENSION));
 const extensionOf = name => String(name || '').split('.').pop()?.toLowerCase() || '';
 function safeFileName(name) {
   const ext=extensionOf(name);
-  const base=String(name || 'attachment').replace(/\\.[^.]*$/,'').normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,100)||'attachment';
+  const base=String(name || 'attachment').replace(/\.[^.]*$/,'').normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,100)||'attachment';
   return ext ? `${base}.${ext.replace(/[^a-z0-9]/g,'').slice(0,10)}` : base;
 }
 function describeFile(file) {
