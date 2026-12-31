@@ -42,7 +42,8 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.role is string && data.role in ['user', 'assistant'] &&
              data.senderLabel is string && data.senderLabel.size() >= 1 && data.senderLabel.size() <= 40 &&
-             data.content is string && data.content.size() >= 1 && data.content.size() <= 16000;
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 16000 &&
+             (!('attachmentIds' in data) || (data.attachmentIds is list && data.attachmentIds.size() <= 10));
     }
 
     function isValidCouncilSession(data) {
@@ -85,6 +86,198 @@ service cloud.firestore {
     // --- USER-SCOPED WORKSPACE COLLECTIONS ---
     match /users/{userId} {
 
+      // Private attachment metadata; binary media remains in the Storage bucket.
+      match /attachments/{attachmentId} {
+        allow get, list: if isOwner(userId) && isValidId(attachmentId);
+        allow create: if isOwner(userId) &&
+          isValidId(attachmentId) &&
+          incoming().keys().hasOnly(['userId', 'fileName', 'storagePath', 'contentType', 'size', 'category', 'createdAt']) &&
+          incoming().userId == userId &&
+          incoming().fileName is string && incoming().fileName.size() >= 1 && incoming().fileName.size() <= 180 &&
+          incoming().storagePath is string && incoming().storagePath.matches('^media/' + userId + '/[a-zA-Z0-9_-]+/[A-Za-z0-9._-]+
+      match /conversations/{conversationId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(conversationId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidConversation(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'activeAgent', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidConversation(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'activeAgent', 'lastMessagePreview', 'messageCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        // Conversation Messages Subcollection (Parent Gate enforced on create)
+        match /messages/{messageId} {
+          allow list: if isOwner(userId) && isValidId(conversationId);
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           isValidChatMessage(incoming()) &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().keys().hasAll(['userId', 'role', 'senderLabel', 'content', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'role', 'senderLabel', 'content', 'attachmentIds', 'createdAt']) &&
+                           incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                           exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        }
+      }
+
+      // Five-AI Council Sessions
+      match /councilSessions/{sessionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(sessionId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidCouncilSession(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'prompt', 'edithResponse', 'visionResponse', 'ultronResponse', 'fridayResponse', 'jarvisResponse', 'synthesis', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'prompt', 'edithResponse', 'visionResponse', 'ultronResponse', 'fridayResponse', 'jarvisResponse', 'synthesis', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // Social Feed Posts
+      match /feedPosts/{postId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(postId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(postId) &&
+                         isValidFeedPost(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'authorName', 'text', 'likes', 'likedByMe', 'comments', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'authorName', 'text', 'likes', 'likedByMe', 'comments', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(postId) &&
+                         isValidFeedPost(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           // Action: Toggle Like
+                           incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'likedByMe', 'updatedAt']) ||
+                           // Action: Add Comment
+                           incoming().diff(existing()).affectedKeys().hasOnly(['comments', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(postId);
+      }
+
+      // Saved Library Items
+      match /libraryItems/{itemId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(itemId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidLibraryItem(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'content', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'content', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      // Workspace Projects
+      match /projects/{projectId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidProject(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'description', 'instructions', 'preferredAgent', 'linkedPlugins', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'description', 'instructions', 'preferredAgent', 'linkedPlugins', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidProject(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'instructions', 'preferredAgent', 'linkedPlugins', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(projectId);
+      }
+
+      // AGENTX task plans, specialist outputs and Supervisor reviews
+      match /agentTasks/{taskId} {
+        function validAgentTask(data) {
+          return data.userId is string && data.userId == userId &&
+                 data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+                 data.objective is string && data.objective.size() >= 1 && data.objective.size() <= 4000 &&
+                 data.mode in ['fast', 'balanced', 'deep'] &&
+                 data.status in ['awaiting_approval', 'running', 'paused', 'review_required', 'completed', 'failed', 'cancelled'] &&
+                 data.plan is map && data.plan.keys().hasOnly(['title', 'objective', 'successCriteria', 'risks', 'tasks']) &&
+                 data.plan.tasks is list && data.plan.tasks.size() <= 6 &&
+                 data.outputs is map && data.outputs.keys().hasOnly(['Researcher', 'Analyst', 'Developer', 'Documentation']) &&
+                 data.agentStatuses is map &&
+                 data.approved is bool &&
+                 data.activeAgent is string && data.activeAgent.size() <= 40 &&
+                 (data.review == null || data.review is map);
+        }
+
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(taskId);
+
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+          validAgentTask(incoming()) &&
+          incoming().keys().hasAll(['userId', 'title', 'objective', 'mode', 'status', 'plan', 'outputs', 'agentStatuses', 'approved', 'activeAgent', 'review', 'error', 'createdAt', 'updatedAt', 'completedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'objective', 'mode', 'status', 'plan', 'outputs', 'agentStatuses', 'approved', 'activeAgent', 'review', 'error', 'createdAt', 'updatedAt', 'completedAt']) &&
+          incoming().error is string && incoming().error.size() <= 1000 &&
+          incoming().createdAt is number && incoming().updatedAt is number &&
+          (incoming().completedAt == null || incoming().completedAt is number);
+
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          validAgentTask(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is number &&
+          incoming().error is string && incoming().error.size() <= 1000 &&
+          (incoming().completedAt == null || incoming().completedAt is number) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'objective', 'mode', 'status', 'plan', 'outputs', 'agentStatuses', 'approved', 'activeAgent', 'review', 'error', 'updatedAt', 'completedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+    }
+  }
+}
+) &&
+          incoming().contentType is string && incoming().contentType.size() <= 160 &&
+          incoming().size is int && incoming().size > 0 && incoming().size <= 1073741824 &&
+          incoming().category in ['image', 'video', 'document', 'code', 'audio', 'archive'] &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attachmentId);
+      }
+
       // Conversations
       match /conversations/{conversationId} {
         allow list: if isOwner(userId);
@@ -120,7 +313,7 @@ service cloud.firestore {
                            isValidChatMessage(incoming()) &&
                            incoming().userId == request.auth.uid &&
                            incoming().keys().hasAll(['userId', 'role', 'senderLabel', 'content', 'createdAt']) &&
-                           incoming().keys().hasOnly(['userId', 'role', 'senderLabel', 'content', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'role', 'senderLabel', 'content', 'attachmentIds', 'createdAt']) &&
                            incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                            exists(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
 
