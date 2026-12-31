@@ -5,7 +5,7 @@ import { Router } from 'express';
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { describeAttachment } from '../../src/lib/mediaAttachmentPolicy.js';
-import { attachmentBucketName, getAttachmentDatabase, getB2Client, gridFsThreshold, maxAttachmentBytes, objectId } from './attachmentStorage.js';
+import { attachmentBucketName, getAttachmentDatabase, getB2Client, gridFsThreshold, maxAttachmentBytes } from './attachmentStorage.js';
 
 const router = Router();
 const cleanName = value => String(value || 'attachment').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120) || 'attachment';
@@ -13,7 +13,7 @@ const fail = (res, status, error) => res.status(status).json({ error });
 
 async function ownedRecord(uid, id) {
   const { db } = await getAttachmentDatabase();
-  const record = await db.collection('attachmentMetadata').findOne({ _id: objectId(id), ownerUid: uid });
+  const record = await db.collection('attachmentMetadata').findOne({ attachmentId: String(id), ownerUid: uid });
   return { db, record };
 }
 
