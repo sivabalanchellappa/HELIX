@@ -30,7 +30,7 @@ service firebase.storage {
       allow create: if request.auth != null &&
         request.auth.uid == userId &&
         request.resource.size > 0 &&
-        request.resource.size <= 1073741824 &&
+        request.resource.size <= 1000000000 &&
         isAllowedMediaType() &&
         request.resource.metadata.ownerUid == userId &&
         request.resource.metadata.attachmentId == attachmentId;
