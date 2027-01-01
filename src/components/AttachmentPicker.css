@@ -1,0 +1,24 @@
+.helix-attachment-picker{display:contents}
+.helix-attach-dismiss{position:fixed;inset:0;z-index:70;border:0;background:transparent;cursor:default}
+.helix-attach-menu{position:absolute;z-index:80;left:0;bottom:calc(100% + 13px);width:min(340px,calc(100vw - 42px));padding:10px;border:1px solid rgba(255,255,255,.13);border-radius:23px;background:rgba(42,43,45,.97);box-shadow:0 22px 64px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.055);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);animation:helix-attach-in .18s ease-out}
+@keyframes helix-attach-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.helix-attach-menu-head{display:flex;align-items:center;justify-content:space-between;padding:5px 7px 9px 12px;color:rgba(245,250,250,.55);font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
+.helix-attach-menu-head button{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#fff}
+.helix-attach-menu>button{width:100%;min-height:68px;display:flex;align-items:center;gap:15px;padding:9px 12px;border:0;border-radius:15px;background:transparent;color:#f7f8f8;text-align:left;cursor:pointer}
+.helix-attach-menu>button:hover,.helix-attach-menu>button:focus-visible{background:rgba(255,255,255,.075)}
+.helix-attach-option-icon{width:48px;height:48px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.095);color:#fff}
+.helix-attach-menu>button b,.helix-attach-menu>button small{display:block}.helix-attach-menu>button b{font-size:15px;font-weight:650}.helix-attach-menu>button small{margin-top:3px;color:rgba(231,239,239,.52);font-size:11px}
+.composer-entry{position:relative;flex-wrap:wrap}
+.helix-attachment-draft{order:-1;flex:0 0 100%;display:flex;align-items:stretch;gap:9px;max-width:100%;padding:2px 0 9px;overflow-x:auto;scrollbar-width:thin}
+.helix-attachment-preview{position:relative;flex:0 0 164px;min-width:0;min-height:68px;display:flex;align-items:center;gap:9px;padding:7px;border:1px solid rgba(255,255,255,.13);border-radius:14px;background:rgba(3,16,19,.48);overflow:hidden}
+.helix-attachment-preview>img{width:54px;height:54px;flex:none;object-fit:cover;border-radius:9px;background:#080d0f}
+.helix-attachment-preview-icon{width:54px;height:54px;flex:none;display:grid;place-items:center;border-radius:9px;background:rgba(139,217,212,.12);color:#a8e7e2}
+.helix-attachment-preview-meta{min-width:0;flex:1;display:block;padding-right:17px}
+.helix-attachment-preview-meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#edf7f6;font-size:10px;font-weight:650}
+.helix-attachment-preview-meta small{display:flex;align-items:center;gap:3px;margin-top:5px;color:rgba(221,241,239,.57);font-size:9px}
+.helix-attachment-preview>button{position:absolute;right:5px;top:5px;width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(0,0,0,.52);color:#fff}
+.helix-attachment-preview.uploading{border-color:rgba(139,217,212,.28)}
+.helix-attachment-progress{display:block;width:100%;height:3px;margin-top:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.helix-attachment-progress i{display:block;height:100%;border-radius:inherit;background:#8bd9d4;transition:width .2s}
+@media(max-width:760px){.helix-attach-menu{width:min(340px,calc(100vw - 32px));left:0;border-radius:22px}.helix-attach-menu>button{min-height:72px}.helix-attachment-preview{flex-basis:150px}.helix-attachment-draft{padding-bottom:8px}}
+.composer{overflow:visible}
