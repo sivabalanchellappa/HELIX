@@ -89,8 +89,8 @@ export default function HomeSkyMatrix({userName='there'}){
   );
  },[]);
  const sun=useMemo(()=>coords?{rise:solarTime(now,coords.lat,coords.lon,true),set:solarTime(now,coords.lat,coords.lon,false)}:null,[coords,now]);
- const dots=useMemo(()=>Array.from({length:36*36},(_,i)=>{
-  const row=Math.floor(i/36),col=i%36;
+ const dots=useMemo(()=>Array.from({length:24*24},(_,i)=>{
+  const row=Math.floor(i/24),col=i%24;
   const tone=matrixTone(row,col,moon.phase,isDay);
   return <i key={i} className={tone||undefined} aria-hidden="true"/>;
  }),[moon.phase,isDay]);

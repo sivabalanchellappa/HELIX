@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
+import './AttachmentPicker.css';
 import {FileText,Film,Image as ImageIcon,Music2,Plus,X,FileArchive} from 'lucide-react';
 import {deleteAttachment,downloadAttachment,uploadAttachment} from '../lib/mediaAttachments';
 const ACCEPT='.png,.jpg,.jpeg,.webp,.gif,.mp4,.mov,.webm,.pdf,.docx,.txt,.csv,.js,.ts,.py,.java,.zip,.mp3,.wav,.m4a,.tar,.gz';
