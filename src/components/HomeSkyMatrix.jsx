@@ -55,8 +55,8 @@ function dotTone(row,col,celestial,phase){
  if(celestial==='moon'){
   const radius=7.1,inside=r<radius,waxing=phase<.5;
   const cycle=waxing?phase*2:(phase-.5)*2;
-  const terminator=(1-cycle*2)*radius;
-  const lit=inside&&(waxing?x>=terminator:x<=-terminator);
+  const terminator=radius*(1-2*cycle);
+  const lit=inside&&(waxing?x>=terminator:x<=terminator);
   if(lit)return r<3.1?'moon-core':'moon-lit';
   if(inside)return 'moon-shadow';
   if(r<9.5)return 'moon-halo';
