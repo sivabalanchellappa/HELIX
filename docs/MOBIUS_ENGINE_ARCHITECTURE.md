@@ -25,6 +25,12 @@ The Locker is an execution boundary, not a replacement for operating-system secu
 - Linux: support X11 first and add Wayland through desktop portals rather than bypassing compositor security.
 - Android: companion UI only until a separately authenticated, per-device relay and Android permission model are implemented. No unrestricted remote control is implied.
 
+## Android companion hand-off (initial)
+ 
+The Android app registers the `helix://mobius/action` deep link. The website may request only a fixed allowlist of device actions; the app validates the scheme, host, path, action name and request ID, requires a signed-in HELIX session, and presents a native approval dialog before calling the user-enabled Accessibility service. If Accessibility is not enabled, the app opens Android Accessibility Settings and does not execute the pending action. The user must retry after enabling it.
+ 
+This is a foreground, user-approved request hand-off, not a persistent browser-to-app socket or background remote-control channel. Initial browser integration routes scroll-up/down requests only. Cross-app automation, arbitrary touch coordinates, text entry, screen capture, remote execution and unattended actions remain unsupported. The app must be installed, signed in and explicitly granted Accessibility access. Each action requires approval.
+ 
 ## Provider and architecture boundaries
 
 Mobius uses HELIX's existing model/provider routing. Provider credentials remain in the trusted HELIX host/backend and are never mounted into the Locker. AGENTX remains the planner/supervisor; Five-AI Council remains an advisory review layer. Mobius owns the policy gate and execution permissions. No provider or council agent can silently grant itself desktop access.
