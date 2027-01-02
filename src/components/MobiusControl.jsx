@@ -10,8 +10,12 @@ const Speech=typeof window!=='undefined'?(window.SpeechRecognition||window.webki
 const MOBIUS_CORE_SRC = `${import.meta.env.BASE_URL}mobius-core.jpg`;
 const MOBIUS_VIDEO_SRC = `${import.meta.env.BASE_URL}mobius.mp4`;
 
+const isAndroidChrome=()=>typeof navigator!=='undefined'&&/Android/i.test(navigator.userAgent)&&/Chrome\//i.test(navigator.userAgent);
+const androidCompanionMessage='Chrome on Android cannot load desktop Chrome extensions. Mobius voice and the floating cursor can still work inside HELIX. For device-level actions, open the HELIX Android app and enable Helix Mobius Control in Android Settings → Accessibility.';
+
 function sendMobiusBrowserCommand(command,timeoutMs=1800){
  return new Promise(resolve=>{
+  if(isAndroidChrome()){resolve({ok:false,error:androidCompanionMessage});return}
   if(typeof window==='undefined'||typeof window.postMessage!=='function'){resolve({ok:false,error:'Browser extension bridge is unavailable in this environment.'});return}
   const requestId='mobius-'+Date.now()+'-'+Math.random().toString(36).slice(2);
   let settled=false;
@@ -97,9 +101,8 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    const target=name==='youtube music'?'https://music.youtube.com/':name==='youtube'?'https://www.youtube.com/':name==='whatsapp'?'https://web.whatsapp.com/':'https://www.instagram.com/';
    setBusy(true);busyRef.current=true;setStatus('EXECUTING');
    try{
-    const result=await sendMobiusBrowserCommand({type:'open-url',url:target});
-    if(!result.ok)throw new Error(result.error||'Could not open the requested website.');
-    const answer='Opening '+(name==='youtube music'?'YouTube Music':name[0].toUpperCase()+name.slice(1))+' in a new tab. Enable Mobius for that site from the extension menu to control it.';
+    if(isAndroidChrome()){const opened=window.open(target,'_blank','noopener,noreferrer');if(!opened)window.location.assign(target);}else{const result=await sendMobiusBrowserCommand({type:'open-url',url:target});if(!result.ok)throw new Error(result.error||'Could not open the requested website.');}
+    const answer=isAndroidChrome()?'Opening '+(name==='youtube music'?'YouTube Music':name[0].toUpperCase()+name.slice(1))+' in a new tab. Android Chrome does not support the desktop Mobius extension; use the HELIX Android app for supported device-level controls.':'Opening '+(name==='youtube music'?'YouTube Music':name[0].toUpperCase()+name.slice(1))+' in a new tab. Enable Mobius for that site from the extension menu to control it.';
     setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
    }catch(error){const message=error.message||'Could not open that website.';setReply(message);setStatus('ERROR');processingRef.current=false;if(fromVoice)speak(message)}
    finally{busyRef.current=false;setBusy(false)}
@@ -281,6 +284,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
     <span className="mobius-cursor-glow"/><span className="mobius-nebula-dust" aria-hidden="true"/><span className="mobius-cosmic-core" aria-hidden="true"/><span className="mobius-core-fallback" aria-hidden="true">M</span>
     <img className="mobius-core-image" src={MOBIUS_CORE_SRC} alt="" decoding="async" onError={event=>{event.currentTarget.style.display='none'}}/><video className="mobius-core-video" autoPlay muted loop playsInline preload="metadata" poster={MOBIUS_CORE_SRC} aria-hidden="true" onError={()=>setVideoFailed(true)}><source src={MOBIUS_VIDEO_SRC} type="video/mp4"/></video>
    </button>
+   {isAndroidChrome()&&<div className="mobius-android-companion-notice" role="status"><b>ANDROID COMPANION MODE</b><span>Desktop extension not supported in Android Chrome.</span><small>Use the HELIX Android app for supported device controls. The companion is not connected to this browser tab.</small></div>}
    {(busy||reply||transcript)&&<div className="mobius-cursor-activity" role="status" aria-live="polite"><div className="mobius-cursor-activity-head"><span><i className="mobius-live-indicator"/> MOBIUS / LIVE INTELLIGENCE</span><b>{status}</b></div><div className={`mobius-audio-spectrum ${listening?"is-listening":speaking?"is-speaking":busy?"is-thinking":""}`} aria-hidden="true">{Array.from({length:24},(_,i)=><i key={i} style={{"--bar":(i*7%11)+5}}/>)}</div>{transcript&&<p><small>VOICE INPUT</small>{transcript}</p>}{reply&&<p><small>HELIX RESPONSE</small>{reply}</p>}</div>}
   </div>
   {pendingPlan&&<MobiusActionApproval plan={pendingPlan} originalPrompt={pendingPlan.originalPrompt} getAuthToken={getAuthToken} onComplete={finishPlan} onNextPlan={continuePlan} onCancel={cancelPlan}/>}

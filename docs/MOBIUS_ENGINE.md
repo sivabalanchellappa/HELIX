@@ -74,6 +74,10 @@ After approved operations finish, the authenticated `/api/mobius/plan` with `mod
 The review endpoint is available through both the Vercel serverless API and the Express backend. Its requests require Firebase authentication and are size-limited.
 
 
+## Android Chrome behavior
+
+Chrome for Android cannot load this desktop Manifest V3 extension. The HELIX website detects Android Chrome and presents Android Companion Mode instead of showing an extension-install failure. The floating cursor and HELIX conversation remain available in-page; opening a supported website uses the browser's normal new-tab behavior. Cross-app Android actions require the separately installed HELIX Android app and the user's explicit enablement of **Settings → Accessibility → Helix Mobius Control**. A web tab must never report that the native companion is connected unless a real authenticated native bridge is present.
+
 ## Mobius browser extension
 
 The initial Chrome/Edge Manifest V3 bridge lives in `extensions/mobius/`. Load it unpacked from Chrome or Edge extensions in Developer mode, then grant optional site access individually from the extension popup on each target site. The bridge is connected to the HELIX production origin and local Vite development origins. Browser actions supported in this release are opening HTTP(S) links in a new tab, moving the visible cursor, scrolling, clicking visible labelled buttons/links, and typing into a focused field without submitting it.

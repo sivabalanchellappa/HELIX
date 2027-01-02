@@ -3,11 +3,13 @@ const path = require('node:path');
 const native = require('./native-control.cjs');
 const freefall = require('./freefall-mcp.cjs');
 const { createMobiusEngine } = require('./mobius-engine.cjs');
+const { createMobiusLocker } = require('./mobius-locker.cjs');
 
 const DEFAULT_APP_URL = 'https://helix-ai.vercel.app';
 let mainWindow;
 let trustedOrigin;
 let mobiusEngine;
+let mobiusLocker;
 
 function assertTrusted(event, windowsOnly = false) {
   const frameUrl = event.senderFrame?.url || '';
@@ -62,6 +64,12 @@ function registerMobiusEngine() {
   registerControl('mobius:url:open', ({ url }) => mobiusEngine.openUrl(url));
 }
 
+function registerMobiusLockerControls() {
+  mobiusLocker = createMobiusLocker({ dialog, getParentWindow: () => mainWindow, getWorkspace: () => mobiusEngine?.status()?.workspace || null });
+  registerControl('mobius:locker:status', () => mobiusLocker.status());
+  registerControl('mobius:locker:run', ({ command, args = [], writeAccess = false, timeoutMs }) => mobiusLocker.runTask({ command, args, writeAccess, timeoutMs }));
+}
+
 function registerFreefallControls() {
   registerControl('freefall:status', () => freefall.status());
   registerControl('freefall:observe', () => freefall.observe());
@@ -106,6 +114,7 @@ function createWindow() {
 app.whenReady().then(() => {
   registerNativeControls();
   registerMobiusEngine();
+  registerMobiusLockerControls();
   registerFreefallControls();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
