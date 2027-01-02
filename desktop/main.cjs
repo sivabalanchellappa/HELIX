@@ -3,11 +3,13 @@ const path = require('node:path');
 const native = require('./native-control.cjs');
 const freefall = require('./freefall-mcp.cjs');
 const { createMobiusEngine } = require('./mobius-engine.cjs');
+const { createNocaBridge } = require('./noca-bridge.cjs');
 
 const DEFAULT_APP_URL = 'https://helix-ai.vercel.app';
 let mainWindow;
 let trustedOrigin;
 let mobiusEngine;
+let nocaBridge;
 
 function assertTrusted(event, windowsOnly = false) {
   const frameUrl = event.senderFrame?.url || '';
@@ -62,6 +64,15 @@ function registerMobiusEngine() {
   registerControl('mobius:url:open', ({ url }) => mobiusEngine.openUrl(url));
 }
 
+function registerNocaControls() {
+  nocaBridge = createNocaBridge({ dialog, getParentWindow: () => mainWindow });
+  registerControl('noca:status', () => nocaBridge.status());
+  registerControl('noca:task:start', ({ target, query }) => nocaBridge.startTask({ target, query }));
+  registerControl('noca:task:status', ({ target, taskId }) => nocaBridge.taskStatus({ target, taskId }));
+  registerControl('noca:task:events', ({ target, taskId, after, limit }) => nocaBridge.taskEvents({ target, taskId, after, limit }));
+  registerControl('noca:task:stop', ({ target, taskId }) => nocaBridge.stopTask({ target, taskId }));
+}
+
 function registerFreefallControls() {
   registerControl('freefall:status', () => freefall.status());
   registerControl('freefall:observe', () => freefall.observe());
@@ -107,6 +118,7 @@ app.whenReady().then(() => {
   registerNativeControls();
   registerMobiusEngine();
   registerFreefallControls();
+  registerNocaControls();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
