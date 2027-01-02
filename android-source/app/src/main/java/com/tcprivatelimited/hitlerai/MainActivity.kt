@@ -17,6 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppRoot() {
+    val context = LocalContext.current
     val mobiusRequest by MobiusCompanionRequestBus.pending.collectAsState()
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
 
@@ -94,14 +96,15 @@ private fun AppRoot() {
             text = { Text("The HELIX website requested: $label. This action will be performed on this device only after you approve it.") },
             confirmButton = {
                 TextButton(onClick = {
-                    val executed = com.tcprivatelimited.hitlerai.accessibility.MobiusAccessibilityService.execute(request.action)
-                    MobiusCompanionRequestBus.clear(request.id)
-                    if (!executed) {
-                        runCatching {
-                            // If the service is not enabled, Android settings is the only supported setup path.
-                        }
+                    if (com.tcprivatelimited.hitlerai.accessibility.MobiusAccessibilityService.isEnabledAndConnected()) {
+                        com.tcprivatelimited.hitlerai.accessibility.MobiusAccessibilityService.execute(request.action)
+                    } else {
+                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                     }
-                }) { Text("Approve") }
+                    MobiusCompanionRequestBus.clear(request.id)
+                }) {
+                    Text(if (com.tcprivatelimited.hitlerai.accessibility.MobiusAccessibilityService.isEnabledAndConnected()) "Approve" else "Enable Mobius")
+                }
             },
             dismissButton = {
                 TextButton(onClick = { MobiusCompanionRequestBus.clear(request.id) }) { Text("Cancel") }
