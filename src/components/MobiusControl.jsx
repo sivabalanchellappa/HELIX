@@ -116,7 +116,19 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   const browserCommand=(()=>{const scroll=q.match(/^(?:browser )?scroll (up|down)$/);if(scroll)return {type:'scroll',direction:scroll[1]};const point=q.match(/^(?:browser )?(?:move|put) (?:the )?(?:cursor|pointer) to (center|top left|top right|bottom left|bottom right)$/);if(point){const positions={'center':[.5,.5],'top left':[.05,.05],'top right':[.95,.05],'bottom left':[.05,.95],'bottom right':[.95,.95]};return {type:'move',x:positions[point[1]][0],y:positions[point[1]][1]}}const click=q.match(/^(?:browser )?click (?:the )?(?:button|link) (?:named |labelled |labeled )?(.+)$/)||q.match(/^browser click (.+)$/);if(click)return {type:'click-text',text:click[1].trim()};const type=q.match(/^(?:browser )?type (.+)$/);if(type)return {type:'type-text',text:type[1]};return null})();
   if(browserCommand&&!desktop?.available){
    setBusy(true);busyRef.current=true;setStatus('EXECUTING');
-   try{const result=await sendMobiusBrowserCommand(browserCommand);if(!result.ok)throw new Error(result.error||'Browser action failed.');const answer=result.message||'Browser action completed.';setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}}
+   try{
+    if(isAndroidChrome()){
+     const action=browserCommand.type==='scroll'?(browserCommand.direction==='up'?'scroll_up':'scroll_down'):null;
+     if(!action)throw new Error('This browser action needs desktop extension support. Android companion currently supports user-approved device scroll actions and Android system navigation only.');
+     const requestId='mobius-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
+     window.location.href='helix://mobius/action?action='+encodeURIComponent(action)+'&requestId='+encodeURIComponent(requestId);
+     const answer='Request sent to the HELIX Android app. Review and approve it there; Mobius never performs device actions without your confirmation.';
+     setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+    }else{
+     const result=await sendMobiusBrowserCommand(browserCommand);if(!result.ok)throw new Error(result.error||'Browser action failed.');
+     const answer=result.message||'Browser action completed.';setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
+    }
+   }
    catch(error){const message=error.message||'Browser action failed.';setReply(message);setStatus('ERROR');processingRef.current=false;if(fromVoice)speak(message)}
    finally{busyRef.current=false;setBusy(false)}
    return;
