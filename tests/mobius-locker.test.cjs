@@ -30,3 +30,12 @@ test('Locker launches Docker with network disabled and restricted capabilities',
  assert.ok(invocation.args.includes(IMAGE));
  assert.ok(invocation.args.some(x=>x.includes('readonly')));
 });
+
+test('Locker grants write access only when explicitly requested',async()=>{
+ let invocation;
+ const locker=createMobiusLocker({dialog:{showMessageBox:async()=>({response:1})},getWorkspace:()=>process.cwd(),execFileImpl:async(file,args)=>{invocation={file,args};return{stdout:'ok',stderr:''}}});
+ await locker.runTask({command:'node',args:['--version'],writeAccess:true});
+ const mountIndex=invocation.args.indexOf('--mount');
+ assert.ok(mountIndex>=0);
+ assert.equal(invocation.args[mountIndex+1].endsWith(',readonly'),false);
+});
