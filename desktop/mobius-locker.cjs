@@ -50,7 +50,7 @@ function createMobiusLocker({dialog,getParentWindow=()=>null,getWorkspace=()=>nu
       'Only the selected project workspace is mounted. Review arguments before approving.'
     ].join('\n'));
     if(!approved)return {ok:false,cancelled:true};
-    const mount='type=bind,src='+root+',dst=/workspace'+(writeAccess?',':' ,')+(writeAccess?'':'readonly');
+    const mount='type=bind,src='+root+',dst=/workspace'+(writeAccess?'':',readonly');
     const dockerArgs=['run','--rm','--pull=never','--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--pids-limit=128','--memory=1g','--cpus=2','--user=1000:1000','--tmpfs','/tmp:rw,noexec,nosuid,size=64m','--mount',mount,'--workdir','/workspace',IMAGE,executable,...args];
     try{
       const result=await execFileImpl('docker',dockerArgs,{cwd:root,timeout,maxBuffer:MAX_OUTPUT,windowsHide:true,env:{PATH:process.env.PATH||'',SystemRoot:process.env.SystemRoot||'',TEMP:process.env.TEMP||'',TMP:process.env.TMP||''}});
