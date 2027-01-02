@@ -1,5 +1,7 @@
 Mobius Browser Bridge (Chrome / Edge)
 
+**Android compatibility:** Chrome for Android does not support desktop Chrome extensions. Do not ask Android Chrome users to install or enable this package. On Android, use the HELIX Android app for the native Mobius voice and optional, user-enabled Accessibility actions; the website's floating cursor remains available in the browser but cannot control other apps or tabs through this desktop extension.
+
 This Manifest V3 extension adds a visible Aqua Splash cursor and live-job indicator to websites that the user explicitly authorizes. HELIX sends commands through a content-script bridge; the extension operates only on a separately opened tab for which the user granted host access.
 
 Install for development:
