@@ -68,6 +68,24 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   setStatus('READY');
  },[]);
 
+ const toFriendlySpeech=useCallback(value=>{
+  return String(value??'')
+   .replace(/```[\s\S]*?```/g,' code example omitted ')
+   .replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1')
+   .replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')
+   .replace(/<[^>]*>/g,' ')
+   .replace(/^\s{0,3}#{1,6}\s*/gm,'')
+   .replace(/^\s*[-*+]\s+/gm,'')
+   .replace(/^\s*\d+[.)]\s+/gm,'')
+   .replace(/https?:\/\/\S+/g,' link ')
+   .replace(/([*_~`])/g,'')
+   .replace(/[#+=|\\<>^]/g,' ')
+   .replace(/&amp;/gi,' and ')
+   .replace(/&nbsp;/gi,' ')
+   .replace(/\s+/g,' ')
+   .trim();
+ },[]);
+
  const speak=useCallback((text,onComplete)=>{
   if(!('speechSynthesis'in window)||typeof SpeechSynthesisUtterance==='undefined'){
    processingRef.current=false;
@@ -78,7 +96,9 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    return;
   }
   window.speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(text);
+  const spokenText=toFriendlySpeech(text);
+  if(!spokenText){processingRef.current=false;setSpeaking(false);if(listeningRef.current)restart();onComplete?.();return;}
+  const utterance=new SpeechSynthesisUtterance(spokenText);
   utterance.lang='en-IN';
   utterance.rate=1.1;
   utterance.pitch=1;
@@ -89,7 +109,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
   utterance.onend=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY');onComplete?.()};
   utterance.onerror=()=>{setSpeaking(false);processingRef.current=false;if(listeningRef.current)restart();else setStatus('READY');onComplete?.()};
   window.speechSynthesis.speak(utterance);
- },[restart,voiceProfile]);
+ },[restart,voiceProfile,toFriendlySpeech]);
 
  const submit=useCallback(async(raw,fromVoice=true)=>{
   const text=String(raw||'').trim();
@@ -184,7 +204,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    const response=await apiFetch('/api/mobius/plan',{
     method:'POST',
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-    body:JSON.stringify({mode:'fast',prompt:text,environment:{
+    body:JSON.stringify({mode:'fast',prompt:text,responseStyle:{tone:'friendly',length:'short',language:'simple',speakFormatting:false,avoidReadingMarkdownSymbols:true},environment:{
      desktopAvailable:!!desktop?.available,
      workspaceAvailable:!!engineStatus?.workspace,
      freefallAvailable,
