@@ -117,6 +117,16 @@ export default function MobiusEngineeringPanel({notify=()=>{}}){
     <div className="mobius-engine-security"><ShieldCheck size={15}/> Local tools are restricted to the selected workspace. File writes, deletions, terminal commands and app launches require a native approval dialog.</div>
    </section>
   </div>
+  <section className="mobius-engine-card mobius-locker-card" aria-label="Mobius private Locker">
+   <div className="mobius-engine-toolbar"><div><h3><LockKeyhole size={16}/> Mobius Private Locker</h3><span>{lockerStatus?.available?'Docker runtime ready':lockerStatus?.error||'Checking isolated runtime…'}</span></div><button className="mobius-engine-icon" onClick={refreshLocker} disabled={busy} aria-label="Refresh Locker status"><RefreshCw size={16}/></button></div>
+   <div className="mobius-engine-security"><ShieldCheck size={15}/> Isolated container · network disabled · no host credentials · read-only workspace by default. Every task requires native desktop approval.</div>
+   <label>Allowed command<select value={lockerCommand} onChange={e=>setLockerCommand(e.target.value)}><option value="npm">npm</option><option value="npx">npx</option><option value="node">node</option><option value="git">git</option><option value="python3">python3</option><option value="pip3">pip3</option></select></label>
+   <label>Arguments (JSON array)<textarea value={lockerArgs} onChange={e=>setLockerArgs(e.target.value)} rows={3} placeholder={'["run","build"]'}/></label>
+   <label><input type="checkbox" checked={lockerWrite} onChange={e=>setLockerWrite(e.target.checked)}/> Allow this task to modify files in the selected workspace</label>
+   <div className="mobius-engine-actions"><button className="mobius-engine-primary" onClick={runInLocker} disabled={!bridgeReady||!status?.workspace||busy||!lockerStatus?.available}><Play size={14}/> Run isolated task</button></div>
+   <pre className="mobius-engine-output">{lockerOutput||'Locker output will appear here. Build the local image once using the documented Dockerfile.'}</pre>
+   <small>Image: helix-mobius-sandbox:latest · CPU 2 · RAM 1 GB · 128 processes · 5-minute maximum</small>
+  </section>
   {error&&<div className="mobius-engine-error" role="alert">{error}</div>}
  </section>;
 }
