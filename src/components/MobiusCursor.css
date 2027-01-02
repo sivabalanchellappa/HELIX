@@ -143,3 +143,12 @@
  .mobius-cursor-only .mobius-core-video{display:none!important}
  .mobius-cursor-only .mobius-core-image{display:block!important}
 }
+
+/* HELIX Mobius live intelligence HUD: responsive, low-distraction voice feedback. */
+.mobius-cursor-only .mobius-cursor-activity{width:min(390px,calc(100vw - 118px));padding:14px 16px;border:1px solid rgba(125,224,220,.22);border-radius:18px;background:linear-gradient(145deg,rgba(7,25,34,.96),rgba(8,13,27,.93));box-shadow:0 18px 55px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.06)}
+.mobius-cursor-activity-head{min-height:20px;letter-spacing:1.1px}.mobius-cursor-activity-head>span{display:flex;align-items:center;gap:8px;color:#b8e9e6;font-size:8px;font-weight:750}.mobius-live-indicator{width:7px;height:7px;border-radius:50%;background:#78ead0;box-shadow:0 0 12px rgba(120,234,208,.85)}.mobius-cursor-activity-head b{padding:4px 7px;border-radius:99px;background:rgba(120,234,208,.09);color:#9ce8dc;font-size:7px;letter-spacing:.8px}
+.mobius-audio-spectrum{height:30px;display:flex;align-items:center;justify-content:center;gap:3px;margin:10px 0 5px;padding:0 12px;border-radius:10px;background:rgba(90,180,196,.055)}.mobius-audio-spectrum i{display:block;width:3px;height:calc(var(--bar)*1px);max-height:21px;border-radius:4px;background:linear-gradient(180deg,#b4f2e7,#62b7c9);opacity:.34;transform:scaleY(.32);transform-origin:center;animation:mobius-spectrum-idle 1.8s ease-in-out infinite alternate;animation-delay:calc(var(--bar)*-90ms)}.mobius-audio-spectrum.is-listening i{opacity:.95;animation-duration:.48s}.mobius-audio-spectrum.is-speaking i{opacity:1;background:linear-gradient(180deg,#d2c9ff,#76b8e8);animation-duration:.32s}.mobius-audio-spectrum.is-thinking i{opacity:.8;animation-duration:.9s}
+@keyframes mobius-spectrum-idle{to{transform:scaleY(1)}}
+.mobius-cursor-activity p{padding:8px 9px;margin-top:7px;border-radius:9px;background:rgba(255,255,255,.035);font-size:11px;line-height:1.55}.mobius-cursor-activity p small{font-size:7px;letter-spacing:1.25px;color:#83c8c8}
+@media(max-width:600px){.mobius-cursor-only .mobius-cursor-activity{width:min(290px,calc(100vw - 96px));padding:11px 12px}.mobius-audio-spectrum{height:24px;margin:7px 0}.mobius-cursor-activity p{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.mobius-audio-spectrum i{animation:none;transform:scaleY(.65)}}
