@@ -62,7 +62,7 @@ function createNocaBridge({ dialog, getParentWindow = () => null, spawnImpl = sp
       version: version.ok ? version.stdout.trim().slice(0, 300) : null,
       gateway: { ok: gateway.ok, output: gateway.stdout || gateway.stderr },
       sandboxes: { ok: sandboxes.ok, output: sandboxes.stdout || sandboxes.stderr },
-      ready: version.ok && gateway.ok
+      ready: version.ok && gateway.ok && /\\bconnected\\b/i.test(gateway.stdout) && !/not connected/i.test(gateway.stdout)
     };
   }
 
