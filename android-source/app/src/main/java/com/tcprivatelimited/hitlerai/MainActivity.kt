@@ -88,7 +88,7 @@ private fun AppRoot() {
         }
     }
 
-    mobiusRequest?.let { request ->
+    if (currentUser != null) mobiusRequest?.let { request ->
         val label = request.action.replace('_', ' ')
         AlertDialog(
             onDismissRequest = { MobiusCompanionRequestBus.clear(request.id) },
