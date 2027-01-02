@@ -63,7 +63,7 @@ function dotTone(row,col,celestial,phase){
  }
  return base;
 }
-export default function HomeSkyMatrix({userName='there'}){
+export default function HomeSkyMatrix({userName='there',compact=false}){
  const [now,setNow]=useState(()=>new Date()),[coords,setCoords]=useState(null),[locationState,setLocationState]=useState('pending');
  const moon=useMemo(()=>moonDetails(now),[now]);
  useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date()),30000);return()=>window.clearInterval(timer)},[]);
@@ -74,7 +74,7 @@ export default function HomeSkyMatrix({userName='there'}){
  const moonVisible=coords?moonAboveHorizon(now,coords.lat,coords.lon,moon.illumination):moon.illumination>=12&&now.getHours()>=18;
  const celestial=isDay?'sun':moonVisible?'moon':'none';
  const dots=useMemo(()=>Array.from({length:24*24},(_,i)=>{const row=Math.floor(i/24),col=i%24;return <i key={i} className={dotTone(row,col,celestial,moon.phase)} aria-hidden="true"/>}),[celestial,moon.phase]);
- return <section className={`home-sky-matrix ${celestial==='sun'?'is-day':celestial==='moon'?'is-night':'is-quiet'}`} aria-label="HELIX local sky and celestial visibility">
+ return <section className={`home-sky-matrix ${compact?'is-compact':''} ${celestial==='sun'?'is-day':celestial==='moon'?'is-night':'is-quiet'}`} aria-label="HELIX local sky and celestial visibility">
   <div className="sky-logo-watermark" aria-hidden="true"><img src={LOGO_SRC} alt=""/></div>
   <div className="sky-matrix-stage"><div className="sky-matrix-frame">
    <div className="sky-matrix-art" role="img" aria-label={celestial==='sun'?'Yellow sun rendered in the 24 by 24 Matrix':celestial==='moon'?'White moon rendered in the 24 by 24 Matrix':'Night sky Matrix with no visible celestial body'}>{dots}</div>

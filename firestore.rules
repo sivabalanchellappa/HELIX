@@ -70,7 +70,7 @@ service cloud.firestore {
     function isValidLibraryItem(data) {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
-             data.category is string && data.category in ['chat', 'council', 'work'] &&
+             data.category is string && data.category in ['chat', 'council', 'work', 'saved_answer', 'council_report', 'reference_note', 'media_upload', 'media_created'] &&
              data.content is string && data.content.size() >= 1 && data.content.size() <= 16000;
     }
 
@@ -80,7 +80,7 @@ service cloud.firestore {
              data.description is string && data.description.size() <= 400 &&
              data.instructions is string && data.instructions.size() <= 4000 &&
              data.preferredAgent is string && data.preferredAgent.size() >= 1 && data.preferredAgent.size() <= 40 &&
-             data.linkedPlugins is list && data.linkedPlugins.size() <= 20;
+             data.linkedPlugins is list && data.linkedPlugins.size() <= 20 && (!('githubRepoUrl' in data) || (data.githubRepoUrl is string && data.githubRepoUrl.size() <= 500));
     }
 
     // --- USER-SCOPED WORKSPACE COLLECTIONS ---
@@ -203,10 +203,12 @@ service cloud.firestore {
                          isValidLibraryItem(incoming()) &&
                          incoming().userId == request.auth.uid &&
                          incoming().keys().hasAll(['userId', 'title', 'category', 'content', 'createdAt']) &&
-                         incoming().keys().hasOnly(['userId', 'title', 'category', 'content', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'content', 'sourceId', 'createdAt']) &&
                          incoming().createdAt is timestamp && incoming().createdAt <= request.time;
 
-        allow update: if false;
+        allow update: if isOwner(userId) && isValidId(itemId) && isValidLibraryItem(incoming()) &&
+                         incoming().userId == existing().userId && incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content']);
         allow delete: if isOwner(userId) && isValidId(itemId);
       }
 
@@ -220,7 +222,7 @@ service cloud.firestore {
                          isValidProject(incoming()) &&
                          incoming().userId == request.auth.uid &&
                          incoming().keys().hasAll(['userId', 'title', 'description', 'instructions', 'preferredAgent', 'linkedPlugins', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'title', 'description', 'instructions', 'preferredAgent', 'linkedPlugins', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'description', 'instructions', 'preferredAgent', 'linkedPlugins', 'githubRepoUrl', 'createdAt', 'updatedAt']) &&
                          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
@@ -230,7 +232,7 @@ service cloud.firestore {
                          incoming().userId == existing().userId &&
                          incoming().createdAt == existing().createdAt &&
                          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'instructions', 'preferredAgent', 'linkedPlugins', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'instructions', 'preferredAgent', 'linkedPlugins', 'githubRepoUrl', 'updatedAt']);
 
         allow delete: if isOwner(userId) && isValidId(projectId);
       }

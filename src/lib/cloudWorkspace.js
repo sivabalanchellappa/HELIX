@@ -1,8 +1,8 @@
 import {
   collection, doc, getDoc, getDocs, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch
 } from 'firebase/firestore';
-import { db, storage } from './firebase';
-import { getDownloadURL, ref } from 'firebase/storage';
+import { db } from './firebase';
+import { loadAttachment } from './mediaAttachments';
 
 const userRoot = uid => collection(db, 'users', uid, 'conversations');
 export async function loadCloudConversations(uid) {
@@ -19,11 +19,9 @@ export async function loadCloudConversations(uid) {
         const attachmentIds = Array.isArray(data.attachmentIds) ? data.attachmentIds.slice(0, 10) : [];
         const attachments = await Promise.all(attachmentIds.map(async id => {
           try {
-            const attachmentSnap = await getDoc(doc(db, 'users', uid, 'attachments', id));
-            if (!attachmentSnap.exists()) return null;
-            const metadata = attachmentSnap.data();
-            const downloadUrl = await getDownloadURL(ref(storage, metadata.storagePath));
-            return { id, name: metadata.fileName, contentType: metadata.contentType, size: metadata.size, category: metadata.category, storagePath: metadata.storagePath, downloadUrl };
+            // New HELIX uploads live in MongoDB GridFS / Backblaze B2, not Firebase Storage.
+            // Resolve the private metadata through the authenticated attachment API.
+            return await loadAttachment(uid, id);
           } catch { return null; }
         }));
         return { role: data.role, content: data.content, ...(data.role === 'assistant' ? { agent: data.senderLabel } : {}), attachmentIds, attachments: attachments.filter(Boolean) };

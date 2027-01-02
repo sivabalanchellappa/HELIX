@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import './AttachmentPicker.css';
 import {Camera,FileText,Film,Image as ImageIcon,Music2,Plus,X,FileArchive,Check} from 'lucide-react';
 import {deleteAttachment,downloadAttachment,uploadAttachment} from '../lib/mediaAttachments';
@@ -6,10 +7,10 @@ const ACCEPT='.png,.jpg,.jpeg,.webp,.gif,.mp4,.mov,.webm,.pdf,.docx,.txt,.csv,.j
 function formatSize(bytes){if(bytes<1048576)return `${Math.max(1,Math.round(bytes/1024))} KB`;return `${(bytes/1048576).toFixed(bytes>=104857600?0:1)} MB`;}
 function AttachmentIcon({category}){if(category==='image')return <ImageIcon size={15}/>;if(category==='video')return <Film size={15}/>;if(category==='audio')return <Music2 size={15}/>;if(category==='archive')return <FileArchive size={15}/>;return <FileText size={15}/>;}
 export function AttachmentPicker({attachments=[],setAttachments,onUploadingChange=()=>{},notify}){
- const cameraRef=useRef(null),photosRef=useRef(null),filesRef=useRef(null),previewsRef=useRef({});
- const [menuOpen,setMenuOpen]=useState(false),[uploads,setUploads]=useState([]),[previews,setPreviews]=useState({});
+ const cameraRef=useRef(null),photosRef=useRef(null),filesRef=useRef(null),buttonRef=useRef(null),previewsRef=useRef({});
+ const [menuOpen,setMenuOpen]=useState(false),[menuRect,setMenuRect]=useState(null),[uploads,setUploads]=useState([]),[previews,setPreviews]=useState({});
  const busy=uploads.length>0;
- useEffect(()=>{if(!menuOpen)return;const close=e=>{if(e.key==='Escape')setMenuOpen(false)};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[menuOpen]);
+ useEffect(()=>{if(!menuOpen)return;const close=e=>{if(e.key==='Escape')setMenuOpen(false)};const reposition=()=>{const r=buttonRef.current?.getBoundingClientRect();if(r)setMenuRect({left:Math.max(12,Math.min(r.left,window.innerWidth-352)),top:Math.max(12,r.top-250)})};window.addEventListener('keydown',close);window.addEventListener('resize',reposition);window.addEventListener('scroll',reposition,true);reposition();return()=>{window.removeEventListener('keydown',close);window.removeEventListener('resize',reposition);window.removeEventListener('scroll',reposition,true)}},[menuOpen]);
  useEffect(()=>()=>{Object.values(previewsRef.current).forEach(url=>URL.revokeObjectURL(url))},[]);
  useEffect(()=>{const active=new Set(attachments.map(item=>item.id));setPreviews(current=>{let changed=false;const next={...current};for(const [id,url] of Object.entries(next)){if(!active.has(id)){URL.revokeObjectURL(url);delete next[id];delete previewsRef.current[id];changed=true}}return changed?next:current})},[attachments]);
  const chooseFiles=async event=>{
@@ -29,13 +30,13 @@ export function AttachmentPicker({attachments=[],setAttachments,onUploadingChang
   <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={chooseFiles}/>
   <input ref={photosRef} type="file" accept="image/*" multiple hidden onChange={chooseFiles}/>
   <input ref={filesRef} type="file" accept={ACCEPT} multiple hidden onChange={chooseFiles}/>
-  <button className="attach-btn" type="button" title="Add photos or files" aria-label="Add attachment" aria-expanded={menuOpen} onClick={()=>setMenuOpen(value=>!value)} disabled={busy}><Plus size={21}/></button>
-  {menuOpen&&<><button className="helix-attach-dismiss" type="button" aria-label="Close attachment menu" onClick={()=>setMenuOpen(false)}/><div className="helix-attach-menu" role="menu" aria-label="Choose attachment source">
+  <button ref={buttonRef} className="attach-btn" type="button" title="Add photos or files" aria-label="Add attachment" aria-expanded={menuOpen} onClick={()=>{const r=buttonRef.current?.getBoundingClientRect();if(r)setMenuRect({left:Math.max(12,Math.min(r.left,window.innerWidth-352)),top:Math.max(12,r.top-250)});setMenuOpen(value=>!value)}} disabled={busy}><Plus size={21}/></button>
+  {menuOpen&&createPortal(<><button className="helix-attach-dismiss" type="button" aria-label="Close attachment menu" onClick={()=>setMenuOpen(false)}/><div className="helix-attach-menu" style={{left:menuRect?.left??12,top:menuRect?.top??12}} role="menu" aria-label="Choose attachment source">
    <div className="helix-attach-menu-head"><span>Add to your message</span><button type="button" aria-label="Close menu" onClick={()=>setMenuOpen(false)}><X size={17}/></button></div>
    <button type="button" role="menuitem" onClick={()=>cameraRef.current?.click()}><span className="helix-attach-option-icon"><Camera size={21}/></span><span><b>Camera</b><small>Take a new photo</small></span></button>
    <button type="button" role="menuitem" onClick={()=>photosRef.current?.click()}><span className="helix-attach-option-icon"><ImageIcon size={21}/></span><span><b>Photos</b><small>Choose images from your device</small></span></button>
    <button type="button" role="menuitem" onClick={()=>filesRef.current?.click()}><span className="helix-attach-option-icon"><FileText size={21}/></span><span><b>Files</b><small>Documents, video, audio and more</small></span></button>
-  </div></>}
+  </div></>,document.body)}
   {(attachments.length>0||uploads.length>0)&&<div className="helix-attachment-draft" aria-live="polite">
    {attachments.map(item=><div className="helix-attachment-preview" key={item.id}>
     {previews[item.id]&&item.category==='image'?<img src={previews[item.id]} alt={item.name}/>:<span className="helix-attachment-preview-icon"><AttachmentIcon category={item.category}/></span>}
