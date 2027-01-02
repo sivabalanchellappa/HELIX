@@ -520,13 +520,14 @@ input,textarea,select{accent-color:var(--accent)}
   background:transparent!important;
 }
 .temporary-chat-notice{
-  min-height:clamp(230px,34vh,390px);
+  min-height:0;
+  margin-top:4px;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
   gap:10px;
-  padding:30px 18px;
+  padding:10px 18px 18px;
   text-align:center;
 }
 .temporary-chat-notice h1{
