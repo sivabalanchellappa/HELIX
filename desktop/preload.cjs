@@ -25,7 +25,12 @@ const desktopBridge = Object.freeze({
   freefallStatus: () => ipcRenderer.invoke('freefall:status'),
   freefallObserve: () => ipcRenderer.invoke('freefall:observe'),
   freefallRunTask: (text) => ipcRenderer.invoke('freefall:task', { text }),
-  freefallStop: () => ipcRenderer.invoke('freefall:stop')
+  freefallStop: () => ipcRenderer.invoke('freefall:stop'),
+  nocaStatus: () => ipcRenderer.invoke('noca:status'),
+  nocaStartTask: (target, query) => ipcRenderer.invoke('noca:task:start', { target, query }),
+  nocaTaskStatus: (target, taskId) => ipcRenderer.invoke('noca:task:status', { target, taskId }),
+  nocaTaskEvents: (target, taskId, after = 0, limit = 50) => ipcRenderer.invoke('noca:task:events', { target, taskId, after, limit }),
+  nocaStopTask: (target, taskId) => ipcRenderer.invoke('noca:task:stop', { target, taskId })
 });
 contextBridge.exposeInMainWorld('helixDesktop', desktopBridge);
 contextBridge.exposeInMainWorld('hitlerDesktop', desktopBridge);
