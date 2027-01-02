@@ -6,8 +6,8 @@ const ACCEPT='.png,.jpg,.jpeg,.webp,.gif,.mp4,.mov,.webm,.pdf,.docx,.txt,.csv,.j
 function formatSize(bytes){if(bytes<1048576)return `${Math.max(1,Math.round(bytes/1024))} KB`;return `${(bytes/1048576).toFixed(bytes>=104857600?0:1)} MB`;}
 function AttachmentIcon({category}){if(category==='image')return <ImageIcon size={15}/>;if(category==='video')return <Film size={15}/>;if(category==='audio')return <Music2 size={15}/>;if(category==='archive')return <FileArchive size={15}/>;return <FileText size={15}/>;}
 export function AttachmentPicker({attachments=[],setAttachments,onUploadingChange=()=>{},notify}){
- const cameraRef=useRef(null),photosRef=useRef(null),filesRef=useRef(null),previewsRef=useRef({});
- const [menuOpen,setMenuOpen]=useState(false),[uploads,setUploads]=useState([]),[previews,setPreviews]=useState({});
+ const cameraRef=useRef(null),photosRef=useRef(null),filesRef=useRef(null),previewsRef=useRef({}),attachButtonRef=useRef(null);
+ const [menuOpen,setMenuOpen]=useState(false),[menuPosition,setMenuPosition]=useState({left:12,bottom:92}),[uploads,setUploads]=useState([]),[previews,setPreviews]=useState({});
  const busy=uploads.length>0;
  useEffect(()=>{if(!menuOpen)return;const close=e=>{if(e.key==='Escape')setMenuOpen(false)};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[menuOpen]);
  useEffect(()=>()=>{Object.values(previewsRef.current).forEach(url=>URL.revokeObjectURL(url))},[]);
@@ -29,8 +29,8 @@ export function AttachmentPicker({attachments=[],setAttachments,onUploadingChang
   <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={chooseFiles}/>
   <input ref={photosRef} type="file" accept="image/*" multiple hidden onChange={chooseFiles}/>
   <input ref={filesRef} type="file" accept={ACCEPT} multiple hidden onChange={chooseFiles}/>
-  <button className="attach-btn" type="button" title="Add photos or files" aria-label="Add attachment" aria-expanded={menuOpen} onClick={()=>setMenuOpen(value=>!value)} disabled={busy}><Plus size={21}/></button>
-  {menuOpen&&<><button className="helix-attach-dismiss" type="button" aria-label="Close attachment menu" onClick={()=>setMenuOpen(false)}/><div className="helix-attach-menu" role="menu" aria-label="Choose attachment source">
+  <button ref={attachButtonRef} className="attach-btn" type="button" title="Add photos or files" aria-label="Add attachment" aria-expanded={menuOpen} onClick={()=>{if(menuOpen){setMenuOpen(false);return;}const rect=attachButtonRef.current?.getBoundingClientRect();if(rect){const width=Math.min(340,window.innerWidth-32);setMenuPosition({left:Math.max(16,Math.min(rect.left,window.innerWidth-width-16)),bottom:Math.max(16,window.innerHeight-rect.top+12)});}setMenuOpen(true);}} disabled={busy}><Plus size={21}/></button>
+  {menuOpen&&<><button className="helix-attach-dismiss" type="button" aria-label="Close attachment menu" onClick={()=>setMenuOpen(false)}/><div className="helix-attach-menu" style={{left:menuPosition.left,bottom:menuPosition.bottom}} role="menu" aria-label="Choose attachment source">
    <div className="helix-attach-menu-head"><span>Add to your message</span><button type="button" aria-label="Close menu" onClick={()=>setMenuOpen(false)}><X size={17}/></button></div>
    <button type="button" role="menuitem" onClick={()=>cameraRef.current?.click()}><span className="helix-attach-option-icon"><Camera size={21}/></span><span><b>Camera</b><small>Take a new photo</small></span></button>
    <button type="button" role="menuitem" onClick={()=>photosRef.current?.click()}><span className="helix-attach-option-icon"><ImageIcon size={21}/></span><span><b>Photos</b><small>Choose images from your device</small></span></button>
