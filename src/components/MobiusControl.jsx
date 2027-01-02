@@ -101,7 +101,7 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    const target=name==='youtube music'?'https://music.youtube.com/':name==='youtube'?'https://www.youtube.com/':name==='whatsapp'?'https://web.whatsapp.com/':'https://www.instagram.com/';
    setBusy(true);busyRef.current=true;setStatus('EXECUTING');
    try{
-    if(isAndroidChrome()){window.open(target,'_blank','noopener,noreferrer');}else{const result=await sendMobiusBrowserCommand({type:'open-url',url:target});if(!result.ok)throw new Error(result.error||'Could not open the requested website.');}
+    if(isAndroidChrome()){const opened=window.open(target,'_blank','noopener,noreferrer');if(!opened)window.location.assign(target);}else{const result=await sendMobiusBrowserCommand({type:'open-url',url:target});if(!result.ok)throw new Error(result.error||'Could not open the requested website.');}
     const answer=isAndroidChrome()?'Opening '+(name==='youtube music'?'YouTube Music':name[0].toUpperCase()+name.slice(1))+' in a new tab. Android Chrome does not support the desktop Mobius extension; use the HELIX Android app for supported device-level controls.':'Opening '+(name==='youtube music'?'YouTube Music':name[0].toUpperCase()+name.slice(1))+' in a new tab. Enable Mobius for that site from the extension menu to control it.';
     setReply(answer);if(fromVoice)speak(answer);else{processingRef.current=false;setStatus('READY')}
    }catch(error){const message=error.message||'Could not open that website.';setReply(message);setStatus('ERROR');processingRef.current=false;if(fromVoice)speak(message)}
