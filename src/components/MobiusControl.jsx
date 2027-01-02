@@ -96,7 +96,9 @@ export default function MobiusControl({getAuthToken,notify=()=>{},onNavigate=()=
    return;
   }
   window.speechSynthesis.cancel();
-  const spokenText=toFriendlySpeech(text);\n  if(!spokenText){processingRef.current=false;setSpeaking(false);if(listeningRef.current)restart();onComplete?.();return;}\n  const utterance=new SpeechSynthesisUtterance(spokenText);
+  const spokenText=toFriendlySpeech(text);
+  if(!spokenText){processingRef.current=false;setSpeaking(false);if(listeningRef.current)restart();onComplete?.();return;}
+  const utterance=new SpeechSynthesisUtterance(spokenText);
   utterance.lang='en-IN';
   utterance.rate=1.1;
   utterance.pitch=1;
