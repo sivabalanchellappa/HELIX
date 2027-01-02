@@ -21,6 +21,8 @@ const desktopBridge = Object.freeze({
   launchApplication: (name) => ipcRenderer.invoke('mobius:application:launch', { name }),
   openWorkspacePath: (path) => ipcRenderer.invoke('mobius:path:open', { path }),
   openUrl: (url) => ipcRenderer.invoke('mobius:url:open', { url }),
+  mobiusLockerStatus: () => ipcRenderer.invoke('mobius:locker:status'),
+  mobiusLockerRun: (command, args = [], writeAccess = false, timeoutMs = 120000) => ipcRenderer.invoke('mobius:locker:run', { command, args, writeAccess, timeoutMs }),
   freefallAvailable: true,
   freefallStatus: () => ipcRenderer.invoke('freefall:status'),
   freefallObserve: () => ipcRenderer.invoke('freefall:observe'),
