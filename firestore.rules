@@ -206,7 +206,9 @@ service cloud.firestore {
                          incoming().keys().hasOnly(['userId', 'title', 'category', 'content', 'createdAt']) &&
                          incoming().createdAt is timestamp && incoming().createdAt <= request.time;
 
-        allow update: if false;
+        allow update: if isOwner(userId) && isValidId(itemId) && isValidLibraryItem(incoming()) &&
+                         incoming().userId == existing().userId && incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content']);
         allow delete: if isOwner(userId) && isValidId(itemId);
       }
 
