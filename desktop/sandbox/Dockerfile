@@ -6,4 +6,4 @@ RUN apt-get update \
 
 USER node
 WORKDIR /workspace
-ENV HOME=/home/node
+ENV HOME=/tmp npm_config_cache=/tmp/.npm PIP_CACHE_DIR=/tmp/.cache/pip
