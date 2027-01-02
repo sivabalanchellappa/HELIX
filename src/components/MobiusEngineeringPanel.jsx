@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useState} from 'react';
-import {FolderOpen,FolderPlus,FileText,Save,Trash2,Terminal,Play,RefreshCw,AppWindow,ExternalLink,ShieldCheck} from 'lucide-react';
+import {FolderOpen,FileText,Save,Trash2,Terminal,Play,RefreshCw,AppWindow,ShieldCheck,Cpu,Square,Activity} from 'lucide-react';
 import './MobiusEngineering.css';
 
 const getBridge=()=>typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
@@ -17,12 +17,17 @@ export default function MobiusEngineeringPanel({notify=()=>{}}){
  const [appName,setAppName]=useState('visual studio code');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
+ const [noca,setNoca]=useState(null);
+ const [nocaTarget,setNocaTarget]=useState('helix-target');
+ const [nocaQuery,setNocaQuery]=useState('');
+ const [nocaTask,setNocaTask]=useState(null);
+ const [nocaOutput,setNocaOutput]=useState('');
 
  const refresh=useCallback(async()=>{
   const bridge=getBridge();
   if(!bridge?.mobiusEngineStatus){setBridgeReady(false);return}
   setBridgeReady(true);setBusy(true);setError('');
-  try{const next=await bridge.mobiusEngineStatus();setStatus(next);if(next.workspace){const rows=await bridge.listWorkspaceFiles(path||'.');setFiles(rows)}}
+  try{const next=await bridge.mobiusEngineStatus();setStatus(next);if(next.workspace){const rows=await bridge.listWorkspaceFiles(path||'.');setFiles(rows)}if(bridge.nocaStatus){try{setNoca(await bridge.nocaStatus())}catch(e){setNoca({ready:false,error:e.message})}}}
   catch(e){setError(e.message||'Could not read Mobius engine status.')}
   finally{setBusy(false)}
  },[path]);
@@ -72,6 +77,10 @@ export default function MobiusEngineeringPanel({notify=()=>{}}){
   try{const result=await bridge.launchApplication(appName);notify(result.cancelled?'Application launch cancelled.':'Application launch requested.')}catch(e){setError(e.message)}
   finally{setBusy(false)}
  };
+ const refreshNoca=async()=>{const bridge=getBridge();if(!bridge?.nocaStatus)return;setBusy(true);setError('');try{setNoca(await bridge.nocaStatus())}catch(e){setNoca({ready:false,error:e.message});setError(e.message)}finally{setBusy(false)}};
+ const startNoca=async()=>{const bridge=getBridge();if(!bridge?.nocaStartTask||!nocaQuery.trim())return;setBusy(true);setError('');setNocaOutput('Awaiting native approval…');try{const result=await bridge.nocaStartTask(nocaTarget,nocaQuery);setNocaTask({target:nocaTarget,taskId:result.taskId});setNocaOutput([result.command,'Exit code: '+result.code,result.stdout,result.stderr].filter(Boolean).join('\n')|| (result.cancelled?'Task cancelled.':'NOCA task request completed.'));}catch(e){setError(e.message);setNocaOutput('')}finally{setBusy(false)}};
+ const pollNoca=async()=>{const bridge=getBridge();if(!bridge?.nocaTaskStatus||!nocaTask)return;setBusy(true);setError('');try{const result=await bridge.nocaTaskStatus(nocaTask.target,nocaTask.taskId);setNocaOutput([result.stdout,result.stderr].filter(Boolean).join('\n')||'No task output returned.')}catch(e){setError(e.message)}finally{setBusy(false)}};
+ const stopNoca=async()=>{const bridge=getBridge();if(!bridge?.nocaStopTask||!nocaTask)return;setBusy(true);setError('');try{const result=await bridge.nocaStopTask(nocaTask.target,nocaTask.taskId);setNocaOutput(result.cancelled?'Stop cancelled.':[result.stdout,result.stderr].filter(Boolean).join('\n')||'Stop request sent.')}catch(e){setError(e.message)}finally{setBusy(false)}};
  const openSelected=async()=>{
   const bridge=getBridge();if(!bridge||!filePath.trim())return;
   setBusy(true);setError('');
@@ -104,6 +113,15 @@ export default function MobiusEngineeringPanel({notify=()=>{}}){
     <div className="mobius-engine-security"><ShieldCheck size={15}/> Local tools are restricted to the selected workspace. File writes, deletions, terminal commands and app launches require a native approval dialog.</div>
    </section>
   </div>
+  <section className="mobius-engine-card mobius-noca-card" aria-label="NVIDIA NOCA computer-use engine">
+   <div className="mobius-engine-toolbar"><div><h3><Cpu size={16}/> NVIDIA NOCA / COMPUTER-USE ENGINE</h3><span>{noca?.ready?'CLI and gateway reachable':noca?.installed?'CLI installed · gateway not ready':'NOCA CLI not detected or gateway unavailable'}</span></div><button className="mobius-engine-icon" onClick={refreshNoca} disabled={busy} aria-label="Refresh NOCA status"><RefreshCw size={16}/></button></div>
+   <div className="mobius-engine-security"><ShieldCheck size={15}/> NOCA runs on the trusted operator host. Tasks use the linked target and require a native approval before launch. Provider credentials stay on the operator host.</div>
+   <div className="mobius-engine-actions"><label>Sandbox / target name<input value={nocaTarget} onChange={e=>setNocaTarget(e.target.value)} maxLength={19} placeholder="helix-target"/></label></div>
+   <label>Computer-use task<textarea value={nocaQuery} onChange={e=>setNocaQuery(e.target.value)} rows={3} maxLength={2000} placeholder="Describe the task NOCA should perform on its linked target…"/></label>
+   <div className="mobius-engine-actions"><button className="mobius-engine-primary" onClick={startNoca} disabled={!bridgeReady||busy||!nocaQuery.trim()}><Play size={14}/> Start approved task</button><button className="mobius-engine-secondary" onClick={pollNoca} disabled={!nocaTask||busy}><Activity size={14}/> Check status</button><button className="mobius-engine-secondary" onClick={stopNoca} disabled={!nocaTask||busy}><Square size={14}/> Stop</button></div>
+   {nocaTask&&<small>Task ID: {nocaTask.taskId} · Sandbox: {nocaTask.target}</small>}
+   <pre className="mobius-engine-output">{nocaOutput||noca?.error||'NOCA status and task output will appear here. Install NOCA and start its OpenShell gateway on this desktop/operator host.'}</pre>
+  </section>
   {error&&<div className="mobius-engine-error" role="alert">{error}</div>}
  </section>;
 }
