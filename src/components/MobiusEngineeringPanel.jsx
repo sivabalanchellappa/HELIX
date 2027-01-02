@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useState} from 'react';
-import {FolderOpen,FolderPlus,FileText,Save,Trash2,Terminal,Play,RefreshCw,AppWindow,ExternalLink,ShieldCheck} from 'lucide-react';
+import {FolderOpen,FileText,Save,Trash2,Terminal,Play,RefreshCw,AppWindow,ShieldCheck,LockKeyhole} from 'lucide-react';
 import './MobiusEngineering.css';
 
 const getBridge=()=>typeof window!=='undefined'?(window.helixDesktop||window.hitlerDesktop):null;
@@ -17,12 +17,17 @@ export default function MobiusEngineeringPanel({notify=()=>{}}){
  const [appName,setAppName]=useState('visual studio code');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
+ const [lockerStatus,setLockerStatus]=useState(null);
+ const [lockerCommand,setLockerCommand]=useState('npm');
+ const [lockerArgs,setLockerArgs]=useState('[\"run\",\"build\"]');
+ const [lockerWrite,setLockerWrite]=useState(false);
+ const [lockerOutput,setLockerOutput]=useState('');
 
  const refresh=useCallback(async()=>{
   const bridge=getBridge();
   if(!bridge?.mobiusEngineStatus){setBridgeReady(false);return}
   setBridgeReady(true);setBusy(true);setError('');
-  try{const next=await bridge.mobiusEngineStatus();setStatus(next);if(next.workspace){const rows=await bridge.listWorkspaceFiles(path||'.');setFiles(rows)}}
+  try{const next=await bridge.mobiusEngineStatus();setStatus(next);if(next.workspace){const rows=await bridge.listWorkspaceFiles(path||'.');setFiles(rows)}if(bridge.mobiusLockerStatus){try{setLockerStatus(await bridge.mobiusLockerStatus())}catch(e){setLockerStatus({available:false,error:e.message})}}}
   catch(e){setError(e.message||'Could not read Mobius engine status.')}
   finally{setBusy(false)}
  },[path]);
@@ -72,6 +77,14 @@ export default function MobiusEngineeringPanel({notify=()=>{}}){
   try{const result=await bridge.launchApplication(appName);notify(result.cancelled?'Application launch cancelled.':'Application launch requested.')}catch(e){setError(e.message)}
   finally{setBusy(false)}
  };
+ const runInLocker=async()=>{
+  const bridge=getBridge();if(!bridge?.mobiusLockerRun)return;
+  setBusy(true);setError('');setLockerOutput('Awaiting native approval…');
+  try{const args=JSON.parse(lockerArgs);if(!Array.isArray(args)||args.some(value=>typeof value!=='string'))throw new Error('Locker arguments must be a JSON array of strings.');const result=await bridge.mobiusLockerRun(lockerCommand,args,lockerWrite);setLockerOutput(result.cancelled?'Task cancelled.':[result.command,'Exit code: '+result.code,'Workspace access: '+result.access,'Network: '+result.network,'',result.stdout,result.stderr].filter(Boolean).join('\n'));}
+  catch(e){setError(e.message);setLockerOutput('')}
+  finally{setBusy(false)}
+ };
+ const refreshLocker=async()=>{const bridge=getBridge();if(!bridge?.mobiusLockerStatus)return;setBusy(true);try{setLockerStatus(await bridge.mobiusLockerStatus())}catch(e){setLockerStatus({available:false,error:e.message})}finally{setBusy(false)}};
  const openSelected=async()=>{
   const bridge=getBridge();if(!bridge||!filePath.trim())return;
   setBusy(true);setError('');
